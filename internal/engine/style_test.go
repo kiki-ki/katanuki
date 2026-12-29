@@ -67,28 +67,74 @@ func TestToneFollowsTheDocument(t *testing.T) {
 	}
 }
 
+func TestStyleOfLines(t *testing.T) {
+	e := politeWithin20(t)
+	for _, tt := range []struct{ name, line string }{
+		{"20 characters", "一二三四五六七八九十一二三四五六七八で。"},
+		{"21 characters", "⟦一二三四五六七八九十一二三四五六七八九で。⟧短いです。"},
+		{"leading space is not counted", "　一二三四五六七八九十一二三四五六七八で。　一二三四五六七八九十一二三四五六七八で。"},
+		{"a symbol of a list is not counted", "・一二三四五六七八九十一二三四五六七八で。"},
+		{"code counts as one", "`a very long command to run` を使います。"},
+		{"a quotation counts as one", "「一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十」と書きます。"},
+		{"a link target is not counted", "[手順](https://example.com/a/very/long/path)を見ます。"},
+		{"no Japanese", "It is a very long sentence。"},
+		{"no end mark", "一二三四五六七八九十一二三四五六七八九十のとおり"},
+		{"a URL ends at 。", "https://example.com/a。⟦次を見る。⟧"},
+		{"a URL takes the text attached to it", "https://example.com/aを見る。⟦次を見る。⟧"},
+		{"a footnote mark", "使います。[^1]⟦確かめる。⟧"},
+		{"a footnote", "[^1]: 例を見る。"},
+		{"sentences in parentheses", "使います。（例を見る。確かめる。）⟦次に進む。⟧"},
+		{"parentheses at the end", "使います（例を見る。）。⟦確かめる。⟧"},
+		{"unclosed parentheses", "これは（閉じます。⟦確かめる。⟧"},
+		{"parentheses do not split a sentence", "⟦一二三四五六七八九十（一二。三四五六七八）で。⟧"},
+		{"half-width marks before a space", "一二三四五六七八九十で? 一二三四五六七八九十で! 次です。"},
+		{"half-width marks before Japanese", "一二三四五六七八九十で?一二三四五六七八九十で!次です。"},
+		{"a half-width mark before a bracket", "一二三四五六七八九十で?「はい」と一二三四五六七八九十です。"},
+		{"a half-width mark in a name", "⟦Yahoo!ニュースを使う。⟧⟦Yahoo! ニュースを使う。⟧"},
+		{"a half-width mark before a letter", "⟦一二三四五六七八九十一二三四五?abcで。⟧"},
+		{"a heading after a byte order mark", "\ufeff# 直す。"},
+		{"a sentence after a byte order mark", "\ufeff一二三四五六七八九十一二三四五六七八で。"},
+	} {
+		t.Run(tt.name, func(t *testing.T) { checkExpectedFindings(t, e, tt.line, true) })
+	}
+	t.Run("a plain text list after a byte order mark", func(t *testing.T) { checkExpectedFindings(t, e, "\ufeff- 直す。", false) })
+}
+
 func TestStyleOfDocuments(t *testing.T) {
-	e := styleEngine(t, rule.Style{Tone: rule.Polite, MaxSentenceLength: 20})
+	e := politeWithin20(t)
 	files, err := filepath.Glob("testdata/style/*")
 	if err != nil || len(files) == 0 {
 		t.Fatal("no documents", err)
 	}
-	marked := regexp.MustCompile(`(?s)⟦(.*?)⟧`)
 	for _, file := range files {
 		t.Run(filepath.Base(file), func(t *testing.T) {
-			b, err := os.ReadFile(file)
+			document, err := os.ReadFile(file)
 			if err != nil {
 				t.Fatal(err)
 			}
-			var want []string
-			for _, m := range marked.FindAllStringSubmatch(string(b), -1) {
-				want = append(want, m[1])
-			}
-			source := marked.ReplaceAllString(string(b), "$1")
-			found, err := e.Check(source, filepath.Ext(file) == ".md")
-			if got := texts(found); err != nil || !slices.Equal(got, want) {
-				t.Errorf("got %q, want %q, %v", got, want, err)
-			}
+			checkExpectedFindings(t, e, string(document), filepath.Ext(file) == ".md")
 		})
+	}
+}
+
+func politeWithin20(t *testing.T) *Engine {
+	t.Helper()
+	return styleEngine(t, rule.Style{Tone: rule.Polite, MaxSentenceLength: 20})
+}
+
+var expectedFinding = regexp.MustCompile(`(?s)⟦(.*?)⟧`)
+
+func checkExpectedFindings(t *testing.T, e *Engine, document string, markdown bool) {
+	t.Helper()
+	var want []string
+	for _, m := range expectedFinding.FindAllStringSubmatch(document, -1) {
+		want = append(want, m[1])
+	}
+	found, err := e.Check(expectedFinding.ReplaceAllString(document, "$1"), markdown)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := texts(found); !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
