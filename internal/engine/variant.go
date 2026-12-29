@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/kiki-ki/katanuki/internal/doc"
@@ -15,46 +14,45 @@ import (
 // word is what the spellings of one word have in common.
 type word struct {
 	lemma, reading, pos string
-	auxiliary           bool
 }
 
 type tally struct {
-	spelling string
-	count    int
+	spelling, lemma string
+	count           int
 }
 
 type Spellings map[word][]tally
 
-func (s Spellings) add(w word, spelling string, count int) {
-	at := slices.IndexFunc(s[w], func(t tally) bool { return t.spelling == spelling })
+func (s Spellings) add(w word, new tally) {
+	at := slices.IndexFunc(s[w], func(t tally) bool { return t.spelling == new.spelling })
 	if at < 0 {
-		s[w] = append(s[w], tally{spelling, count})
+		s[w] = append(s[w], new)
 	} else {
-		s[w][at].count += count
+		s[w][at].count += new.count
 	}
 }
 
 func (s Spellings) Add(other Spellings) {
 	for w, tallies := range other {
 		for _, t := range tallies {
-			s.add(w, t.spelling, t.count)
+			s.add(w, t)
 		}
 	}
 }
 
-func (s Spellings) count(w word, spelling string) int {
+func (s Spellings) of(w word, spelling string) tally {
 	for _, t := range s[w] {
 		if t.spelling == spelling {
-			return t.count
+			return t
 		}
 	}
-	return 0
+	return tally{}
 }
 
 func (s Spellings) most(w word) (most tally) {
 	for i, t := range s[w] {
 		for _, other := range s[w][:i] {
-			if differentKanji(t.spelling, other.spelling) {
+			if differentKanji(t.spelling, other.spelling) || isLoanword(t.lemma) && isLoanword(other.lemma) && t.lemma != other.lemma {
 				return tally{}
 			}
 		}
@@ -65,31 +63,33 @@ func (s Spellings) most(w word) (most tally) {
 	return most
 }
 
+// The dictionary writes the origin of a loanword after a hyphen, as in ドラマ-drama.
+func isLoanword(lemma string) bool { return strings.Contains(lemma, "-") }
+
 func differentKanji(a, b string) bool {
 	missing := func(from, in string) bool {
-		return strings.ContainsFunc(from, func(r rune) bool { return unicode.Is(unicode.Han, r) && !strings.ContainsRune(in, r) })
+		return strings.ContainsFunc(from, func(r rune) bool { return isKanji(r) && !strings.ContainsRune(in, r) })
 	}
 	return missing(a, b) && missing(b, a)
 }
 
 func wordAt(ts []morph.Token, i int) (w word, ok bool) {
 	t := ts[i]
+	if t.IsFormalNoun() || t.Inflects() && (t.Lemma == "無い" || !strings.ContainsFunc(t.Base, isKanji)) {
+		return w, false
+	}
 	if t.POS == "助詞" || t.POS == "助動詞" || t.EndsSentence() || t.Sub == "固有名詞" || t.Sub == "数詞" || t.Type == "カ行変格" {
 		return w, false
 	}
-	if !strings.ContainsFunc(t.Base, func(r rune) bool { return !isKatakana(r) }) && (t.Reading == "" || strings.Contains(t.Lemma, "-")) {
+	if !strings.ContainsFunc(t.Base, func(r rune) bool { return !isKatakana(r) }) && (t.Reading == "" || isLoanword(t.Lemma)) {
 		reading := t.Reading
 		if reading == "" {
 			reading = t.Base
 		}
 		return word{reading: strings.TrimSuffix(reading, string(longVowel))}, utf8.RuneCountInString(t.Base) >= shortestSpelling
 	}
-	auxiliary := i > 0 && t.POS == "動詞" &&
-		(ts[i-1].Sub == "接続助詞" || ts[i-1].POS == "動詞" || t.Lemma == "言う" && ts[i-1].Surface == "と")
-	return word{t.Lemma, t.Reading, t.POS, auxiliary}, t.Reading != ""
+	return word{t.Lemma, t.Reading, t.POS}, t.Reading != ""
 }
-
-func (e *Engine) ComparesSpellings() bool { return e.spelling != nil }
 
 func (e *Engine) CountSpellings(source string, markdown bool) (Spellings, error) {
 	s := Spellings{}
@@ -100,7 +100,7 @@ func (e *Engine) CountSpellings(source string, markdown bool) (Spellings, error)
 		}
 		for i, t := range ts {
 			if w, ok := wordAt(ts, i); ok {
-				s.add(w, t.Base, 1)
+				s.add(w, tally{t.Base, t.Lemma, 1})
 			}
 		}
 	}
@@ -110,18 +110,17 @@ func (e *Engine) CountSpellings(source string, markdown bool) (Spellings, error)
 func (e *Engine) spellingsInRules(rules []rule.Rule) (map[word]bool, error) {
 	decided := map[word]bool{}
 	for _, r := range rules {
+		inRule := Spellings{}
 		for _, wording := range slices.Concat(r.Match, r.Replace) {
 			ts, err := e.analyzer.Analyze(wording)
 			if err != nil {
 				return nil, err
 			}
-			if len(ts) != 1 {
-				continue
-			}
-			for _, auxiliary := range []bool{false, true} {
-				w, _ := wordAt(ts, 0)
-				w.auxiliary = auxiliary
-				decided[w] = true
+			for i, t := range ts {
+				if w, ok := wordAt(ts, i); ok {
+					inRule.add(w, tally{spelling: t.Base})
+					decided[w] = decided[w] || len(ts) == 1 || len(inRule[w]) > 1
+				}
 			}
 		}
 	}
@@ -144,10 +143,10 @@ func (e *Engine) checkSpellings(source string, b doc.Block, ts []morph.Token, in
 			continue
 		}
 		f := Finding{Start: start, End: end, Text: source[start:end], Action: Suggest, Suggestions: []string{output}, Rule: *e.spelling}
-		count := e.Spellings.count(w, t.Base)
-		f.Note = fmt.Sprintf("%d of %d places use %s", most.count, most.count+count, rule.Quote(most.spelling))
+		own := e.Spellings.of(w, t.Base)
+		f.Note = fmt.Sprintf("%d of %d places use %s", most.count, most.count+own.count, rule.Quote(most.spelling))
 		onlyLongVowel := strings.TrimSuffix(t.Surface, string(longVowel)) == strings.TrimSuffix(output, string(longVowel))
-		if onlyLongVowel && count < most.count && f.Text == t.Surface && !b.LinkTarget && spellingRisk(b.Text, t.Start, t.End, output) == "" {
+		if onlyLongVowel && own.count < most.count && isLoanword(own.lemma) == isLoanword(most.lemma) && f.Text == t.Surface && !b.LinkTarget && spellingRisk(b.Text, t.Start, t.End, output) == "" {
 			f.Action = Fix
 		}
 		found = append(found, f)

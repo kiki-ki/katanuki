@@ -191,13 +191,16 @@ func (a *app) scanFile(w *worker, file string, fix bool, lines ranges) (results 
 }
 
 func (a *app) countSpellings(first *worker, files []string) error {
+	if first.only != nil {
+		return nil
+	}
 	var compared []string
 	for _, file := range files {
-		e, err := first.engineFor(filepath.Dir(file))
+		c, err := a.config(filepath.Dir(file))
 		if err != nil {
 			return err
 		}
-		if e.ComparesSpellings() {
+		if slices.ContainsFunc(c.Rules, func(r rule.Rule) bool { return r.Style.Spelling }) {
 			compared = append(compared, file)
 		}
 	}
@@ -252,20 +255,30 @@ func (a *app) write(file, text string) error {
 	return os.WriteFile(file, []byte(text), info.Mode().Perm())
 }
 
+func (a *app) config(dir string) (c rule.Config, err error) {
+	c, loaded := a.configs[dir]
+	if loaded {
+		return c, nil
+	}
+	if c, err = rule.Load(dir); err != nil {
+		return c, err
+	}
+	if a.configs == nil {
+		a.configs = map[string]rule.Config{}
+	}
+	a.configs[dir] = c
+	return c, nil
+}
+
 func (a *app) leaveOut(files, named []string) (kept []string, err error) {
-	configs := map[string]rule.Config{}
 	for _, file := range files {
 		if file == "-" {
 			kept = append(kept, file)
 			continue
 		}
-		dir := filepath.Dir(file)
-		c, loaded := configs[dir]
-		if !loaded {
-			if c, err = rule.Load(dir); err != nil {
-				return nil, err
-			}
-			configs[dir] = c
+		c, err := a.config(filepath.Dir(file))
+		if err != nil {
+			return nil, err
 		}
 		ignored, err := c.Ignores(file)
 		switch {

@@ -16,6 +16,8 @@ const (
 	shortestSpelling = 3
 )
 
+func isKanji(r rune) bool { return unicode.Is(unicode.Han, r) }
+
 func isKatakana(r rune) bool { return unicode.Is(unicode.Katakana, r) || r == longVowel }
 
 func spelling(word string) string {
