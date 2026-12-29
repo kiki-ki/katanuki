@@ -24,6 +24,8 @@ var (
 	kana      = regexp.MustCompile(`\p{Hiragana}`)
 	latinName = regexp.MustCompile(`[A-Za-z][!?]+$`)
 	resumed   = regexp.MustCompile(`^(?:$|[\s\p{Hiragana}\p{Katakana}\p{Han}「『（(])`)
+
+	formsOfSuru = []string{"為る", "出来る", "為さる", "致す"}
 )
 
 func terminates(before, after string) bool {
@@ -116,7 +118,8 @@ func hasSingleTari(ts []morph.Token) bool {
 		}
 		count++
 		next := ts[min(i+1, len(ts)-1)]
-		example = next.Base == "する" || next.POS == "助詞" || next.EndsSentence() && next.Surface != "、"
+		example = slices.Contains(formsOfSuru, next.Lemma) || next.POS == "助詞" ||
+			next.EndsSentence() && next.Surface != "、" && next.Surface != "，"
 	}
 	return count == 1 && !example
 }
