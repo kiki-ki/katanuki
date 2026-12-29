@@ -65,14 +65,10 @@ jobs:
 
   documents:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha }}
       # The release PR names a version that is not published yet.
       - uses: $/
         if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
@@ -85,8 +81,6 @@ jobs:
         continue-on-error: true
         with:
           paths: fixture
-          reporter: local
-          filter-mode: nofilter
       - name: Check that a finding fails the action
         if: steps.finding.outcome == 'success'
         run: exit 1

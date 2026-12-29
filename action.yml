@@ -1,22 +1,13 @@
 name: katanuki
 description: Proofread Japanese text on the lines a pull request changes
 branding:
-  icon: edit-3
+  icon: map-pin
   color: red
 
 inputs:
   paths:
     description: Files and directories to check, separated by spaces
     default: .
-  reporter:
-    description: How reviewdog shows the findings; github-pr-review writes comments and needs pull-requests write
-    default: github-pr-annotations
-  filter-mode:
-    description: Which findings reviewdog shows; nofilter also shows those on unchanged lines
-    default: added
-  fail-level:
-    description: any fails when there is a finding, none never does
-    default: any
 
 runs:
   using: composite
@@ -33,29 +24,13 @@ runs:
         gh release download "v$version" --repo kiki-ki/katanuki --pattern "$archive" --clobber
         gh attestation verify "$archive" --repo kiki-ki/katanuki --signer-workflow kiki-ki/katanuki/.github/workflows/release.yml
         tar -xzf "$archive" katanuki
-    - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
-      with:
-        reviewdog_version: v0.21.3
-    - name: Check the documents
+    - name: Check the changed lines
       shell: bash
       env:
         PATHS: ${{ inputs.paths }}
-        REPORTER: ${{ inputs.reporter }}
-        FILTER_MODE: ${{ inputs.filter-mode }}
-        FAIL_LEVEL: ${{ inputs.fail-level }}
-        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
       run: |
-        if [ -n "$HEAD_SHA" ] && [ "$(git rev-parse HEAD)" != "$HEAD_SHA" ]; then
-          echo "::error::Set ref of actions/checkout to the head of the pull request, as the README shows. Otherwise the line numbers can be wrong."
-          exit 1
-        fi
-        findings="$RUNNER_TEMP/katanuki.json"
-        "$RUNNER_TEMP/katanuki" check --json $PATHS > "$findings" || [ $? -eq 1 ] || { cat "$findings"; exit 1; }
-        jq -c '.[] | {
-          message: "\(.action): \(.text) \(.suggestions // [] | map("-> " + .) | join(" ")) \(.note // "") [\(.rule)]",
-          original_output: .text,
-          location: {path: .file, range: {start: {line, column}, end: {line: (.line + (.text | split("\n") | length) - 1)}}}
-        }' "$findings" |
-          reviewdog -f=rdjsonl -name=katanuki -reporter="$REPORTER" -filter-mode="$FILTER_MODE" -fail-level="$FAIL_LEVEL" ||
-          { [ $? -eq 1 ] && [ "$FAIL_LEVEL" = none ]; }
+        # GitHub checks out a merge commit, whose first parent is the base branch.
+        base="$GITHUB_SHA^1"
+        git rev-parse --quiet --verify "$base" > /dev/null || git fetch --quiet --depth=2 origin "$GITHUB_SHA"
+        echo "::add-matcher::$GITHUB_ACTION_PATH/.github/problem-matcher.json"
+        "$RUNNER_TEMP/katanuki" check --changed-since "$base" $PATHS

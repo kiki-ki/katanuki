@@ -1,0 +1,10 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "katanuki",
+      "pattern": [
+        { "regexp": "^(.+?):(\\d+):(\\d+): ((?:fix|suggest|ask|revise): .+)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+      ]
+    }
+  ]
+}

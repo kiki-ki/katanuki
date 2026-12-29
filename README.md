@@ -97,32 +97,20 @@ on: pull_request
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   katanuki:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: kiki-ki/katanuki@v0.3.0
+      - uses: kiki-ki/katanuki@v0.4.0
         with:
           paths: docs/
 ```
 
 <!-- x-release-please-end -->
 
-規則は、手元と同じ `katanuki.yaml` で変えられる。CI での動きは、`with` の次の設定で変えられる。
-
-| 設定 | デフォルト | 説明 |
-|---|---|---|
-| `paths` | `.` | 調べるファイルとディレクトリ。空白で区切る |
-| `reporter` | `github-pr-annotations` | `github-pr-review` にすると、レビューのコメントを付ける。権限に `pull-requests: write` が要る |
-| `filter-mode` | `added` | `nofilter` にすると、変えていない行の指摘も表示する |
-| `fail-level` | `any` | `none` にすると、指摘があっても失敗させない |
-
-`paths` 以外は、そのまま [reviewdog](https://github.com/reviewdog/reviewdog) に渡す。`github-pr-review` で使うときは、調べる場所を `paths` にまとめ、1 つのプルリクエストで 1 回だけ実行する。2 回実行すると、互いのコメントを消すことがある。
+規則は、手元と同じ `katanuki.yaml` で変えられる。
 
 ## 制約
 
