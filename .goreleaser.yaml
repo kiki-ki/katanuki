@@ -22,7 +22,8 @@ builds:
       - -s -w -X main.version={{ .Version }}
 
 archives:
-  - files:
+  - formats: [tar.xz]
+    files:
       - LICENSE
       - README.md
       - src: bin/licenses/*
