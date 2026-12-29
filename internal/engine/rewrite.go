@@ -30,7 +30,9 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 	plainNegative := word.POS == "助動詞" && last.EndsClause() && next.Surface != "で"
 	inflects := word.Inflects() && !plainNegative
 	sameClass := final.kind != "" || word.Inflects() == last.Inflects() || word.Form == last.Form
-	r := rewriting{end: last.End, inflected: sameClass}
+	predicate := !word.Inflects() && last.InflectsAsAdjective() && (next.Base == "なる" || next.Surface == "て" || isNegative(next))
+	splitHere := (word.POS == "接続詞" || word.POS == "助詞") && last.Surface != word.Surface
+	r := rewriting{end: last.End, inflected: sameClass && !predicate && !splitHere}
 	var tails []string
 	for _, to := range m.pattern.to {
 		output := variable.ReplaceAllStringFunc(to.template, func(s string) string {
@@ -106,13 +108,17 @@ func risk(ts []morph.Token, m match, output string) string {
 	}
 	if i > 0 {
 		prev := ts[i-1]
-		countsTimes := slices.Contains([]string{"度", "回", "再度", "毎回"}, prev.Surface)
+		countsTimes := last.Inflects() && slices.Contains([]string{"度", "回", "再度", "毎回"}, prev.Surface)
+		verb := first.POS == "動詞" && !slices.Contains([]string{"為る", "出来る", "下さる"}, first.Lemma)
 		touching := prev.End == first.Start && !countsTimes
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
 		joined := slices.Contains([]string{"と", "や", "とか", "たり", "だり", "なり", "やら"}, prev.Surface) || prev.POS == "接続詞" && noun(i-2) ||
 			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && !ts[i-2].IsAdverbial()
-		if first.POS == "接尾辞" && touching {
+		if touching && (first.POS == "接尾辞" || verb && prev.IsNoun() && !prev.IsAdverbial() && prev.Sub != "数詞" && prev.Detail != "助数詞") {
 			return partOfPreceding
+		}
+		if verb && prev.Surface == "の" && last.Form == "連用形-一般" && (m.end == len(ts) || ts[m.end].EndsSentence()) {
+			return "the preceding words may modify the noun"
 		}
 		if first.IsNoun() {
 			if (touching && (noun(i-1) || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
@@ -132,7 +138,7 @@ func risk(ts []morph.Token, m match, output string) string {
 	if nominal && compound {
 		return "a compound may read unnaturally as a verb"
 	}
-	if last.IsNoun() && noun(m.end) && ts[m.end].Start == last.End {
+	if noun(m.end-1) && noun(m.end) && ts[m.end].Start == last.End {
 		return partOfFollowing
 	}
 	return ""

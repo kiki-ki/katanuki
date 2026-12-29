@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/kiki-ki/katanuki/internal/morph"
@@ -103,7 +104,7 @@ func slotOf(from, next morph.Token) (slot, bool) {
 		if followsTa(next) {
 			return renyoTa, true
 		}
-		return renyoMasu, form == "連用形-一般" && next.Surface != "よ" && !formsNoun(next)
+		return renyoMasu, form == "連用形-一般" && next.Surface != "よ" && (from.Base == "する" || !joinsStem(next))
 	case form == "意志推量形":
 		return mizenU, strings.HasSuffix(from.Surface, "う")
 	case !strings.HasPrefix(form, "未然"):
@@ -112,10 +113,25 @@ func slotOf(from, next morph.Token) (slot, bool) {
 	return mizenNai, true
 }
 
-// formsNoun reports whether the word turns the verb before it into a noun, as in 使い方 and 呼び出し元.
-func formsNoun(t morph.Token) bool {
-	oneKanji := t.POS == "名詞" && utf8.RuneCountInString(t.Surface) == 1 && kanji(t.Surface) != ""
-	return t.Sub == "名詞的" && t.Surface != "次第" || t.Surface == "勝手" || oneKanji
+// joinsStem reports whether the verb before the word may not be a verb of its own,
+// as in 使い方, 読み取りまたは書き込み, and 使いこなす.
+func joinsStem(t morph.Token) bool {
+	switch t.POS {
+	case "動詞":
+		return !slices.Contains([]string{"始める", "続ける", "終わる", "終える", "過ぎる", "直す", "得る", "為さる"}, t.Lemma)
+	case "助詞":
+		return slices.Contains([]string{"は", "が", "を", "の", "と", "や", "で", "に", "から", "まで"}, t.Surface)
+	case "接続詞":
+		return true
+	}
+	if slices.Contains([]string{"/", "／", "・"}, t.Surface) {
+		return true
+	}
+	if !t.IsNoun() || t.Sub == "助動詞語幹" || slices.Contains([]string{"次第", "がち"}, t.Surface) {
+		return false
+	}
+	first, _ := utf8.DecodeRuneInString(t.Surface)
+	return unicode.In(first, unicode.Han, unicode.Hiragana, unicode.Katakana)
 }
 
 func followsTa(t morph.Token) bool {

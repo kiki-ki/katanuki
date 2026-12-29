@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	// An analyzer runs one parse at a time and holds a copy of the dictionary, about 150 MB, so each worker has its own.
+	// An analyzer runs one parse at a time and holds a copy of the dictionary, about 120 MB, so each worker has its own.
 	maxWorkers = 2
 
 	// The analyzers live until the end, so the default of 100 would let garbage grow to their size.

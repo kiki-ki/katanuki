@@ -33,7 +33,7 @@ func (t Token) IsNoun() bool {
 }
 
 func (t Token) IsNumber() bool {
-	return t.Sub == "数詞" && !slices.Contains([]string{"幾", "何", "数"}, t.Lemma)
+	return t.Sub == "数詞" && t.Lemma != "幾"
 }
 
 // IsFormalNoun reports whether the noun only gives a clause a grammatical role, as こと does in することができる.
@@ -115,8 +115,14 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 			t.Base, t.Lemma = surface, surface
 		}
 		t.POS = inflectingClass(t)
-		if t.Type == "文語サ行変格" && t.Base == "す" {
+		stem, zuru := strings.CutSuffix(t.Base, "ずる")
+		switch {
+		case t.Type == "文語サ行変格" && t.Base == "す":
 			t.Type, t.Base = "サ行変格", "する"
+		case zuru && t.Type == "サ行変格" && surface == stem+"じ":
+			t.Type, t.Base = "上一段-ザ行", stem+"じる"
+		case t.POS == "連体詞" && surface == "ある" && len(tokens) > 0 && tokens[len(tokens)-1].Surface == "で":
+			t.POS, t.Type, t.Form, t.Lemma = "動詞", "五段-ラ行", "終止形-一般", "有る"
 		}
 		t.Start = pos + strings.Index(text[pos:], surface)
 		t.End = t.Start + len(surface)

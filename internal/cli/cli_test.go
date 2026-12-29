@@ -60,6 +60,7 @@ func TestStandardDoubleNegative(t *testing.T) {
 		"難しくないわけではない。":   true,
 		"使えないわけではありません。": true,
 		"使わないわけでもなく、":    true,
+		"使わない訳ではない。":     true,
 		"使わないわけにはいかない。":  true,
 		"できないことはない。":     true,
 		"できないこともありません。":  true,

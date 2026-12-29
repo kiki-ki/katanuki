@@ -70,6 +70,9 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	if err != nil {
 		return p, err
 	}
+	if len(words) == 0 {
+		return p, fmt.Errorf("no words in %s", rule.Quote(wording))
+	}
 	if last := &words[len(words)-1]; last.InflectsAsAdjective() && last.Form == "連用形-一般" {
 		last.POS = "副詞"
 	}
@@ -82,7 +85,7 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 		}
 		p.from = append(p.from, el)
 	}
-	if len(p.from) == 0 || seen != len(variables) {
+	if seen != len(variables) {
 		return p, fmt.Errorf("cannot tell where the variables end: %s", rule.Quote(wording))
 	}
 	for i, el := range slices.Backward(p.from) {
@@ -119,6 +122,9 @@ func (e *Engine) target(text string, used map[string]string) (target, error) {
 	if err != nil {
 		return target{}, err
 	}
+	if len(words) == 0 {
+		return target{}, fmt.Errorf("no words in %s", rule.Quote(text))
+	}
 	return target{text, words[len(words)-1]}, nil
 }
 
@@ -139,11 +145,15 @@ func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
 		helped = helped[:e-1]
 	}
 	afterTe := len(helped) > 0 && slices.Contains([]string{"て", "で"}, helped[len(helped)-1].word.Surface)
-	return afterTe || w.Lemma == "出来る" || w.IsFormalNoun() && t.IsFormalNoun()
+	reason := e > 0 && w.Surface == "わけ" && t.Surface == "訳"
+	return afterTe || reason || w.Lemma == "出来る" || w.IsFormalNoun() && t.IsFormalNoun()
 }
 
-// negatesPredicate reports whether the ない at i belongs to the words before it, as in 高くない and 本ではない.
+// negatesPredicate reports whether the ない at i belongs to the words before it, as in 高くない, 本ではない, and 間違いない.
 func negatesPredicate(ts []morph.Token, i int) bool {
+	if i > 0 && ts[i-1].IsNoun() && ts[i-1].End == ts[i].Start {
+		return true
+	}
 	if i > 0 && slices.Contains([]string{"は", "も"}, ts[i-1].Surface) {
 		i--
 	}
