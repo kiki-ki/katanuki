@@ -26,12 +26,10 @@ runs:
       run: |
         version=$(jq -r '."."' "$GITHUB_ACTION_PATH/.github/release-please-manifest.json")
         archive="katanuki_${version}_$PLATFORM.tar.gz"
-        dir=$(mktemp -d "$RUNNER_TEMP/katanuki.XXXXXX")
-        cd "$dir"
-        gh release download "v$version" --repo kiki-ki/katanuki --pattern "$archive"
+        cd "$RUNNER_TEMP"
+        gh release download "v$version" --repo kiki-ki/katanuki --pattern "$archive" --clobber
         gh attestation verify "$archive" --repo kiki-ki/katanuki --signer-workflow kiki-ki/katanuki/.github/workflows/release.yml
         tar -xzf "$archive" katanuki
-        echo "$dir" >> "$GITHUB_PATH"
     - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
       with:
         reviewdog_version: v0.21.3
@@ -43,5 +41,5 @@ runs:
         FAIL_LEVEL: ${{ inputs.fail == 'false' && 'none' || 'any' }}
         REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
       run: |
-        { katanuki check $PATHS || [ $? -eq 1 ]; } |
+        { "$RUNNER_TEMP/katanuki" check $PATHS || [ $? -eq 1 ]; } |
           reviewdog -efm='%f:%l:%c: %m' -name=katanuki -reporter=github-pr-annotations -filter-mode="$FILTER_MODE" -fail-level="$FAIL_LEVEL"
