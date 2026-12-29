@@ -63,7 +63,7 @@ jobs:
           name: badge
           path: coverage.svg
 
-  documents:
+  katanuki:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,7 +131,7 @@ jobs:
 
   status-check:
     if: always()
-    needs: [title, test, documents, package, workflows]
+    needs: [title, test, katanuki, package, workflows]
     runs-on: ubuntu-latest
     steps:
       - uses: kiki-ki/actions/status-check@e83b7572eeb1e592c8eea0d52460f87ea66987a5 # v1.0.0
