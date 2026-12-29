@@ -21,11 +21,6 @@ type Block struct {
 	Paragraph     bool
 }
 
-type Comment struct {
-	Start int
-	Text  string
-}
-
 const (
 	nonProse = 'X'
 	captions = `●○■□◆◇`
@@ -45,11 +40,10 @@ var (
 	tag      = regexp.MustCompile(`^\s*</?[A-Za-z]`)
 	front    = regexp.MustCompile(`^(?:\x{feff})?(?:---\r?\n(?s:.*?\n)??---(?:\r?\n|$))?`)
 
-	comment  = regexp.MustCompile(`<!--.*?-->`)
 	hardStop = regexp.MustCompile(`^(?:<br\s*/?>|(?:  +|\\)$)`)
 	opaque   = regexp.MustCompile("^(?:`+[^`]+`+|https?://[^\\s)>」）。、]+)")
 	dropped  = regexp.MustCompile(`^(?:` + strings.Join([]string{
-		comment.String(),
+		`<!--.*?-->`,
 		`\]\([^)\n]*\)`, `\]\[[^\]\n]*\]`, `\[\^[^\]\n]+\]`, `!?\[`, `\]`,
 		`\*{1,3}`, `__`, `~~`,
 		`</?[A-Za-z][^>\n]*>`,
@@ -58,14 +52,13 @@ var (
 )
 
 type builder struct {
-	blocks   []Block
-	comments []Comment
-	text     strings.Builder
-	pos      []int
-	breaks   []int
-	quotes   int
-	aside    bool
-	caption  bool
+	blocks  []Block
+	text    strings.Builder
+	pos     []int
+	breaks  []int
+	quotes  int
+	aside   bool
+	caption bool
 }
 
 func (b *builder) add(s string, at int) {
@@ -131,9 +124,6 @@ func (b *builder) line(raw string, at int, markdown bool) {
 			size = len(hardStop.FindString(rest))
 		case markdown && dropped.MatchString(rest):
 			size = len(dropped.FindString(rest))
-			if strings.HasPrefix(rest, "<!--") {
-				b.comments = append(b.comments, Comment{at + i, rest[:size]})
-			}
 		default:
 			b.add(char, at+i)
 		}
@@ -141,23 +131,15 @@ func (b *builder) line(raw string, at int, markdown bool) {
 	}
 }
 
-func Blocks(source string, markdown bool) ([]Block, []Comment) {
+func Blocks(source string, markdown bool) []Block {
 	if !markdown {
-		return plainBlocks(source), nil
+		return plainBlocks(source)
 	}
 	start := len(front.FindString(source))
 	source = source[start:]
 	root := blockParser.Parse(text.NewReader([]byte(source)))
 	var blocks []Block
-	var comments []Comment
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
-		if html, ok := n.(*ast.HTMLBlock); ok && entering && html.HTMLBlockType == ast.HTMLBlockType2 {
-			for _, l := range n.Lines().Sliced(0, n.Lines().Len()) {
-				for _, m := range comment.FindAllStringIndex(source[l.Start:l.Stop], -1) {
-					comments = append(comments, Comment{start + l.Start + m[0], source[l.Start+m[0] : l.Start+m[1]]})
-				}
-			}
-		}
 		if !entering || !isProse(n) {
 			return ast.WalkContinue, nil
 		}
@@ -172,7 +154,6 @@ func Blocks(source string, markdown bool) ([]Block, []Comment) {
 			b.line(line, start+l.Start, true)
 		}
 		b.flush()
-		comments = append(comments, b.comments...)
 		for _, block := range b.blocks {
 			block.LinkTarget = linkTarget
 			block.Paragraph = block.Paragraph && n.Kind() == ast.KindParagraph && n.Parent() == root
@@ -180,7 +161,7 @@ func Blocks(source string, markdown bool) ([]Block, []Comment) {
 		}
 		return ast.WalkSkipChildren, nil
 	})
-	return blocks, comments
+	return blocks
 }
 
 func isProse(n ast.Node) bool {

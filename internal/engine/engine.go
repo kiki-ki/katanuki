@@ -33,11 +33,10 @@ type Engine struct {
 	analyzer *morph.Analyzer
 	patterns []pattern
 	styles   []rule.Rule
-	rules    []rule.Rule
 }
 
 func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
-	e := &Engine{analyzer: a, rules: rules}
+	e := &Engine{analyzer: a}
 	for _, r := range rules {
 		if r.Style != (rule.Style{}) {
 			e.styles = append(e.styles, r)
@@ -56,12 +55,7 @@ func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	var found []Finding
 	var sentences []sentence
-	blocks, comments := doc.Blocks(source, markdown)
-	leftOut, err := e.readPassages(source, comments)
-	if err != nil {
-		return nil, err
-	}
-	for _, b := range blocks {
+	for _, b := range doc.Blocks(source, markdown) {
 		ts, err := e.analyzer.Analyze(b.Text)
 		if err != nil {
 			return nil, err
@@ -82,15 +76,14 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 			if err != nil {
 				return nil, err
 			}
-			if !excepted(best.pattern.rule.Except, b.Text, ts[i].Start, ts[best.end-1].End) && !leftOut.leaveOut(f.Rule.ID, f.Start, f.End) {
+			if !excepted(best.pattern.rule.Except, b.Text, ts[i].Start, ts[best.end-1].End) {
 				found = append(found, f)
 			}
 			i = best.end
 		}
 	}
 	for _, r := range e.styles {
-		checked := slices.DeleteFunc(slices.Clone(sentences), func(s sentence) bool { return leftOut.leaveOut(r.ID, s.start, s.end) })
-		found = append(found, checkStyle(source, checked, r)...)
+		found = append(found, checkStyle(source, sentences, r)...)
 	}
 	slices.SortStableFunc(found, func(a, b Finding) int { return cmp.Compare(a.Start, b.Start) })
 	return found, nil
