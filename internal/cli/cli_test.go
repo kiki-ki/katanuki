@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
@@ -107,7 +108,7 @@ func TestFix(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, out, errOut := run(t, "", "fix", file)
-	if code != 1 || !strings.Contains(out, "ask") || !strings.Contains(errOut, "1 か所を直した。残りは 1 か所\nask: ") {
+	if code != 1 || !strings.Contains(out, "ask") || !strings.Contains(errOut, "fixed 1, 1 left\nask: ") {
 		t.Errorf("exit %d: %s%s", code, out, errOut)
 	}
 	got, err := os.ReadFile(file)
@@ -144,8 +145,8 @@ func TestStyle(t *testing.T) {
 	useRules(t, "version: 1\nstyle: {tone: auto, max-sentence-length: 40}\n")
 	source := "使います。直します。\n確かめる。" + strings.Repeat("あ", 40) + "です。\n"
 	code, out, errOut := run(t, source, "check", "-")
-	want := "-:2:1: revise: 「確かめる。」: 文体をこの文書の「です・ます」にそろえられないか [style.tone]\n" +
-		"-:2:6: revise: 「" + strings.Repeat("あ", 30) + "…」: 43 字ある。40 字までに分けられないか [style.max-sentence-length]\n"
+	want := "-:2:1: revise: \"確かめる。\": rewrite in です・ます to match this document [style.tone]\n" +
+		"-:2:6: revise: \"" + strings.Repeat("あ", 30) + "...\": 43 characters; split it to fit within 40 [style.max-sentence-length]\n"
 	if code != 1 || out != want || !strings.HasPrefix(errOut, "revise: ") {
 		t.Errorf("exit %d: %s%s", code, out, errOut)
 	}
@@ -161,7 +162,7 @@ func TestStdin(t *testing.T) {
 	if code, out, _ := run(t, "調査を行った。\n", "fix", "-"); code != 0 || out != "調査した。\n" {
 		t.Errorf("fix: exit %d: %q", code, out)
 	}
-	if code, out, _ := run(t, "確認できた。", "find", "確認する", "-"); code != 0 || out != "-:1:1: found: 確認でき\n" {
+	if code, out, _ := run(t, "確認できた。", "find", "確認する", "-"); code != 0 || out != "-:1:1: found: \"確認でき\"\n" {
 		t.Errorf("find: exit %d: %q", code, out)
 	}
 	if code, _, _ := run(t, "確認が要る。", "find", "確認する", "-"); code != 1 {
@@ -232,6 +233,57 @@ func TestChanged(t *testing.T) {
 	fresh, _ := os.ReadFile("new.md")
 	if want := "右の一。\n\n左の新しい二。\n\n右の三。\n"; string(got) != want || string(fresh) != "左。\n" {
 		t.Errorf("got %q and %q", got, fresh)
+	}
+}
+
+func TestFindingsAreQuoted(t *testing.T) {
+	useRules(t, `
+version: 1
+rules:
+  progress: {match: 進捗する, replace: [はかどる, 順調に進む]}
+  soon: {match: 早めに, ask: いつまでか}
+  check: {match: 確認する, replace: 確かめる}
+`)
+	for source, want := range map[string]string{
+		"進捗した。":   `-:1:1: suggest: "進捗した" -> "はかどった" or "順調に進んだ" [progress]`,
+		"早めに出す。":  `-:1:1: ask: "早めに": いつまでか [soon]`,
+		"確認した。":   `-:1:1: fix: "確認し" -> "確かめ" [check]`,
+		"確\n認した。": `-:1:1: suggest: "確\n認し" -> "確かめ" (a line break or markup is in the middle) [check]`,
+	} {
+		_, out, _ := run(t, source, "check", "-")
+		if strings.TrimSpace(out) != want {
+			t.Errorf("%s: got %s, want %s", source, out, want)
+		}
+	}
+}
+
+func TestErrorAsJSON(t *testing.T) {
+	useRules(t, "version: 1\nrules:\n  a: {match: A}\n")
+	for _, command := range []string{"check", "fix"} {
+		code, out, errOut := run(t, "本文。", command, "--json", "-")
+		if command == "fix" {
+			out, errOut = errOut, out
+		}
+		var got struct{ Error rule.Error }
+		if err := json.Unmarshal([]byte(out), &got); err != nil || code != 2 || errOut != "" {
+			t.Fatalf("%s: exit %d: %s%s", command, code, out, errOut)
+		}
+		if e := got.Error; !strings.HasSuffix(e.File, rule.File) || e.Line != 3 || e.Rule != "a" || e.Message == "" {
+			t.Errorf("%s: got %+v", command, e)
+		}
+	}
+}
+
+func TestMessagesAreInEnglish(t *testing.T) {
+	useRules(t, "version: 1\nrules:\n  a: {match: A}\n")
+	for _, args := range [][]string{{}, {"unknown"}, {"check"}, {"check", "missing.md"}, {"check", "-"}} {
+		_, _, errOut := run(t, "", args...)
+		for _, r := range errOut {
+			if r > unicode.MaxASCII {
+				t.Errorf("%v: %s", args, errOut)
+				break
+			}
+		}
 	}
 }
 

@@ -24,43 +24,39 @@ const (
 func (t Tone) String() string {
 	switch t {
 	case Polite:
-		return "「です・ます」"
+		return "です・ます"
 	case Plain:
-		return "「だ・である」"
+		return "だ・である"
 	}
-	return "文書の中で多いほう"
+	return "the tone that most of the document uses"
 }
 
 func (s Style) String() string {
 	if s.Tone != "" {
-		return fmt.Sprintf("本文の文体を%sにそろえる", s.Tone)
+		return s.Tone.String()
 	}
-	return fmt.Sprintf("1 文を %d 字までにする", s.MaxSentenceLength)
+	return fmt.Sprintf("up to %d characters", s.MaxSentenceLength)
 }
 
-type styles []Rule
-
-func (s *styles) UnmarshalYAML(n *yaml.Node) error {
-	if n.Kind != yaml.MappingNode {
-		return fmt.Errorf("line %d: style は「項目: 値」の形で書く", n.Line)
+func readStyles(n *yaml.Node) (rules []Rule, err error) {
+	if n.Kind != yaml.MappingNode || len(n.Content) == 0 {
+		return nil, at(n, "write style as field: value")
 	}
-	return eachField(n, func(key string, value *yaml.Node) error {
-		r := Rule{ID: "style." + key, line: value.Line}
-		var err error
-		switch key {
-		case "tone":
+	err = eachField(n, func(key string, value *yaml.Node) (err error) {
+		r := Rule{ID: "style." + key, Place: Place{Line: value.Line}, disabled: isFalse(value)}
+		switch {
+		case key != "tone" && key != "max-sentence-length":
+			return at(value, "unknown field %q in style; use tone or max-sentence-length", key)
+		case r.disabled:
+		case key == "tone":
 			r.Style.Tone, err = readTone(value)
-		case "max-sentence-length":
-			r.Style.MaxSentenceLength, err = readLimit(value)
 		default:
-			return fmt.Errorf("line %d: style に知らない項目: %s。使えるのは tone、max-sentence-length", value.Line, key)
+			r.Style.MaxSentenceLength, err = readLimit(value)
 		}
-		if r.disabled = isFalse(value); err != nil && !r.disabled {
-			return fmt.Errorf("line %d: %s: %w", value.Line, r.ID, err)
-		}
-		*s = append(*s, r)
-		return nil
+		rules = append(rules, r)
+		return Locate(err, r.Place, r.ID)
 	})
+	return rules, err
 }
 
 func readTone(n *yaml.Node) (Tone, error) {
@@ -68,13 +64,13 @@ func readTone(n *yaml.Node) (Tone, error) {
 	case Auto, Polite, Plain:
 		return t, nil
 	}
-	return "", errors.New("auto、polite、plain のどれかを書く。検査を外すときは false を書く")
+	return "", errors.New("write auto, polite or plain, or false to turn the check off")
 }
 
 func readLimit(n *yaml.Node) (int, error) {
 	limit, err := strconv.Atoi(n.Value)
 	if err != nil || n.Tag != "!!int" || limit < 1 {
-		return 0, errors.New("1 以上の整数を書く。検査を外すときは false を書く")
+		return 0, errors.New("write an integer of 1 or more, or false to turn the check off")
 	}
 	return limit, nil
 }

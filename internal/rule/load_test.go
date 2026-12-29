@@ -72,7 +72,7 @@ rules:
 		t.Errorf("shared file: %+v", r)
 	}
 	r := lookup(rules, "login")
-	if r == nil || len(r.Replace) != 2 || len(r.Except) != 1 || r.Examples[0] != (Example{"サインインした", "ログインした"}) || !strings.HasSuffix(r.Place, File+":8") {
+	if r == nil || len(r.Replace) != 2 || len(r.Except) != 1 || r.Examples[0] != (Example{"サインインした", "ログインした"}) || !strings.HasSuffix(r.Place.String(), File+":8") {
 		t.Errorf("got %+v", r)
 	}
 }
@@ -88,7 +88,7 @@ func TestLoadStyle(t *testing.T) {
 	if r := lookup(rules, "style.tone"); r != nil {
 		t.Errorf("not removed: %+v", r)
 	}
-	if r := lookup(rules, "style.max-sentence-length"); r == nil || r.Style.MaxSentenceLength != 80 || !strings.HasSuffix(r.Place, "shared.yaml:2") {
+	if r := lookup(rules, "style.max-sentence-length"); r == nil || r.Style.MaxSentenceLength != 80 || !strings.HasSuffix(r.Place.String(), "shared.yaml:2") {
 		t.Errorf("not replaced: %+v", r)
 	}
 }
@@ -101,34 +101,50 @@ func TestLoadWithoutFile(t *testing.T) {
 }
 
 func TestErrors(t *testing.T) {
-	for text, want := range map[string]string{
-		"":                                      "version: 1",
-		"version: 2":                            "version: 1",
-		"version: 1":                            "規則がない",
-		"version: 1\nrule: {}":                  "line 2",
-		"version: 1\nrules: []":                 "line 2",
-		"version: 1\nrules: a: b":               "line 2",
-		"version: 1\nextends: missing.yaml":     "missing.yaml",
-		"version: 1\nextends: " + File:          "循環",
-		"version: 1\nrules:\n  a: false":        File + ":3: 外す規則",
-		"version: 1\nrules:\n  a: b":            "line 3: a: match",
-		"version: 1\nrules:\n  a: {replace: B}": "line 3: a: match",
-		"version: 1\nrules:\n  a: {match: A}":   "line 3: a: replace",
-		"version: 1\nrules:\n  a: {match: A, replace: B, ask: C}":                       "line 3: a: replace",
-		"version: 1\nrules:\n  a: {match: A, replace: ''}":                              "line 3: a: ",
-		"version: 1\nrules:\n  a: {match: A, replace: B, exept: C}":                     "line 3: a: 知らない項目: exept",
-		"version: 1\nrules:\n  用語: {match: A, replace: B}":                              "line 3: 用語: ID",
-		"version: 1\nrules:\n  a: {match: A, replace: B}\n  a: {match: C, replace: D}":  "line 4: a: 同じ ID",
-		"version: 1\nrules:\n  a: {match: A, replace: B, examples: [{form: A, to: B}]}": "知らない項目: form",
-		"version: 1\nrules:\n  a: {match: A, replace: \"B\\nC\"}":                       "line 3: a: match と replace に改行",
-		"version: 1\nstyle: auto":                                                       "line 2: style は",
-		"version: 1\nstyle:\n  tone: casual":                                            "line 3: style.tone: auto、polite、plain",
-		"version: 1\nstyle:\n  max-sentence-length: 0":                                  "line 3: style.max-sentence-length: 1 以上",
-		"version: 1\nstyle:\n  length: 80":                                              "line 3: style に知らない項目: length",
+	const a = "version: 1\nrules:\n  a: "
+	for text, want := range map[string]Error{
+		"":                                  {Message: "write version: 1"},
+		"version: 2":                        {Message: "write version: 1"},
+		"version: 1":                        {Message: "no rules"},
+		"- version: 1":                      {Place: Place{Line: 1}, Message: "write fields"},
+		"version: 1\nrule: {}":              {Place: Place{Line: 2}, Message: `unknown field "rule"`},
+		"version: 1\nversion: 1":            {Place: Place{Line: 2}, Message: `duplicate field "version"`},
+		"version: 1\nrules: []":             {Place: Place{Line: 2}, Message: "write rules as"},
+		"version: 1\nrules: a: b":           {Place: Place{Line: 2}, Message: "mapping values"},
+		"version: 1\nextends: " + File:      {Message: "extends refers back"},
+		"version: 1\nstyle: auto":           {Place: Place{Line: 2}, Message: "write style as"},
+		"version: 1\nstyle:\n  length: 80":  {Place: Place{Line: 3}, Message: `unknown field "length" in style`},
+		"version: 1\nstyle:\n  tone: other": {Place: Place{Line: 3}, Rule: "style.tone", Message: "write auto, polite or plain"},
+		"version: 1\nstyle:\n  max-sentence-length: 0":     {Place: Place{Line: 3}, Rule: "style.max-sentence-length", Message: "write an integer"},
+		"version: 1\nrules:\n  用語: {match: A, replace: B}": {Place: Place{Line: 3}, Rule: "用語", Message: "write the ID"},
+
+		a + "false":                           {Place: Place{Line: 3}, Rule: "a", Message: "there is no such rule"},
+		a + "b":                               {Place: Place{Line: 3}, Rule: "a", Message: "write match and replace"},
+		a + "{replace: B}":                    {Place: Place{Line: 3}, Rule: "a", Message: "match is missing"},
+		a + "{match: A}":                      {Place: Place{Line: 3}, Rule: "a", Message: "write either replace or ask"},
+		a + "{match: A, replace: B, ask: C}":  {Place: Place{Line: 3}, Rule: "a", Message: "write either replace or ask"},
+		a + "\n    match: A\n    replace: ''": {Place: Place{Line: 5}, Rule: "a", Message: "write a string"},
+		a + "\n    match: A\n    exept: C":    {Place: Place{Line: 5}, Rule: "a", Message: `unknown field "exept"`},
+		a + "{match: A, replace: \"B\\nC\"}":  {Place: Place{Line: 3}, Rule: "a", Message: "match and replace cannot"},
+		a + "{match: A, replace: B, examples: [{form: A, to: B}]}": {Place: Place{Line: 3}, Rule: "a", Message: `unknown field "form"`},
+		a + "{match: A, replace: B}\n  a: {match: C, replace: D}":  {Place: Place{Line: 4}, Rule: "a", Message: "another rule has the same ID"},
 	} {
-		rules, err := Load(project(t, File, text))
-		if err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("%q: got %v, %v, want an error with %q", text, rules, err, want)
+		dir := project(t, File, text)
+		_, err := Load(dir)
+		got, ok := err.(*Error)
+		if !ok {
+			t.Errorf("%q: got %v", text, err)
+			continue
 		}
+		if filepath.Base(got.File) != File || got.Line != want.Line || got.Rule != want.Rule || !strings.HasPrefix(got.Message, want.Message) {
+			t.Errorf("%q: got %+v, want %+v", text, *got, want)
+		}
+	}
+}
+
+func TestMissingFile(t *testing.T) {
+	_, err := Load(project(t, File, "version: 1\nextends: missing.yaml"))
+	if err == nil || filepath.Base(AsError(err).File) != "missing.yaml" {
+		t.Errorf("got %v", err)
 	}
 }

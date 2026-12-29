@@ -140,18 +140,18 @@ func checkStyle(source string, sentences []sentence, r rule.Rule) (found []Findi
 	if limit := r.Style.MaxSentenceLength; limit > 0 {
 		for _, s := range sentences {
 			if s.length > limit {
-				report(s, fmt.Sprintf("%d 字ある。%d 字までに分けられないか", s.length, limit))
+				report(s, fmt.Sprintf("%d characters; split it to fit within %d", s.length, limit))
 			}
 		}
 	}
 	if r.Style.Tone != "" {
 		want, reason := r.Style.Tone, ""
 		if want == rule.Auto {
-			want, reason = majority(sentences), "この文書の"
+			want, reason = majority(sentences), " to match this document"
 		}
 		for _, s := range sentences {
 			if s.paragraph && s.tone != "" && s.tone != want {
-				report(s, fmt.Sprintf("文体を%s%sにそろえられないか", reason, want))
+				report(s, fmt.Sprintf("rewrite in %s%s", want, reason))
 			}
 		}
 	}

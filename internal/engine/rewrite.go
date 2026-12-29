@@ -64,11 +64,11 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 	start, output := ts[m.start].Start, r.candidates[0]
 	switch {
 	case !r.inflected:
-		return "この活用には自動で合わせられない", nil
+		return "cannot inflect the replacement to match", nil
 	case text != b.Text[start:r.end]:
-		return "途中に改行や記号がある", nil
+		return "a line break or markup is in the middle", nil
 	case b.LinkTarget:
-		return "見出しなので、ここへのリンクが切れる可能性がある", nil
+		return "links to this heading may break", nil
 	}
 	if reason := risk(ts, m, output); reason != "" {
 		return reason, nil
@@ -76,7 +76,7 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 	if ok, err := e.keeps(b.Text, ts, start, r.end, output); err != nil || ok {
 		return "", err
 	}
-	return "直すと前後の語の区切りが変わる", nil
+	return "would change how the words around it are split", nil
 }
 
 func risk(ts []morph.Token, m match, output string) string {
@@ -85,7 +85,7 @@ func risk(ts []morph.Token, m match, output string) string {
 	noun := func(k int) bool { return k >= 0 && k < len(ts) && ts[k].IsNoun() }
 	nominal := takesAdnominal(ts[i:m.end])
 	if first.POS == "接頭詞" && (first.Surface == "ご" || first.Surface == "お") {
-		return "敬語の形が崩れる"
+		return "would break an honorific form"
 	}
 	if i > 0 {
 		prev := ts[i-1]
@@ -95,24 +95,24 @@ func risk(ts []morph.Token, m match, output string) string {
 			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && ts[i-2].Sub != "副詞可能"
 		if first.POS == "名詞" {
 			if (touching && (prev.IsNoun() || prev.POS == "接頭詞") || listed || joined) && !strings.HasPrefix(output, first.Surface) {
-				return "前の語とひとまとまりの可能性がある"
+				return "may be part of a compound with the preceding word"
 			}
 			if nominal && joined {
-				return "前の語と並んでいる可能性がある"
+				return "may be listed together with the preceding word"
 			}
 		}
 		if nominal && (prev.Sub == "連体化" || prev.POS == "連体詞" || prev.POS == "助動詞" ||
 			prev.Inflects() && prev.Form == "基本形" || prev.Surface == "を" || prev.Surface == "という") {
-			return "前の語が名詞を修飾している可能性がある"
+			return "the preceding words may modify the noun"
 		}
 	}
 	captured, ok := m.captures[m.pattern.from[0].name]
 	compound := ok && captured[1]-captured[0] > 1
 	if nominal && compound {
-		return "複合語なので、動詞にすると不自然な可能性がある"
+		return "a compound may read unnaturally as a verb"
 	}
 	if last.IsNoun() && noun(m.end) && ts[m.end].Start == last.End {
-		return "後ろの語とひとまとまりの可能性がある"
+		return "may be part of a compound with the following word"
 	}
 	return ""
 }

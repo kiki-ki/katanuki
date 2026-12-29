@@ -36,25 +36,28 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	expr := flags.String("e", "", "")
-	asJSON := flags.Bool("json", false, "")
+	flags.BoolVar(&a.asJSON, "json", false, "")
 	changed := flags.Bool("changed", false, "")
 	paths, err := parseFlags(flags, args)
 	if err != nil {
-		return false, fmt.Errorf("オプションを読み取れない: %w", err)
+		return false, err
+	}
+	if textOnStdout := command == "fix" && slices.Contains(paths, "-"); textOnStdout {
+		a.report = a.err
 	}
 	var only *rule.Rule
 	switch {
 	case command == "find" && *expr != "":
-		return false, errors.New("find では -e を使えない")
+		return false, errors.New("-e does not work with find")
 	case command == "find":
 		if len(paths) == 0 {
-			return false, errors.New("探す語がない")
+			return false, errors.New("find needs a word")
 		}
 		only, paths = &rule.Rule{Match: paths[:1]}, paths[1:]
 	case *expr != "":
 		r, err := rule.ParseInline(*expr)
 		if err != nil {
-			return false, fmt.Errorf("-e: %w", err)
+			return false, err
 		}
 		only = &r
 	}
@@ -64,7 +67,7 @@ func (a *app) scan(command string, args []string) (bool, error) {
 		}
 	}
 	if len(paths) == 0 {
-		return false, errors.New("ファイルがない。標準入力なら - を渡す")
+		return false, errors.New("no files; use - for standard input")
 	}
 	files, err := expand(paths)
 	if err != nil {
@@ -79,15 +82,11 @@ func (a *app) scan(command string, args []string) (bool, error) {
 		}
 		results, fixed = append(results, found...), fixed+n
 	}
-	report := a.out
-	if textOnStdout := command == "fix" && slices.Contains(files, "-"); textOnStdout {
-		report = a.err
-	}
-	if err := print(report, results, *asJSON); err != nil {
+	if err := print(a.report, results, a.asJSON); err != nil {
 		return false, err
 	}
 	if command == "fix" {
-		fmt.Fprintf(a.err, "%d か所を直した。残りは %d か所\n", fixed, len(results))
+		fmt.Fprintf(a.err, "fixed %d, %d left\n", fixed, len(results))
 	}
 	for _, next := range nextSteps {
 		if slices.ContainsFunc(results, func(r result) bool { return r.Action == next.action }) {
@@ -119,7 +118,7 @@ func (a *app) scanFile(file string, fix, changed bool) (results []result, fixed 
 	check := func() ([]engine.Finding, error) {
 		found, err := e.Check(source, markdown)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
+			return nil, rule.Locate(err, rule.Place{File: file}, "")
 		}
 		return slices.DeleteFunc(found, func(f engine.Finding) bool {
 			first, _ := engine.Position(source, f.Start)
@@ -164,7 +163,7 @@ func (a *app) read(file string) (string, error) {
 		b, err = os.ReadFile(file)
 	}
 	if err == nil && !utf8.Valid(b) {
-		err = fmt.Errorf("%s: 文字コードが UTF-8 ではない", file)
+		err = &rule.Error{Place: rule.Place{File: file}, Message: "not UTF-8"}
 	}
 	return string(b), err
 }

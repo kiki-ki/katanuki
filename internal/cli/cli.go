@@ -28,28 +28,28 @@ const guide = `# katanuki
 
 var released = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
-const usage = `katanuki は、日本語の文章を校正するリンター。
+const usage = `katanuki is a linter that proofreads Japanese text.
 
-使い方:
-  katanuki check ファイル...      規則から外れた箇所を示す
-  katanuki fix ファイル...        安全な箇所を直し、残りを示す
-  katanuki find 語 ファイル...    活用も含めて探す
-  katanuki rules [語か ID]        有効な規則を示す
-  katanuki test                   規則に付けた例を確かめる
-  katanuki --skill                エージェント向けの手引きを示す
+Usage:
+  katanuki check FILE...        show what breaks the rules
+  katanuki fix FILE...          fix what is safe to fix, and show the rest
+  katanuki find WORD FILE...    find a word in any inflected form
+  katanuki rules [WORD|ID]      list the rules in effect
+  katanuki test                 check the examples of the rules
+  katanuki --skill              print the guide for agents
   katanuki --version
 
-ファイルには、ディレクトリと、標準入力を表す - も使える。
-ディレクトリでは .md と .txt を読む。
+FILE can also be a directory, or - for standard input.
+In a directory, .md and .txt files are read.
 
-check、fix、find のオプション:
-  -e '確認する: 確かめる'    有効な規則の代わりに、この規則を使う。find では使えない
-  --changed                  git で前のコミットから変えた行だけを対象にする
-  --json                     結果を JSON で示す
+Options for check, fix and find:
+  -e '確認する: 確かめる'    use this rule instead of the rules in effect; not for find
+  --changed                  look only at lines changed since the last commit in git
+  --json                     print the results, or the error, as JSON
 
-終了コード: 0 は指摘なし、1 は指摘あり、2 は失敗。find は、見つかれば 0。
+Exit codes: 0 for no findings, 1 for findings, 2 for an error. find exits with 0 when it finds the word.
 
-エージェント向け: 手引きが未読なら、katanuki --skill を実行する。
+Agents: run katanuki --skill first if you have not read the guide.
 `
 
 type app struct {
@@ -58,17 +58,19 @@ type app struct {
 	analyzer *morph.Analyzer
 	engines  map[string]*engine.Engine
 	override *engine.Engine
+	asJSON   bool
+	report   io.Writer
 }
 
 func Run(args []string, version string, in io.Reader, out, errOut io.Writer) (exitCode int) {
-	a := &app{in: in, out: out, err: errOut, engines: map[string]*engine.Engine{}}
+	a := &app{in: in, out: out, err: errOut, report: out, engines: map[string]*engine.Engine{}}
 	found, err := a.run(args, version)
 	if a.analyzer != nil {
 		a.analyzer.Close()
 	}
 	switch {
 	case err != nil:
-		fmt.Fprintln(errOut, "katanuki:", err)
+		a.fail(err)
 		return 2
 	case found:
 		return 1
@@ -78,7 +80,7 @@ func Run(args []string, version string, in io.Reader, out, errOut io.Writer) (ex
 
 func (a *app) run(args []string, version string) (bool, error) {
 	if len(args) == 0 {
-		return false, errors.New("コマンドがない。使い方は katanuki --help で見られる")
+		return false, errors.New("no command; see katanuki --help")
 	}
 	command, args := args[0], args[1:]
 	switch command {
@@ -102,7 +104,7 @@ func (a *app) run(args []string, version string) (bool, error) {
 		}
 		return found, err
 	}
-	return false, fmt.Errorf("知らないコマンド: %s", command)
+	return false, fmt.Errorf("unknown command %q; see katanuki --help", command)
 }
 
 func (a *app) guide(version string) error {
@@ -114,7 +116,7 @@ func (a *app) guide(version string) error {
 	if released.MatchString(version) {
 		ref = "v" + version
 	}
-	commands, _, _ := strings.Cut(usage, "\nエージェント向け")
+	commands, _, _ := strings.Cut(usage, "\nAgents:")
 	fmt.Fprintf(a.out, guide+"\n## コマンド\n\n```\n%s```\n\n## 有効な規則\n\n", ref, commands)
 	for _, r := range rules {
 		fmt.Fprintf(a.out, "- %s: %s\n", r.ID, r)
@@ -135,7 +137,7 @@ func (a *app) rules(word string) error {
 		}
 	}
 	if !found {
-		return fmt.Errorf("「%s」を含む規則はない", word)
+		return fmt.Errorf("no rule contains %q", word)
 	}
 	return nil
 }
@@ -165,11 +167,11 @@ func (a *app) test() (bool, error) {
 			}
 			if !slices.Contains(got, x.To) {
 				failed = true
-				fmt.Fprintf(a.out, "%s: 「%s」が「%s」にならない。結果: %s\n", r.Place, x.From, x.To, strings.Join(got, " / "))
+				fmt.Fprintf(a.out, "%s: %s: %q does not become %q; got %q\n", r.Place, r.ID, x.From, x.To, got)
 			}
 		}
 	}
-	fmt.Fprintf(a.out, "規則 %d 件、例 %d 件を確かめた\n", len(rules), count)
+	fmt.Fprintf(a.out, "checked %d rules and %d examples\n", len(rules), count)
 	return failed, nil
 }
 

@@ -18,8 +18,7 @@ type Rule struct {
 	Except   []string
 	Examples []Example
 	Style    Style
-	Place    string
-	line     int
+	Place    Place
 	disabled bool
 }
 
@@ -31,28 +30,25 @@ func (r Rule) String() string {
 	}
 	to := strings.Join(r.Replace, " / ")
 	if r.Ask != "" {
-		to = "？" + r.Ask
+		to = "ask: " + r.Ask
 	}
-	return strings.Join(r.Match, " / ") + " → " + to
+	return strings.Join(r.Match, " / ") + " -> " + to
 }
 
 func (r Rule) validate() error {
 	switch {
 	case len(r.Match) == 0:
-		return errors.New("match がない")
+		return errors.New("match is missing")
 	case (len(r.Replace) == 0) == (r.Ask == ""):
-		return errors.New("replace か ask のどちらか 1 つを書く")
+		return errors.New("write either replace or ask")
 	case strings.Contains(strings.Join(slices.Concat(r.Match, r.Replace), ""), "\n"):
-		return errors.New("match と replace に改行は書けない")
+		return errors.New("match and replace cannot contain a line break")
 	}
 	return nil
 }
 
-type texts []string
-
-func (t *texts) UnmarshalYAML(n *yaml.Node) (err error) {
-	*t, err = readTexts(n)
-	return err
+func at(n *yaml.Node, format string, args ...any) error {
+	return &Error{Place: Place{Line: n.Line}, Message: fmt.Sprintf(format, args...)}
 }
 
 func readTexts(n *yaml.Node) ([]string, error) {
@@ -61,7 +57,7 @@ func readTexts(n *yaml.Node) ([]string, error) {
 		return []string{s}, err
 	}
 	if len(n.Content) == 0 {
-		return nil, fmt.Errorf("line %d: リストが空", n.Line)
+		return nil, at(n, "the list is empty")
 	}
 	return readList(n, readText)
 }
@@ -70,14 +66,14 @@ func isFalse(n *yaml.Node) bool { return n.Tag == "!!bool" && n.Value == "false"
 
 func readText(n *yaml.Node) (string, error) {
 	if n.Tag != "!!str" || strings.TrimSpace(n.Value) == "" {
-		return "", fmt.Errorf("line %d: 文字列を書く。数字や true は引用符で囲む", n.Line)
+		return "", at(n, "write a string; quote numbers and true")
 	}
 	return n.Value, nil
 }
 
 func readList[T any](n *yaml.Node, read func(*yaml.Node) (T, error)) ([]T, error) {
 	if n.Kind != yaml.SequenceNode {
-		return nil, fmt.Errorf("line %d: リストで書く", n.Line)
+		return nil, at(n, "write a list")
 	}
 	var list []T
 	for _, item := range n.Content {
@@ -95,7 +91,7 @@ func eachField(n *yaml.Node, read func(key string, value *yaml.Node) error) erro
 	for i := 0; i < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
 		if seen[key.Value] {
-			return fmt.Errorf("line %d: 同じ項目がある: %s", key.Line, key.Value)
+			return at(key, "duplicate field %q", key.Value)
 		}
 		seen[key.Value] = true
 		if err := read(key.Value, value); err != nil {
@@ -114,49 +110,74 @@ func readExample(n *yaml.Node) (x Example, err error) {
 			case "to":
 				x.To, err = readText(value)
 			default:
-				err = fmt.Errorf("line %d: 知らない項目: %s", value.Line, key)
+				err = at(value, "unknown field %q; use from and to", key)
 			}
 			return err
 		})
 	}
 	if err == nil && (x.From == "" || x.To == "") {
-		err = fmt.Errorf("line %d: 例は {from: 直す前, to: 直した後} の形で書く", n.Line)
+		err = at(n, "write an example as {from: before, to: after}")
 	}
 	return x, err
 }
 
 type file struct {
-	Version int     `yaml:"version"`
-	Extends texts   `yaml:"extends"`
-	Style   styles  `yaml:"style"`
-	Rules   ruleset `yaml:"rules"`
+	extends []string
+	rules   []Rule
 }
 
-type ruleset []Rule
+func readFile(n *yaml.Node) (f file, err error) {
+	if n.Kind != yaml.MappingNode {
+		return f, at(n, "write fields such as version, extends and rules")
+	}
+	current := false
+	err = eachField(n, func(key string, value *yaml.Node) (err error) {
+		var own []Rule
+		switch key {
+		case "version":
+			var v int
+			current = value.Decode(&v) == nil && v == version
+		case "extends":
+			f.extends, err = readTexts(value)
+		case "style":
+			own, err = readStyles(value)
+		case "rules":
+			own, err = readRules(value)
+		default:
+			err = at(value, "unknown field %q; use version, extends, style or rules", key)
+		}
+		f.rules = append(f.rules, own...)
+		return err
+	})
+	if err == nil && !current {
+		err = errNoVersion
+	}
+	return f, err
+}
 
 var id = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-func (s *ruleset) UnmarshalYAML(n *yaml.Node) error {
+func readRules(n *yaml.Node) (rules []Rule, err error) {
 	if n.Kind != yaml.MappingNode {
-		return fmt.Errorf("line %d: rules は「ID: 規則」の形で書く", n.Line)
+		return nil, at(n, "write rules as ID: rule")
 	}
 	for i := 0; i < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
 		r, err := parseRule(value)
-		r.ID, r.line = key.Value, key.Line
+		r.ID, r.Place.Line = key.Value, key.Line
 		switch {
 		case err != nil:
 		case !id.MatchString(r.ID):
-			err = errors.New("ID は、英小文字と数字を - でつなぐ")
-		case slices.ContainsFunc(*s, func(o Rule) bool { return o.ID == r.ID }):
-			err = errors.New("同じ ID の規則がある")
+			err = errors.New("write the ID in lowercase letters and digits joined by -")
+		case slices.ContainsFunc(rules, func(o Rule) bool { return o.ID == r.ID }):
+			err = errors.New("another rule has the same ID")
 		}
 		if err != nil {
-			return fmt.Errorf("line %d: %s: %w", key.Line, key.Value, err)
+			return nil, Locate(err, r.Place, r.ID)
 		}
-		*s = append(*s, r)
+		rules = append(rules, r)
 	}
-	return nil
+	return rules, nil
 }
 
 func parseRule(n *yaml.Node) (r Rule, err error) {
@@ -164,7 +185,7 @@ func parseRule(n *yaml.Node) (r Rule, err error) {
 		return Rule{disabled: true}, nil
 	}
 	if n.Kind != yaml.MappingNode {
-		return r, errors.New("match と replace を書く。規則を外すときは false を書く")
+		return r, at(n, "write match and replace, or false to turn the rule off")
 	}
 	err = eachField(n, func(key string, value *yaml.Node) (err error) {
 		switch key {
@@ -179,7 +200,7 @@ func parseRule(n *yaml.Node) (r Rule, err error) {
 		case "examples":
 			r.Examples, err = readList(value, readExample)
 		default:
-			err = fmt.Errorf("知らない項目: %s。使えるのは match、replace、ask、except、examples", key)
+			err = at(value, "unknown field %q; use match, replace, ask, except or examples", key)
 		}
 		return err
 	})
@@ -190,13 +211,15 @@ func parseRule(n *yaml.Node) (r Rule, err error) {
 }
 
 func ParseInline(s string) (Rule, error) {
-	var pairs map[string]texts
-	if err := yaml.Unmarshal([]byte(s), &pairs); err != nil || len(pairs) != 1 {
-		return Rule{}, fmt.Errorf("「確認する: 確かめる」の形で書く: %s", s)
+	var doc yaml.Node
+	if err := yaml.Unmarshal([]byte(s), &doc); err != nil || len(doc.Content) == 0 || len(doc.Content[0].Content) != 2 || doc.Content[0].Kind != yaml.MappingNode {
+		return Rule{}, fmt.Errorf("write the rule as '確認する: 確かめる', not %q", s)
 	}
-	var r Rule
-	for match, replace := range pairs {
-		r = Rule{Match: []string{match}, Replace: replace}
+	pair := doc.Content[0].Content
+	replace, err := readTexts(pair[1])
+	if err != nil {
+		return Rule{}, errors.New(AsError(err).Message)
 	}
+	r := Rule{Match: []string{pair[0].Value}, Replace: replace}
 	return r, r.validate()
 }

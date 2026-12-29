@@ -1,14 +1,14 @@
 package rule
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 
 	"go.yaml.in/yaml/v3"
 
@@ -29,7 +29,7 @@ func Load(dir string) ([]Rule, error) {
 	}
 	rules, err := load(path, nil)
 	if err == nil && len(rules) == 0 {
-		err = fmt.Errorf("%s: 規則がない", path)
+		err = &Error{Place: Place{File: path}, Message: "no rules"}
 	}
 	return rules, err
 }
@@ -58,7 +58,7 @@ func find(dir string) (string, error) {
 
 func load(path string, parents []string) ([]Rule, error) {
 	if slices.Contains(parents, path) {
-		return nil, fmt.Errorf("%s: extends が循環している", path)
+		return nil, &Error{Place: Place{File: path}, Message: "extends refers back to this file"}
 	}
 	source, err := presets.Standard, error(nil)
 	if path != standard {
@@ -67,17 +67,12 @@ func load(path string, parents []string) ([]Rule, error) {
 	if err != nil {
 		return nil, err
 	}
-	var f file
-	d := yaml.NewDecoder(bytes.NewReader(source))
-	d.KnownFields(true)
-	if err := d.Decode(&f); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	if f.Version != version {
-		return nil, fmt.Errorf("%s: 先頭に version: %d を書く", path, version)
+	f, err := parse(source)
+	if err != nil {
+		return nil, Locate(err, Place{File: path}, "")
 	}
 	var rules []Rule
-	for _, name := range f.Extends {
+	for _, name := range f.extends {
 		if name != standard {
 			name = filepath.Join(filepath.Dir(path), name)
 		}
@@ -89,11 +84,30 @@ func load(path string, parents []string) ([]Rule, error) {
 			return nil, err
 		}
 	}
-	own := slices.Concat(f.Style, styles(f.Rules))
-	for i := range own {
-		own[i].Place = fmt.Sprintf("%s:%d", path, own[i].line)
+	for i := range f.rules {
+		f.rules[i].Place.File = path
 	}
-	return merge(rules, own)
+	return merge(rules, f.rules)
+}
+
+var errNoVersion = fmt.Errorf("write version: %d at the top", version)
+
+var syntaxError = regexp.MustCompile(`^yaml: (?:line (\d+): )?(.*)$`)
+
+func parse(source []byte) (file, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(source, &doc); err != nil {
+		e := &Error{Message: err.Error()}
+		if m := syntaxError.FindStringSubmatch(e.Message); m != nil {
+			e.Line, _ = strconv.Atoi(m[1])
+			e.Message = m[2]
+		}
+		return file{}, e
+	}
+	if len(doc.Content) == 0 {
+		return file{}, errNoVersion
+	}
+	return readFile(doc.Content[0])
 }
 
 func merge(base, over []Rule) ([]Rule, error) {
@@ -101,7 +115,7 @@ func merge(base, over []Rule) ([]Rule, error) {
 		at := slices.IndexFunc(base, func(b Rule) bool { return b.ID == r.ID })
 		switch {
 		case r.disabled && at < 0:
-			return nil, fmt.Errorf("%s: 外す規則が見つからない: %s", r.Place, r.ID)
+			return nil, &Error{Place: r.Place, Rule: r.ID, Message: "there is no such rule to turn off"}
 		case r.disabled:
 			base = slices.Delete(base, at, at+1)
 		case at < 0:

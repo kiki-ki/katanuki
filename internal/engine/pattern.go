@@ -47,10 +47,10 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	for _, m := range variable.FindAllStringSubmatchIndex(wording, -1) {
 		name, kind := wording[m[2]:m[3]], wording[m[4]:m[5]]
 		if samples[kind] == nil {
-			return p, fmt.Errorf("<%s> は使えない。使えるのは <action>、<noun>、<number>。同じ種類の 2 つ目は <action2> と書く", name)
+			return p, fmt.Errorf("<%s> is not a variable; use <action>, <noun> or <number>, and <action2> for a second one", name)
 		}
 		if count[kind] == len(samples[kind]) || used[name] != "" {
-			return p, fmt.Errorf("同じ変数か、同じ種類の変数が多すぎる: %s", wording)
+			return p, fmt.Errorf("a variable is repeated, or there are too many of one kind: %q", wording)
 		}
 		used[name] = samples[kind][count[kind]]
 		count[kind]++
@@ -74,7 +74,7 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 		p.from = append(p.from, el)
 	}
 	if len(p.from) == 0 || seen != len(variables) {
-		return p, fmt.Errorf("変数の境目を読み取れない: %s", wording)
+		return p, fmt.Errorf("cannot tell where the variables end: %q", wording)
 	}
 	for _, to := range r.Replace {
 		t, err := e.target(to, used)
@@ -96,7 +96,7 @@ func (e *Engine) target(text string, used map[string]string) (target, error) {
 		return used[name]
 	})
 	if unknown != "" {
-		return target{}, fmt.Errorf("match にない変数を使っている: %s", unknown)
+		return target{}, fmt.Errorf("%s is not in match", unknown)
 	}
 	words, err := e.analyzer.Analyze(sample)
 	if err != nil {

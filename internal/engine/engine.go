@@ -2,7 +2,6 @@ package engine
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -45,7 +44,7 @@ func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 		for _, wording := range r.Match {
 			p, err := e.compile(r, wording)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %w", cmp.Or(r.Place, wording), err)
+				return nil, rule.Locate(err, r.Place, r.ID)
 			}
 			e.patterns = append(e.patterns, p)
 		}
