@@ -10,8 +10,8 @@ A linter that proofreads Japanese text.
 日本語の文章を校正するリンター。
 
 ```sh
-$ echo '確認すれば、すぐ確認できる。' | katanuki fix -e '確認する: 確かめる' -
-確かめれば、すぐ確かめられる。
+$ echo '調査を行えば、原因を特定することができます。' | katanuki fix -
+調査すれば、原因を特定できます。
 ```
 
 ## 特徴
