@@ -9,8 +9,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kiki-ki/katanuki/internal/engine"
-	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
@@ -55,19 +53,13 @@ Agents: run katanuki --skill first if you have not read the guide.
 type app struct {
 	in       io.Reader
 	out, err io.Writer
-	analyzer *morph.Analyzer
-	engines  map[string]*engine.Engine
-	override *engine.Engine
 	asJSON   bool
 	report   io.Writer
 }
 
 func Run(args []string, version string, in io.Reader, out, errOut io.Writer) (exitCode int) {
-	a := &app{in: in, out: out, err: errOut, report: out, engines: map[string]*engine.Engine{}}
+	a := &app{in: in, out: out, err: errOut, report: out}
 	found, err := a.run(args, version)
-	if a.analyzer != nil {
-		a.analyzer.Close()
-	}
 	switch {
 	case err != nil:
 		a.fail(err)
@@ -147,9 +139,11 @@ func (a *app) test() (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	var w worker
+	defer w.close()
 	failed, count := false, 0
 	for _, r := range rules {
-		e, err := a.compile([]rule.Rule{r})
+		e, err := w.compile([]rule.Rule{r})
 		if err != nil {
 			return false, err
 		}
@@ -177,31 +171,4 @@ func (a *app) test() (bool, error) {
 	}
 	fmt.Fprintf(a.out, "checked %d rules and %d examples\n", len(rules), count)
 	return failed, nil
-}
-
-func (a *app) compile(rules []rule.Rule) (*engine.Engine, error) {
-	if a.analyzer == nil {
-		analyzer, err := morph.New()
-		if err != nil {
-			return nil, err
-		}
-		a.analyzer = analyzer
-	}
-	return engine.New(a.analyzer, rules)
-}
-
-func (a *app) engineFor(dir string) (*engine.Engine, error) {
-	if a.override != nil {
-		return a.override, nil
-	}
-	if e := a.engines[dir]; e != nil {
-		return e, nil
-	}
-	rules, err := rule.Load(dir)
-	if err != nil {
-		return nil, err
-	}
-	e, err := a.compile(rules)
-	a.engines[dir] = e
-	return e, err
 }

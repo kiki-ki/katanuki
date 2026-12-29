@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -274,6 +275,29 @@ func TestErrorAsJSON(t *testing.T) {
 		if e := got.Error; !strings.HasSuffix(e.File, rule.File) || e.Line != 3 || e.Rule != "a" || e.Message == "" {
 			t.Errorf("%s: got %+v", command, e)
 		}
+	}
+}
+
+func TestManyFilesKeepTheirOrder(t *testing.T) {
+	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	var want strings.Builder
+	for i := range 20 {
+		file := fmt.Sprintf("%02d.md", i)
+		if err := os.WriteFile(file, []byte(strings.Repeat("本文。\n\n", 20-i)+"右。\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(&want, "%s:%d:1: fix: \"右\" -> \"左\" [a]\n", file, 2*(20-i)+1)
+	}
+	if code, out, errOut := run(t, "", "check", "."); code != 1 || out != want.String() {
+		t.Errorf("exit %d: %s%s", code, out, errOut)
+	}
+	for _, file := range []string{"05.md", "06.md", "15.md"} {
+		if err := os.WriteFile(file, []byte("\x92\xb2"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, out, errOut := run(t, "", "check", "."); code != 2 || out != "" || errOut != "katanuki: 05.md: not UTF-8\n" {
+		t.Errorf("exit %d: %s%s", code, out, errOut)
 	}
 }
 

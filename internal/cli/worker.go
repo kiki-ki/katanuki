@@ -1,0 +1,93 @@
+package cli
+
+import (
+	"runtime"
+	"sync"
+	"sync/atomic"
+
+	"github.com/kiki-ki/katanuki/internal/engine"
+	"github.com/kiki-ki/katanuki/internal/morph"
+	"github.com/kiki-ki/katanuki/internal/rule"
+)
+
+// An analyzer runs one parse at a time and holds about 60 MB, so each worker has its own.
+const maxWorkers = 4
+
+type worker struct {
+	only     *rule.Rule
+	analyzer *morph.Analyzer
+	engines  map[string]*engine.Engine
+}
+
+func (w *worker) close() {
+	if w.analyzer != nil {
+		w.analyzer.Close()
+	}
+}
+
+func (w *worker) compile(rules []rule.Rule) (*engine.Engine, error) {
+	if w.analyzer == nil {
+		analyzer, err := morph.New()
+		if err != nil {
+			return nil, err
+		}
+		w.analyzer = analyzer
+	}
+	return engine.New(w.analyzer, rules)
+}
+
+func (w *worker) engineFor(dir string) (e *engine.Engine, err error) {
+	if w.only != nil {
+		dir = ""
+	}
+	if e := w.engines[dir]; e != nil {
+		return e, nil
+	}
+	var rules []rule.Rule
+	if w.only != nil {
+		rules = []rule.Rule{*w.only}
+	} else if rules, err = rule.Load(dir); err != nil {
+		return nil, err
+	}
+	if e, err = w.compile(rules); err != nil {
+		return nil, err
+	}
+	if w.engines == nil {
+		w.engines = map[string]*engine.Engine{}
+	}
+	w.engines[dir] = e
+	return e, nil
+}
+
+func eachFile(files []string, only *rule.Rule, parallel bool, do func(w *worker, i int) error) error {
+	workers := 1
+	if parallel {
+		workers = min(maxWorkers, runtime.GOMAXPROCS(0), len(files))
+	}
+	errs := make([]error, len(files))
+	var next atomic.Int64
+	var failed atomic.Bool
+	var group sync.WaitGroup
+	for range workers {
+		group.Go(func() {
+			w := worker{only: only}
+			defer w.close()
+			for !failed.Load() {
+				i := int(next.Add(1)) - 1
+				if i >= len(files) {
+					return
+				}
+				if errs[i] = do(&w, i); errs[i] != nil {
+					failed.Store(true)
+				}
+			}
+		})
+	}
+	group.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}

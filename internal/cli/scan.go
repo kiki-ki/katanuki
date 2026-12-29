@@ -62,11 +62,6 @@ func (a *app) scan(command string, args []string) (bool, error) {
 		}
 		only = &r
 	}
-	if only != nil {
-		if a.override, err = a.compile([]rule.Rule{*only}); err != nil {
-			return false, err
-		}
-	}
 	if len(paths) == 0 {
 		return false, errors.New("no files; use - for standard input")
 	}
@@ -76,12 +71,17 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	}
 
 	results, fixed := []result{}, 0
-	for _, file := range files {
-		found, n, err := a.scanFile(file, command == "fix", *changed)
-		if err != nil {
-			return false, err
-		}
-		results, fixed = append(results, found...), fixed+n
+	found, counts := make([][]result, len(files)), make([]int, len(files))
+	writes := command == "fix"
+	err = eachFile(files, only, !writes, func(w *worker, i int) (err error) {
+		found[i], counts[i], err = a.scanFile(w, files[i], writes, *changed)
+		return err
+	})
+	if err != nil {
+		return false, err
+	}
+	for i := range files {
+		results, fixed = append(results, found[i]...), fixed+counts[i]
 	}
 	if err := print(a.report, results, a.asJSON); err != nil {
 		return false, err
@@ -97,7 +97,7 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	return (len(results) > 0) != (command == "find"), nil
 }
 
-func (a *app) scanFile(file string, fix, changed bool) (results []result, fixed int, err error) {
+func (a *app) scanFile(w *worker, file string, fix, changed bool) (results []result, fixed int, err error) {
 	source, err := a.read(file)
 	if err != nil {
 		return nil, 0, err
@@ -106,7 +106,7 @@ func (a *app) scanFile(file string, fix, changed bool) (results []result, fixed 
 	if file != "-" {
 		dir, markdown = filepath.Dir(file), filepath.Ext(file) != ".txt"
 	}
-	e, err := a.engineFor(dir)
+	e, err := w.engineFor(dir)
 	if err != nil {
 		return nil, 0, err
 	}
