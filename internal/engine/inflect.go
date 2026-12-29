@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/kiki-ki/katanuki/internal/morph"
 )
@@ -129,6 +130,14 @@ func brokenByNegative(from, word, next morph.Token) bool {
 	return false
 }
 
+func isSameSpecialVerb(a, b morph.Token) bool {
+	stem := func(t morph.Token) string {
+		_, last := utf8.DecodeLastRuneInString(t.Reading)
+		return t.Reading[:len(t.Reading)-last]
+	}
+	return a.Type == specialRaRow && b.Type == specialRaRow && stem(a) == stem(b)
+}
+
 func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 	nextSurface = next.Surface
 	switch {
@@ -136,7 +145,7 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 		return "", "", false
 	case from.Form == "基本形":
 		return word.Base, nextSurface, true
-	case word.Type == specialRaRow && from.Type == specialRaRow:
+	case isSameSpecialVerb(word, from):
 		ending := strings.TrimPrefix(from.Surface, strings.TrimSuffix(from.Base, "る"))
 		return strings.TrimSuffix(word.Base, "る") + ending, nextSurface, true
 	case brokenByNegative(from, word, next):

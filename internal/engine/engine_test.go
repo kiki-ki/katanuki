@@ -195,6 +195,7 @@ func TestSpellingInCompounds(t *testing.T) {
 		{"サービス・アカウント: サービスアカウント", "サービス・アカウント・ロールを使う。", "サービス・アカウント・ロールを使う。", partOfFollowing},
 		{"一・二: 一二", "第一・二章。", "第一・二章。", partOfFollowing},
 		{"ビル: ビール", "高層ビル群。", "高層ビル群。", partOfPreceding},
+		{"ビール: ビル", "ビール会社。", "ビール会社。", partOfFollowing},
 		{"サーバ: ホスト", "サーバ管理。", "サーバ管理。", partOfFollowing},
 	} {
 		e := newEngine(t, c.rule)
@@ -224,6 +225,7 @@ func TestSpecialRaRowVerbs(t *testing.T) {
 		{"する: なさる", "早くしなさい。"},
 		{"<action>する: <action>なさる", "調査できる。"},
 		{"来る: いらっしゃる", "来ながら話す。"},
+		{"くださる: なさる", "見てください。教えてくださった。"},
 	} {
 		if got, _ := Apply(c.source, check(t, newEngine(t, c.rule), c.source)); got != c.source {
 			t.Errorf("%s: got %s, want only suggestions", c.rule, got)
