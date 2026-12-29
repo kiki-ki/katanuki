@@ -113,18 +113,21 @@ func risk(ts []morph.Token, m match, output string) string {
 		verb := first.POS == "動詞" && !slices.Contains([]string{"為る", "出来る", "下さる"}, first.Lemma)
 		touching := prev.End == first.Start && !countsTimes
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
-		joined := slices.Contains([]string{"と", "や", "とか", "たり", "だり", "なり", "やら"}, prev.Surface) || prev.POS == "接続詞" && (noun(i-2) || i > 1 && ts[i-2].Surface == "、" && noun(i-3) && !ts[i-3].IsAdverbial()) ||
-			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && !ts[i-2].IsAdverbial()
+		nounAndComma := func(k int) bool {
+			return k > 0 && (ts[k].Surface == "、" || ts[k].Surface == "，") && noun(k-1) && !ts[k-1].IsAdverbial()
+		}
+		joined := slices.Contains([]string{"と", "や", "とか", "たり", "だり", "なり", "やら"}, prev.Surface) ||
+			prev.POS == "接続詞" && (noun(i-2) || nounAndComma(i-2)) || nounAndComma(i-1)
 		if touching && (first.POS == "接尾辞" || verb && prev.IsNoun() && !prev.IsAdverbial() && prev.Sub != "数詞" && prev.Detail != "助数詞") {
 			return partOfPreceding
 		}
 		if verb && prev.Surface == "の" && last.Form == "連用形-一般" && (m.end == len(ts) || ts[m.end].EndsSentence()) {
 			return "the preceding words may modify the noun"
 		}
-		if startsNoun && touching && prev.POS == "動詞" && prev.Form == "連用形-一般" && prev.Base != "する" {
-			return partOfPreceding
-		}
 		if startsNoun {
+			if touching && prev.POS == "動詞" && prev.Form == "連用形-一般" && prev.Base != "する" {
+				return partOfPreceding
+			}
 			if (touching && (noun(i-1) || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
 				return partOfPreceding
 			}
