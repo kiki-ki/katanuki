@@ -8,7 +8,7 @@ Read [README.md](README.md) first. `make help` lists the commands.
 - **Work with other programs.** Treat the exit codes and `--json` as a public interface.
 - **KISS and YAGNI.** Remove before adding. Build nothing for a case that does not exist yet.
 - **SSOT.** Write each value, rule and explanation once. Derive it or link to it elsewhere.
-- **Data over control flow.** Prefer a table or a type to branches, as in `internal/engine/inflect.go`.
+- **Data over control flow.** When states or branches get complicated, rethink the data structure before adding logic. `internal/engine/inflect.go` keeps conjugation in tables.
 - **Structure over comments.** Use names, types, the schema and tests. Comment only on what they cannot show.
 
 ## Changing behavior
