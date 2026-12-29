@@ -103,6 +103,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - uses: kiki-ki/katanuki@v0.3.0
         with:
           paths: docs/
@@ -119,7 +121,7 @@ jobs:
 | `filter-mode` | `added` | `nofilter` にすると、変えていない行の指摘も表示する |
 | `fail-level` | `any` | `none` にすると、指摘があっても失敗させない |
 
-`paths` 以外は、そのまま [reviewdog](https://github.com/reviewdog/reviewdog) に渡す。
+`paths` 以外は、そのまま [reviewdog](https://github.com/reviewdog/reviewdog) に渡す。`github-pr-review` で使うときは、調べる場所を `paths` にまとめ、1 つのプルリクエストで 1 回だけ実行する。2 回実行すると、互いのコメントを消すことがある。
 
 ## 制約
 
