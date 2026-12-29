@@ -86,15 +86,15 @@ func readList[T any](n *yaml.Node, read func(*yaml.Node) (T, error)) ([]T, error
 	return list, nil
 }
 
-func eachField(n *yaml.Node, read func(key string, value *yaml.Node) error) error {
+func eachField(n *yaml.Node, read func(key, value *yaml.Node) error) error {
 	seen := map[string]bool{}
 	for i := 0; i < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
 		if seen[key.Value] {
-			return at(key, "duplicate field %q", key.Value)
+			return at(key, "duplicate field %s", Quote(key.Value))
 		}
 		seen[key.Value] = true
-		if err := read(key.Value, value); err != nil {
+		if err := read(key, value); err != nil {
 			return err
 		}
 	}
@@ -103,14 +103,14 @@ func eachField(n *yaml.Node, read func(key string, value *yaml.Node) error) erro
 
 func readExample(n *yaml.Node) (x Example, err error) {
 	if n.Kind == yaml.MappingNode {
-		err = eachField(n, func(key string, value *yaml.Node) (err error) {
-			switch key {
+		err = eachField(n, func(key, value *yaml.Node) (err error) {
+			switch key.Value {
 			case "from":
 				x.From, err = readText(value)
 			case "to":
 				x.To, err = readText(value)
 			default:
-				err = at(value, "unknown field %q; use from and to", key)
+				err = at(key, "unknown field %s; use from and to", Quote(key.Value))
 			}
 			return err
 		})
@@ -130,13 +130,16 @@ func readFile(n *yaml.Node) (f file, err error) {
 	if n.Kind != yaml.MappingNode {
 		return f, at(n, "write fields such as version, extends and rules")
 	}
-	current := false
-	err = eachField(n, func(key string, value *yaml.Node) (err error) {
+	versioned := false
+	err = eachField(n, func(key, value *yaml.Node) (err error) {
 		var own []Rule
-		switch key {
+		switch key.Value {
 		case "version":
 			var v int
-			current = value.Decode(&v) == nil && v == version
+			if value.Decode(&v) != nil || v != version {
+				err = at(value, "write version: %d", version)
+			}
+			versioned = true
 		case "extends":
 			f.extends, err = readTexts(value)
 		case "style":
@@ -144,12 +147,12 @@ func readFile(n *yaml.Node) (f file, err error) {
 		case "rules":
 			own, err = readRules(value)
 		default:
-			err = at(value, "unknown field %q; use version, extends, style or rules", key)
+			err = at(key, "unknown field %s; use version, extends, style or rules", Quote(key.Value))
 		}
 		f.rules = append(f.rules, own...)
 		return err
 	})
-	if err == nil && !current {
+	if err == nil && !versioned {
 		err = errNoVersion
 	}
 	return f, err
@@ -187,8 +190,8 @@ func parseRule(n *yaml.Node) (r Rule, err error) {
 	if n.Kind != yaml.MappingNode {
 		return r, at(n, "write match and replace, or false to turn the rule off")
 	}
-	err = eachField(n, func(key string, value *yaml.Node) (err error) {
-		switch key {
+	err = eachField(n, func(key, value *yaml.Node) (err error) {
+		switch key.Value {
 		case "match":
 			r.Match, err = readTexts(value)
 		case "replace":
@@ -200,7 +203,7 @@ func parseRule(n *yaml.Node) (r Rule, err error) {
 		case "examples":
 			r.Examples, err = readList(value, readExample)
 		default:
-			err = at(value, "unknown field %q; use match, replace, ask, except or examples", key)
+			err = at(key, "unknown field %s; use match, replace, ask, except or examples", Quote(key.Value))
 		}
 		return err
 	})
@@ -213,7 +216,7 @@ func parseRule(n *yaml.Node) (r Rule, err error) {
 func ParseInline(s string) (Rule, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(s), &doc); err != nil || len(doc.Content) == 0 || len(doc.Content[0].Content) != 2 || doc.Content[0].Kind != yaml.MappingNode {
-		return Rule{}, fmt.Errorf("write the rule as '確認する: 確かめる', not %q", s)
+		return Rule{}, fmt.Errorf("write the rule as '確認する: 確かめる', not %s", Quote(s))
 	}
 	pair := doc.Content[0].Content
 	replace, err := readTexts(pair[1])

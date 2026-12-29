@@ -36,14 +36,15 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	expr := flags.String("e", "", "")
-	flags.BoolVar(&a.asJSON, "json", false, "")
+	a.asJSON = slices.Contains(args, "--json") || slices.Contains(args, "-json")
+	flags.BoolVar(&a.asJSON, "json", a.asJSON, "")
 	changed := flags.Bool("changed", false, "")
+	if textOnStdout := command == "fix" && slices.Contains(args, "-"); textOnStdout {
+		a.report = a.err
+	}
 	paths, err := parseFlags(flags, args)
 	if err != nil {
 		return false, err
-	}
-	if textOnStdout := command == "fix" && slices.Contains(paths, "-"); textOnStdout {
-		a.report = a.err
 	}
 	var only *rule.Rule
 	switch {
@@ -112,7 +113,7 @@ func (a *app) scanFile(file string, fix, changed bool) (results []result, fixed 
 	lines := everyLine
 	if changed {
 		if lines, err = changedLines(file); err != nil {
-			return nil, 0, err
+			return nil, 0, rule.Locate(err, rule.Place{File: file}, "")
 		}
 	}
 	check := func() ([]engine.Finding, error) {

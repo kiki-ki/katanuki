@@ -137,7 +137,7 @@ func (a *app) rules(word string) error {
 		}
 	}
 	if !found {
-		return fmt.Errorf("no rule contains %q", word)
+		return fmt.Errorf("no rule contains %s", rule.Quote(word))
 	}
 	return nil
 }
@@ -167,7 +167,11 @@ func (a *app) test() (bool, error) {
 			}
 			if !slices.Contains(got, x.To) {
 				failed = true
-				fmt.Fprintf(a.out, "%s: %s: %q does not become %q; got %q\n", r.Place, r.ID, x.From, x.To, got)
+				result := "no suggestion"
+				if len(got) > 0 {
+					result = quoteAll(got)
+				}
+				fmt.Fprintf(a.out, "%s: %s: %s does not become %s; got %s\n", r.Place, r.ID, rule.Quote(x.From), rule.Quote(x.To), result)
 			}
 		}
 	}

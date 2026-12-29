@@ -50,7 +50,7 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 			return p, fmt.Errorf("<%s> is not a variable; use <action>, <noun> or <number>, and <action2> for a second one", name)
 		}
 		if count[kind] == len(samples[kind]) || used[name] != "" {
-			return p, fmt.Errorf("a variable is repeated, or there are too many of one kind: %q", wording)
+			return p, fmt.Errorf("a variable is repeated, or there are too many of one kind: %s", rule.Quote(wording))
 		}
 		used[name] = samples[kind][count[kind]]
 		count[kind]++
@@ -74,7 +74,7 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 		p.from = append(p.from, el)
 	}
 	if len(p.from) == 0 || seen != len(variables) {
-		return p, fmt.Errorf("cannot tell where the variables end: %q", wording)
+		return p, fmt.Errorf("cannot tell where the variables end: %s", rule.Quote(wording))
 	}
 	for _, to := range r.Replace {
 		t, err := e.target(to, used)

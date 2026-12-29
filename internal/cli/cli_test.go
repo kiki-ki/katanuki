@@ -165,6 +165,9 @@ func TestStdin(t *testing.T) {
 	if code, out, _ := run(t, "確認できた。", "find", "確認する", "-"); code != 0 || out != "-:1:1: found: \"確認でき\"\n" {
 		t.Errorf("find: exit %d: %q", code, out)
 	}
+	if _, out, _ := run(t, "全角　空白", "find", "全角　空白", "-"); out != "-:1:1: found: \"全角　空白\"\n" {
+		t.Errorf("escaped: %s", out)
+	}
 	if code, _, _ := run(t, "確認が要る。", "find", "確認する", "-"); code != 1 {
 		t.Errorf("find without a match: exit %d", code)
 	}
@@ -215,8 +218,8 @@ func TestChanged(t *testing.T) {
 		}
 	}
 	write("a.md", "右の一。\n\n右の二。\n\n右の三。\n")
-	if code, _, _ := run(t, "", "check", "--changed", "."); code != 2 {
-		t.Errorf("outside git: exit %d", code)
+	if code, _, errOut := run(t, "", "check", "--changed", "."); code != 2 || !strings.HasPrefix(errOut, "katanuki: a.md: git: ") {
+		t.Errorf("outside git: exit %d: %s", code, errOut)
 	}
 	git("init", "-q")
 	git("add", "a.md")
@@ -271,6 +274,17 @@ func TestErrorAsJSON(t *testing.T) {
 		if e := got.Error; !strings.HasSuffix(e.File, rule.File) || e.Line != 3 || e.Rule != "a" || e.Message == "" {
 			t.Errorf("%s: got %+v", command, e)
 		}
+	}
+}
+
+func TestUnknownOptionAsJSON(t *testing.T) {
+	for _, args := range [][]string{{"check", "--unknown", "--json", "-"}, {"check", "--json", "--unknown", "-"}} {
+		if code, out, errOut := run(t, "", args...); code != 2 || !json.Valid([]byte(out)) || errOut != "" {
+			t.Errorf("%v: exit %d: %s%s", args, code, out, errOut)
+		}
+	}
+	if code, out, errOut := run(t, "", "fix", "--json", "-", "--unknown"); code != 2 || !json.Valid([]byte(errOut)) || out != "" {
+		t.Errorf("fix: exit %d: %s%s", code, out, errOut)
 	}
 }
 

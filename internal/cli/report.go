@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
 
 	"github.com/kiki-ki/katanuki/internal/engine"
@@ -51,18 +50,14 @@ func (a *app) fail(err error) {
 }
 
 func (r result) String() string {
-	text := strconv.Quote(shorten(r))
+	text := rule.Quote(shorten(r))
 	switch {
 	case r.Ask != "":
 		text += ": " + r.Ask
 	case r.Action == engine.Revise:
 		text += ": " + r.Note
 	case len(r.Suggestions) > 0:
-		var quoted []string
-		for _, s := range r.Suggestions {
-			quoted = append(quoted, strconv.Quote(s))
-		}
-		text += " -> " + strings.Join(quoted, " or ")
+		text += " -> " + quoteAll(r.Suggestions)
 		if r.Note != "" {
 			text += " (" + r.Note + ")"
 		}
@@ -71,6 +66,14 @@ func (r result) String() string {
 		text += " [" + r.Rule + "]"
 	}
 	return fmt.Sprintf("%s:%d:%d: %s: %s", r.File, r.Line, r.Column, r.Action, text)
+}
+
+func quoteAll(texts []string) string {
+	var quoted []string
+	for _, s := range texts {
+		quoted = append(quoted, rule.Quote(s))
+	}
+	return strings.Join(quoted, " or ")
 }
 
 const shownLength = 30

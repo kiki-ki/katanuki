@@ -35,6 +35,10 @@ func (e *Error) Error() string {
 	return strings.Join(parts, ": ")
 }
 
+var escape = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`)
+
+func Quote(s string) string { return `"` + escape.Replace(s) + `"` }
+
 func AsError(err error) *Error {
 	if e, ok := errors.AsType[*Error](err); ok {
 		return e

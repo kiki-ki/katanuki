@@ -26,5 +26,5 @@ Read [README.md](README.md) first. `make help` lists the commands.
 
 ## Language
 
-- Japanese for what users read to write documents and rules: the README, `katanuki --skill`, schema descriptions, standard rules
-- English for everything else: messages, errors, `--help`, code comments, commits, pull requests
+- Japanese for what users read to write documents and rules: the README, the guide of `katanuki --skill`, schema descriptions, standard rules
+- English for everything else: messages, errors, `--help` and the command list taken from it, code comments, commits, pull requests

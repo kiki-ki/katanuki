@@ -42,13 +42,13 @@ func readStyles(n *yaml.Node) (rules []Rule, err error) {
 	if n.Kind != yaml.MappingNode || len(n.Content) == 0 {
 		return nil, at(n, "write style as field: value")
 	}
-	err = eachField(n, func(key string, value *yaml.Node) (err error) {
-		r := Rule{ID: "style." + key, Place: Place{Line: value.Line}, disabled: isFalse(value)}
+	err = eachField(n, func(key, value *yaml.Node) (err error) {
+		r := Rule{ID: "style." + key.Value, Place: Place{Line: value.Line}, disabled: isFalse(value)}
 		switch {
-		case key != "tone" && key != "max-sentence-length":
-			return at(value, "unknown field %q in style; use tone or max-sentence-length", key)
+		case key.Value != "tone" && key.Value != "max-sentence-length":
+			return at(key, "unknown field %s in style; use tone or max-sentence-length", Quote(key.Value))
 		case r.disabled:
-		case key == "tone":
+		case key.Value == "tone":
 			r.Style.Tone, err = readTone(value)
 		default:
 			r.Style.MaxSentenceLength, err = readLimit(value)

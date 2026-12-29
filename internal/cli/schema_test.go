@@ -72,6 +72,7 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 		"version: 1\nstyle: {tone: plain, max-sentence-length: 1}":                        true,
 		"version: 1\nextends: standard\nstyle: {tone: false, max-sentence-length: false}": true,
 		"version: 1\nstyle: {}":                                                           false,
+		"version: 1\nextends:\nrules: {a: {match: A, replace: B}}":                        false,
 		"version: 1\nextends: standard\nrules:":                                           false,
 		"version: 1\nextends: standard\nstyle:":                                           false,
 		"version: 1\nextends: standard\nstyle: {}":                                        false,
