@@ -85,6 +85,34 @@ rules:
 
 書ける項目は[スキーマ](katanuki.schema.json)にある。1 行目を書いておくと、エディタで補完と検査が効く。
 
+## CI で使う
+
+[reviewdog](https://github.com/reviewdog/reviewdog) につなぐと、プルリクエストで変えた行の指摘だけが、その行に表示される。前からある指摘では失敗しない。
+
+```yaml
+on: pull_request
+
+jobs:
+  katanuki:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: reviewdog/action-setup@v1
+      - uses: k1LoW/gh-setup@v1
+        with:
+          repo: kiki-ki/katanuki
+      - env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          katanuki check docs/ > "$RUNNER_TEMP/katanuki.txt" || [ $? -eq 1 ]
+          reviewdog -efm='%f:%l:%c: %m' -name=katanuki -reporter=github-pr-annotations -fail-level=any < "$RUNNER_TEMP/katanuki.txt"
+```
+
+2 行に分けているのは、`katanuki.yaml` の誤りで CI を失敗させるため。パイプで直接つなぐと、誤りがあっても成功になる。
+
 ## 制約
 
 - 意味は判断しない。文脈で意味が変わる言い換えは、`replace` に候補を複数書く
