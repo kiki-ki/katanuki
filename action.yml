@@ -8,12 +8,15 @@ inputs:
   paths:
     description: Files and directories to check, separated by spaces
     default: .
-  changed-only:
-    description: Report only the lines that the pull request changes
-    default: "true"
-  fail:
-    description: Fail when there is a finding
-    default: "true"
+  reporter:
+    description: How reviewdog shows the findings; github-pr-review writes comments and needs pull-requests write
+    default: github-pr-annotations
+  filter-mode:
+    description: Which findings reviewdog shows; nofilter also shows those on unchanged lines
+    default: added
+  fail-level:
+    description: any fails when there is a finding, none never does
+    default: any
 
 runs:
   using: composite
@@ -37,9 +40,10 @@ runs:
       shell: bash
       env:
         PATHS: ${{ inputs.paths }}
-        FILTER_MODE: ${{ inputs.changed-only == 'false' && 'nofilter' || 'added' }}
-        FAIL_LEVEL: ${{ inputs.fail == 'false' && 'none' || 'any' }}
+        REPORTER: ${{ inputs.reporter }}
+        FILTER_MODE: ${{ inputs.filter-mode }}
+        FAIL_LEVEL: ${{ inputs.fail-level }}
         REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
       run: |
         { "$RUNNER_TEMP/katanuki" check $PATHS || [ $? -eq 1 ]; } |
-          reviewdog -efm='%f:%l:%c: %m' -name=katanuki -reporter=github-pr-annotations -filter-mode="$FILTER_MODE" -fail-level="$FAIL_LEVEL"
+          reviewdog -efm='%f:%l:%c: %m' -name=katanuki -reporter="$REPORTER" -filter-mode="$FILTER_MODE" -fail-level="$FAIL_LEVEL"

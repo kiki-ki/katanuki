@@ -110,13 +110,16 @@ jobs:
 
 <!-- x-release-please-end -->
 
-規則は、手元と同じ `katanuki.yaml` で変えられる。CI での動きは、次の設定で変えられる。
+規則は、手元と同じ `katanuki.yaml` で変えられる。CI での動きは、`with` の次の設定で変えられる。
 
 | 設定 | デフォルト | 説明 |
 |---|---|---|
 | `paths` | `.` | 調べるファイルとディレクトリ。空白で区切る |
-| `changed-only` | `true` | `false` にすると、変えていない行の指摘も表示する |
-| `fail` | `true` | `false` にすると、指摘があっても失敗させない |
+| `reporter` | `github-pr-annotations` | `github-pr-review` にすると、レビューのコメントを付ける。権限に `pull-requests: write` が要る |
+| `filter-mode` | `added` | `nofilter` にすると、変えていない行の指摘も表示する |
+| `fail-level` | `any` | `none` にすると、指摘があっても失敗させない |
+
+`paths` 以外は、そのまま [reviewdog](https://github.com/reviewdog/reviewdog) に渡す。
 
 ## 制約
 
