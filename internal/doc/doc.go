@@ -14,14 +14,15 @@ type Block struct {
 }
 
 var (
-	marker  = regexp.MustCompile(`^\s*(?:>\s*)*(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)?`)
-	starts  = regexp.MustCompile(`^\s*(?:>|#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)`)
-	aside   = regexp.MustCompile(`^(?:[ \t]|<)|\s\|\s`)
-	bullet  = regexp.MustCompile(`^\s*[・●○■□◆◇※]`)
-	fence   = regexp.MustCompile("^\\s*(?:>\\s*|[-*+]\\s+|\\d+[.)]\\s+)*(?:(`{3,})[^`]*|(~{3,}).*)$")
-	opaque  = regexp.MustCompile("^(?:`+[^`]+`+|https?://[^\\s)>」）]+)")
-	dropped = regexp.MustCompile(`^(?:<!--.*?-->|\]\([^)\n]*\)|\]\[[^\]\n]*\]|!?\[|\]|\*{1,3}|__|~~|</?[A-Za-z][^>\n]*>|\{#[^}\n]*\})`)
-	setext  = regexp.MustCompile(`^\s*(?:=+|-{2,}|[-*_](?:\s*[-*_]){2,})\s*$`)
+	marker   = regexp.MustCompile(`^\s*(?:>\s*)*(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)?`)
+	starts   = regexp.MustCompile(`^\s*(?:>|#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)`)
+	indented = regexp.MustCompile(`^(?:[ \t]|<)`)
+	cells    = regexp.MustCompile(`\s\|\s`)
+	bullet   = regexp.MustCompile(`^\s*[・●○■□◆◇※]`)
+	fence    = regexp.MustCompile("^\\s*(?:>\\s*|[-*+]\\s+|\\d+[.)]\\s+)*(?:(`{3,})[^`]*|(~{3,}).*)$")
+	opaque   = regexp.MustCompile("^(?:`+[^`]+`+|https?://[^\\s)>」）]+)")
+	dropped  = regexp.MustCompile(`^(?:<!--.*?-->|\]\([^)\n]*\)|\]\[[^\]\n]*\]|!?\[|\]|\*{1,3}|__|~~|</?[A-Za-z][^>\n]*>|\{#[^}\n]*\})`)
+	setext   = regexp.MustCompile(`^\s*(?:=+|-{2,}|[-*_](?:\s*[-*_]){2,})\s*$`)
 )
 
 const nonProse = 'X'
@@ -43,7 +44,10 @@ func (b *builder) add(s string, at int) {
 
 func (b *builder) begin(line string, markdown bool) {
 	if b.text.Len() == 0 {
-		b.aside = bullet.MatchString(line) || markdown && (starts.MatchString(line) || aside.MatchString(line))
+		b.aside = bullet.MatchString(line) || markdown && (starts.MatchString(line) || indented.MatchString(line))
+	}
+	if markdown && cells.MatchString(line) {
+		b.aside = true
 	}
 }
 

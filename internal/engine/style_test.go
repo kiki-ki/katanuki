@@ -54,12 +54,12 @@ func TestToneOfSentence(t *testing.T) {
 func TestToneFollowsTheDocument(t *testing.T) {
 	e := styleEngine(t, rule.Style{Tone: rule.Auto})
 	for source, want := range map[string][]string{
-		"使います。直します。確かめる。":                             {"確かめる。"},
-		"使う。直す。\n\n確かめます。":                            {"確かめます。"},
-		"使う。確かめます。":                                   {"確かめます。"},
-		"使います。\n\n- 直す。\n1. 直す。\n\n   続ける。\n\n> 直す。":  nil,
-		"使います。\n\n# 直す。\n\n| 直す。 |\n|---|\n\na | 直す。": nil,
-		"使います。\n\n<p>直す。</p>\n\n・直す。":                 nil,
+		"使います。直します。確かめる。":                                             {"確かめる。"},
+		"使う。直す。\n\n確かめます。":                                            {"確かめます。"},
+		"使う。確かめます。":                                                   {"確かめます。"},
+		"使います。\n\n- 直す。\n1. 直す。\n\n   続ける。\n\n> 直す。":                  nil,
+		"使います。\n\n# 直す。\n\n| 直す。 |\n|---|\n\na | 直す。\n\n前置き\na | 直す。": nil,
+		"使います。\n\n<p>直す。</p>\n\n・直す。":                                 nil,
 	} {
 		if got := texts(check(t, e, source)); !slices.Equal(got, want) {
 			t.Errorf("%q: got %q, want %q", source, got, want)
