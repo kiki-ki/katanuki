@@ -117,11 +117,11 @@ func setVoice(s string, voiced bool) string {
 func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 	nextSurface = next.Surface
 	switch {
-	case word.POS != from.POS:
+	case word.POS != from.POS && (!word.InflectsAsAdjective() || !from.InflectsAsAdjective()):
 		return "", "", false
 	case from.Form == "基本形":
 		return word.Base, nextSurface, true
-	case word.POS == "形容詞":
+	case word.InflectsAsAdjective():
 		ending, known := adjective[from.Form]
 		return strings.TrimSuffix(word.Base, "い") + ending, nextSurface, known && word.Type != "不変化型"
 	case from.Form == "文語基本形" && next.Surface == "べき":

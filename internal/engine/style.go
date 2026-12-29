@@ -23,8 +23,19 @@ const terminators = "。！？"
 var kana = regexp.MustCompile(`\p{Hiragana}`)
 
 func split(b doc.Block, ts []morph.Token) (sentences []sentence) {
-	first := 0
+	first, depth, breaks := 0, 0, b.Breaks
 	for i, t := range ts {
+		for len(breaks) > 0 && t.Start >= breaks[0] {
+			first, depth, breaks = i, 0, breaks[1:]
+		}
+		for _, r := range t.Surface {
+			switch r {
+			case '(', '（':
+				depth++
+			case ')', '）':
+				depth = max(0, depth-1)
+			}
+		}
 		last, _ := utf8.DecodeLastRuneInString(t.Surface)
 		if !strings.ContainsRune(terminators, last) {
 			continue
@@ -32,7 +43,7 @@ func split(b doc.Block, ts []morph.Token) (sentences []sentence) {
 		text := b.Text[ts[first].Start:t.End]
 		if kana.MatchString(text) {
 			var tone rule.Tone
-			if last == '。' {
+			if last == '。' && depth == 0 {
 				tone = toneOf(ts[first : i+1])
 			}
 			sentences = append(sentences, sentence{

@@ -83,6 +83,19 @@ func TestInflection(t *testing.T) {
 	}
 }
 
+func TestNegativeInflectsAsAdjective(t *testing.T) {
+	for _, tt := range []struct{ rule, source, want string }{
+		{"分からない: わからない", "分からなかった。分からなければ聞く。", "わからなかった。わからなければ聞く。"},
+		{"使えない: 難しい", "使えなかった。使えなくて困る。", "難しかった。難しくて困る。"},
+		{"難しい: できない", "難しかった。", "できなかった。"},
+		{"調査する: 綺麗", "調査する。", "調査する。"},
+	} {
+		if got, _ := Apply(tt.source, check(t, newEngine(t, tt.rule), tt.source)); got != tt.want {
+			t.Errorf("%s: %s: got %s, want %s", tt.rule, tt.source, got, tt.want)
+		}
+	}
+}
+
 func TestActions(t *testing.T) {
 	e := newEngine(t,
 		"確認する: 確かめる", "<action>を行う: <action>する", "変更する: 変える", "<action>することができる: <action>できる",

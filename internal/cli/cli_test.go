@@ -33,6 +33,23 @@ func TestStandardExamples(t *testing.T) {
 	}
 }
 
+func TestStandardAsksAboutEveryWording(t *testing.T) {
+	rules, err := rule.Load(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rules {
+		if r.Ask == "" {
+			continue
+		}
+		for _, wording := range r.Match {
+			if _, out, _ := run(t, "使え"+wording+"。", "check", "-"); !strings.Contains(out, "["+r.ID+"]") {
+				t.Errorf("%s: 使え%s is not found: %s", r.ID, wording, out)
+			}
+		}
+	}
+}
+
 func TestStandardDoubleNegative(t *testing.T) {
 	for text, want := range map[string]bool{
 		"難しくないわけではない。":   true,
@@ -47,6 +64,9 @@ func TestStandardDoubleNegative(t *testing.T) {
 		"使わないではいられない。":   true,
 		"難しくなくはない。":      true,
 		"使えなくもなかった。":     true,
+		"壊れないとは限らなかった。":  true,
+		"安全でないとは言えなかった。": true,
+		"使わないではいられなかった。": true,
 		"確認しなければならない。":   false,
 		"使わないこともある。":     false,
 		"問題がないことは確認した。":  false,
