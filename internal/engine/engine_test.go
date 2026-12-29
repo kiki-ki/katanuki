@@ -83,6 +83,23 @@ func TestInflection(t *testing.T) {
 	}
 }
 
+func TestIchidanVerbs(t *testing.T) {
+	e := newEngine(t, "<ichidan>れる: <ichidan>られる")
+	for in, want := range map[string]string{
+		"食べれる。":        "食べられる。",
+		"考えれなかった。":     "考えられなかった。",
+		"関連付けれた文書。":    "関連付けられた文書。",
+		"食べれば分かる。":     "食べれば分かる。",
+		"食べられる。":       "食べられる。",
+		"切れる。帰れる。":     "切れる。帰れる。",
+		"呼ばれる。忘れれば困る。": "呼ばれる。忘れれば困る。",
+	} {
+		if got, _ := Apply(in, check(t, e, in)); got != want {
+			t.Errorf("%s: got %s, want %s", in, got, want)
+		}
+	}
+}
+
 func TestNegativeInflectsAsAdjective(t *testing.T) {
 	for _, tt := range []struct{ rule, source, want string }{
 		{"分からない: わからない", "分からなかった。分からなければ聞く。", "わからなかった。わからなければ聞く。"},

@@ -56,9 +56,9 @@
       "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }]
     },
     "wording": {
-      "description": "変数は <action>（「する」が付く名詞）、<noun>、<number>。同じ種類の 2 つ目は <action2> と書く",
+      "description": "変数は <action>（「する」が付く名詞）、<ichidan>（「食べる」の「食べ」のような、一段活用の動詞の「る」を除いた部分）、<noun>、<number>。同じ種類の 2 つ目は <action2> と書く",
       "$ref": "#/$defs/text",
-      "pattern": "^([^<\\n]|<(action|noun|number)[0-9]*>)*$"
+      "pattern": "^([^<\\n]|<(action|ichidan|noun|number)[0-9]*>)*$"
     },
     "wordings": {
       "oneOf": [{ "$ref": "#/$defs/wording" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/wording" } }]
