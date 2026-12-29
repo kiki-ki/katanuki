@@ -33,7 +33,7 @@ func lookup(rules []Rule, id string) *Rule {
 }
 
 func TestLoad(t *testing.T) {
-	rules, err := Load(project(t,
+	config, err := Load(project(t,
 		File, `
 version: 1
 extends: [standard, shared.yaml]
@@ -57,58 +57,58 @@ rules:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r := lookup(rules, "verbose-okonau"); r == nil || !slices.Equal(r.Replace, []string{"<action>をする"}) {
+	if r := lookup(config.Rules, "verbose-okonau"); r == nil || !slices.Equal(r.Replace, []string{"<action>をする"}) {
 		t.Errorf("not replaced: %+v", r)
 	}
 	for _, id := range []string{"verbose-jisshi", "shared-off"} {
-		if r := lookup(rules, id); r != nil {
+		if r := lookup(config.Rules, id); r != nil {
 			t.Errorf("not removed: %+v", r)
 		}
 	}
-	if lookup(rules, "verbose-dekiru") == nil {
+	if lookup(config.Rules, "verbose-dekiru") == nil {
 		t.Error("a standard rule is missing")
 	}
-	if r := lookup(rules, "soon"); r == nil || r.Ask != "いつまでか" {
+	if r := lookup(config.Rules, "soon"); r == nil || r.Ask != "いつまでか" {
 		t.Errorf("shared file: %+v", r)
 	}
-	r := lookup(rules, "login")
+	r := lookup(config.Rules, "login")
 	if r == nil || len(r.Replace) != 2 || len(r.Except) != 1 || r.Examples[0] != (Example{"サインインした", "ログインした"}) || !strings.HasSuffix(r.Place.String(), File+":8") {
 		t.Errorf("got %+v", r)
 	}
 }
 
 func TestLoadPresetsTogether(t *testing.T) {
-	rules, err := Load(project(t, File, "version: 1\nextends: [standard, vague]\n"))
+	config, err := Load(project(t, File, "version: 1\nextends: [standard, vague]\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"verbose-dekiru", "vague-soon"} {
-		if lookup(rules, id) == nil {
+		if lookup(config.Rules, id) == nil {
 			t.Errorf("%s is missing", id)
 		}
 	}
 }
 
 func TestLoadStyle(t *testing.T) {
-	rules, err := Load(project(t,
+	config, err := Load(project(t,
 		File, "version: 1\nextends: [standard, shared.yaml]\nstyle:\n  tone: false\n",
 		"shared.yaml", "version: 1\nstyle: {max-sentence-length: 80}\n",
 	))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r := lookup(rules, "style.tone"); r != nil {
+	if r := lookup(config.Rules, "style.tone"); r != nil {
 		t.Errorf("not removed: %+v", r)
 	}
-	if r := lookup(rules, "style.max-sentence-length"); r == nil || r.Style.MaxSentenceLength != 80 || !strings.HasSuffix(r.Place.String(), "shared.yaml:2") {
+	if r := lookup(config.Rules, "style.max-sentence-length"); r == nil || r.Style.MaxSentenceLength != 80 || !strings.HasSuffix(r.Place.String(), "shared.yaml:2") {
 		t.Errorf("not replaced: %+v", r)
 	}
 }
 
 func TestLoadWithoutFile(t *testing.T) {
-	rules, err := Load(project(t))
-	if err != nil || lookup(rules, "verbose-dekiru") == nil {
-		t.Errorf("got %v, %v", rules, err)
+	config, err := Load(project(t))
+	if err != nil || lookup(config.Rules, "verbose-dekiru") == nil {
+		t.Errorf("got %v, %v", config.Rules, err)
 	}
 }
 
@@ -122,6 +122,7 @@ func TestErrors(t *testing.T) {
 		"version: 1\nstyle:\n  length:\n    80":        {Place: Place{Line: 3}, Message: `unknown field "length" in style`},
 		"version: 1\nextends:":                         {Place: Place{Line: 2}, Message: "write a string"},
 		"version: 1":                                   {Message: "no rules"},
+		"version: 1\nignore: '['":                      {Place: Place{Line: 2}, Message: "cannot read the pattern"},
 		"- version: 1":                                 {Place: Place{Line: 1}, Message: "write fields"},
 		"version: 1\nrule: {}":                         {Place: Place{Line: 2}, Message: `unknown field "rule"`},
 		"version: 1\nversion: 1":                       {Place: Place{Line: 2}, Message: `duplicate field "version"`},

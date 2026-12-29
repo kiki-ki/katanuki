@@ -92,6 +92,9 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if files, err = a.leaveOut(files, paths); err != nil {
+		return false, err
+	}
 
 	lines := slices.Repeat([]ranges{everyLine}, len(files))
 	if base != "" {
@@ -210,6 +213,34 @@ func (a *app) write(file, text string) error {
 		return err
 	}
 	return os.WriteFile(file, []byte(text), info.Mode().Perm())
+}
+
+func (a *app) leaveOut(files, named []string) (kept []string, err error) {
+	configs := map[string]rule.Config{}
+	for _, file := range files {
+		if file == "-" {
+			kept = append(kept, file)
+			continue
+		}
+		dir := filepath.Dir(file)
+		c, loaded := configs[dir]
+		if !loaded {
+			if c, err = rule.Load(dir); err != nil {
+				return nil, err
+			}
+			configs[dir] = c
+		}
+		ignored, err := c.Ignores(file)
+		switch {
+		case err != nil:
+			return nil, err
+		case !ignored:
+			kept = append(kept, file)
+		case slices.Contains(named, file):
+			fmt.Fprintf(a.err, "skipped %s, because katanuki.yaml ignores it\n", file)
+		}
+	}
+	return kept, nil
 }
 
 func expand(paths []string) (files []string, err error) {

@@ -20,11 +20,11 @@ func BenchmarkCheck(b *testing.B) {
 		b.Fatal(err)
 	}
 	defer analyzer.Close()
-	rules, err := rule.Load(b.TempDir())
+	config, err := rule.Load(b.TempDir())
 	if err != nil {
 		b.Fatal(err)
 	}
-	e, err := New(analyzer, rules)
+	e, err := New(analyzer, config.Rules)
 	if err != nil {
 		b.Fatal(err)
 	}

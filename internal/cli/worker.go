@@ -51,9 +51,11 @@ func (w *worker) engineFor(dir string) (e *engine.Engine, err error) {
 	}
 	rules := w.only
 	if rules == nil {
-		if rules, err = rule.Load(dir); err != nil {
+		c, err := rule.Load(dir)
+		if err != nil {
 			return nil, err
 		}
+		rules = c.Rules
 	}
 	if e, err = w.compile(rules); err != nil {
 		return nil, err
