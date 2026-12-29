@@ -111,12 +111,12 @@ func toneOf(ts []morph.Token) rule.Tone {
 func hasSingleTari(ts []morph.Token) bool {
 	count, example := 0, false
 	for i, t := range ts {
-		if t.Sub != "並立助詞" || t.Surface != "たり" && t.Surface != "だり" {
+		if t.POS != "助詞" || t.Surface != "たり" && t.Surface != "だり" {
 			continue
 		}
 		count++
 		next := ts[min(i+1, len(ts)-1)]
-		example = next.Base == "する" || next.POS == "助詞" || next.POS == "記号" && next.Surface != "、"
+		example = next.Base == "する" || next.POS == "助詞" || next.EndsSentence() && next.Surface != "、"
 	}
 	return count == 1 && !example
 }

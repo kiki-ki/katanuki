@@ -120,6 +120,8 @@ func TestRepeatTari(t *testing.T) {
 		"起動時に割り当てたりなど、使い方はさまざまだ。",
 		"「読んだり書く」と書く。",
 		"一人たりとも欠けない。",
+		"画像を回転したり。",
+		"設定に入れたり（例もある）、自由に使う。",
 	} {
 		t.Run(line, func(t *testing.T) { checkExpectedFindings(t, e, line, true) })
 	}
