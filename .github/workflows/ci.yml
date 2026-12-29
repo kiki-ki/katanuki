@@ -78,7 +78,7 @@ jobs:
         if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
         with:
           paths: README.md skills
-          changed: false
+          scope: all
       - name: Check that a finding fails the check
         if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
         run: |

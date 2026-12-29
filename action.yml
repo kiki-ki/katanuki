@@ -8,9 +8,9 @@ inputs:
   paths:
     description: Files and directories to check, separated by spaces
     default: .
-  changed:
-    description: Check only the lines a pull request changes. Set to false to check every line
-    default: true
+  scope:
+    description: "Lines to check: changed (the lines a pull request changes) or all"
+    default: changed
 
 runs:
   using: composite
@@ -32,15 +32,21 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         PATHS: ${{ inputs.paths }}
-        CHANGED: ${{ inputs.changed }}
+        SCOPE: ${{ inputs.scope }}
       run: |
-        lines=()
-        if [ "$CHANGED" = true ]; then
-          # GitHub checks out a merge commit, whose first parent is the base branch.
-          base="$GITHUB_SHA^1"
-          git rev-parse --quiet --verify "$base" > /dev/null ||
-            git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=2 origin "$GITHUB_SHA"
-          lines=(--changed-since "$base")
-        fi
+        case "$SCOPE" in
+          changed)
+            # GitHub checks out a merge commit, whose first parent is the base branch.
+            base="$GITHUB_SHA^1"
+            git rev-parse --quiet --verify "$base" > /dev/null ||
+              git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=2 origin "$GITHUB_SHA"
+            lines=(--changed-since "$base")
+            ;;
+          all) lines=() ;;
+          *)
+            echo "::error::scope must be changed or all, not \"$SCOPE\""
+            exit 2
+            ;;
+        esac
         echo "::add-matcher::$GITHUB_ACTION_PATH/.github/problem-matcher.json"
         "$RUNNER_TEMP/katanuki" check "${lines[@]}" $PATHS
