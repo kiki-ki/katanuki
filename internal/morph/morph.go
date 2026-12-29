@@ -16,8 +16,8 @@ import (
 var dictionary embed.FS
 
 type Token struct {
-	Surface, POS, Sub, Detail, Type, Form, Lemma, Base string
-	Start, End                                         int
+	Surface, POS, Sub, Detail, Type, Form, Lemma, Base, Reading string
+	Start, End                                                  int
 }
 
 func (t Token) Inflects() bool {
@@ -110,6 +110,7 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 		t := Token{
 			Surface: surface, POS: f[column.POS], Sub: f[column.Sub], Detail: f[column.Detail],
 			Type: f[column.Type], Form: f[column.Form], Lemma: f[column.Lemma], Base: f[column.Base],
+			Reading: f[column.Reading],
 		}
 		if t.Base == "*" || t.Base == "" {
 			t.Base, t.Lemma = surface, surface

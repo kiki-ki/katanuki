@@ -53,6 +53,7 @@ Agents: run katanuki --skill first if you have not read the guide.
 
 type app struct {
 	in       io.Reader
+	stdin    []byte
 	out, err io.Writer
 	asJSON   bool
 	report   io.Writer

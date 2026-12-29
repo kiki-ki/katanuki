@@ -13,7 +13,7 @@ func TestSlimKeepsEveryWord(t *testing.T) {
 	rows := []string{
 		"動詞,一般,*,*,五段-ワア行,終止形-一般,オコナウ,行う,行う,オコナウ,行う,オコナウ,和",
 		"動詞,一般,*,*,五段-ワア行,終止形-一般,オコナウ,行う,行なう,オコナウ,行なう,オコナウ,和",
-		"動詞,一般,*,*,五段-ワア行,終止形-一般,オコナウ,行う,行う,イウ,行う,イウ,和",
+		"動詞,一般,*,*,五段-ワア行,終止形-一般,オコナウ,行う,行う,イウ,行う,オコナウ,和",
 	}
 	trie := []byte("12345678")
 	ids := connections{rows: []uint16{0, 1, 0}, columns: []uint16{0, 1, 2}, width: 3, height: 2}
@@ -57,8 +57,8 @@ func TestSlimKeepsEveryWord(t *testing.T) {
 		row, _, _ := strings.Cut(string(kept[binary.LittleEndian.Uint32(token[featureOffset:]):]), "\x00")
 		got = append(got, row)
 	}
-	shared := "動詞,一般,*,五段-ワア行,終止形-一般,行う,行う"
-	want := []string{shared, "動詞,一般,*,五段-ワア行,終止形-一般,行う,行なう", shared}
+	shared := "動詞,一般,*,五段-ワア行,終止形-一般,行う,行う,オコナウ"
+	want := []string{shared, "動詞,一般,*,五段-ワア行,終止形-一般,行う,行なう,オコナウ", shared}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("got %q, want %q", got, want)
 	}

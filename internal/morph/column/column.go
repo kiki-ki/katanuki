@@ -13,10 +13,11 @@ const (
 	Form
 	Lemma
 	Base
+	Reading
 	Count
 )
 
-var inUniDic = [Count]int{POS: 0, Sub: 1, Detail: 2, Type: 4, Form: 5, Lemma: 7, Base: 10}
+var inUniDic = [Count]int{POS: 0, Sub: 1, Detail: 2, Type: 4, Form: 5, Lemma: 7, Base: 10, Reading: 11}
 
 func Select(row string) (string, bool) {
 	all := strings.Split(row, ",")

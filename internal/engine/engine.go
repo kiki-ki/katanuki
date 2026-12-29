@@ -33,12 +33,20 @@ type Engine struct {
 	analyzer *morph.Analyzer
 	patterns []pattern
 	styles   []rule.Rule
+
+	// Spellings counts the files checked together. Fill it before Check.
+	Spellings Spellings
+	spelling  *rule.Rule
+	decided   map[word]bool
 }
 
 func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 	e := &Engine{analyzer: a}
 	for _, r := range rules {
-		if r.Style != (rule.Style{}) {
+		switch {
+		case r.Style.Spelling:
+			e.spelling = &r
+		case r.Style != (rule.Style{}):
 			e.styles = append(e.styles, r)
 		}
 		for _, wording := range r.Match {
@@ -49,7 +57,11 @@ func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 			e.patterns = append(e.patterns, p)
 		}
 	}
-	return e, nil
+	var err error
+	if e.spelling != nil {
+		e.decided, err = e.spellingsInRules(rules)
+	}
+	return e, err
 }
 
 func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
@@ -61,6 +73,7 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 			return nil, err
 		}
 		sentences = append(sentences, split(b, ts)...)
+		inRules := len(found)
 		for i := 0; i < len(ts); {
 			var best match
 			for k := range e.patterns {
@@ -80,6 +93,9 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 				found = append(found, f)
 			}
 			i = best.end
+		}
+		if e.spelling != nil {
+			found = append(found, e.checkSpellings(source, b, ts, found[inRules:])...)
 		}
 	}
 	for _, r := range e.styles {

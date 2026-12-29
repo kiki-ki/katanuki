@@ -69,6 +69,7 @@ extends: standard
 style:
   tone: polite # 「です・ます」にそろえる
   max-sentence-length: 80
+  spelling: auto # 「ユーザ」と「ユーザー」のような混在を、多いほうにそろえる
 
 rules:
   term-login: # 自動で直す

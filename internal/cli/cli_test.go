@@ -470,3 +470,32 @@ func TestRepeatedInlineRules(t *testing.T) {
 		t.Errorf("got %q with exit %d, want both rules applied", out, code)
 	}
 }
+
+func TestSpellingsAreCountedOverAllFiles(t *testing.T) {
+	useRules(t, "version: 1\nstyle: {spelling: auto}\n")
+	git, write := newRepository(t)
+	write("a.md", "ユーザーを消す。\n")
+	write("b.md", "ユーザを見る。\n\nユーザを探す。\n")
+	git("init", "-q")
+	git("add", ".")
+	git("commit", "-qm", "a")
+	write("a.md", "ユーザーを消す。\n\nユーザーを足す。\n")
+	write("b.md", "ユーザを見る。\n\nユーザを探す。\n\nユーザを選ぶ。\n")
+
+	if code, out, _ := run(t, "", "check", "a.md"); code != 0 {
+		t.Errorf("one spelling: exit %d: %s", code, out)
+	}
+	want := "a.md:3:1: fix: \"ユーザー\" -> \"ユーザ\" (3 of 5 places use \"ユーザ\") [style.spelling]\n"
+	if code, out, _ := run(t, "", "check", "--changed", "a.md", "b.md"); code != 1 || out != want {
+		t.Errorf("changed: exit %d: %s", code, out)
+	}
+	if code, out, _ := run(t, "", "fix", "a.md", "b.md"); code != 0 {
+		t.Errorf("fix: exit %d: %s", code, out)
+	}
+	if got, _ := os.ReadFile("a.md"); string(got) != "ユーザを消す。\n\nユーザを足す。\n" {
+		t.Errorf("fixed: %s", got)
+	}
+	if code, out, _ := run(t, "ユーザを見る。ユーザを探す。ユーザーを消す。", "fix", "-"); code != 0 || out != "ユーザを見る。ユーザを探す。ユーザを消す。" {
+		t.Errorf("standard input: exit %d: %s", code, out)
+	}
+}

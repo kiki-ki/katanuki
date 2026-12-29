@@ -20,9 +20,10 @@ const (
 )
 
 type worker struct {
-	only     []rule.Rule
-	analyzer *morph.Analyzer
-	engines  map[string]*engine.Engine
+	only      []rule.Rule
+	spellings engine.Spellings
+	analyzer  *morph.Analyzer
+	engines   map[string]*engine.Engine
 }
 
 func (w *worker) close() {
@@ -39,7 +40,11 @@ func (w *worker) compile(rules []rule.Rule) (*engine.Engine, error) {
 		}
 		w.analyzer = analyzer
 	}
-	return engine.New(w.analyzer, rules)
+	e, err := engine.New(w.analyzer, rules)
+	if err == nil {
+		e.Spellings = w.spellings
+	}
+	return e, err
 }
 
 func (w *worker) engineFor(dir string) (e *engine.Engine, err error) {
@@ -79,7 +84,7 @@ func eachFile(files []string, first *worker, parallel bool, do func(w *worker, i
 		group.Go(func() {
 			w := first
 			if n > 0 {
-				w = &worker{only: first.only}
+				w = &worker{only: first.only, spellings: first.spellings}
 				defer w.close()
 			}
 			for !failed.Load() {
