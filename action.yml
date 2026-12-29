@@ -27,10 +27,12 @@ runs:
     - name: Check the changed lines
       shell: bash
       env:
+        GH_TOKEN: ${{ github.token }}
         PATHS: ${{ inputs.paths }}
       run: |
         # GitHub checks out a merge commit, whose first parent is the base branch.
         base="$GITHUB_SHA^1"
-        git rev-parse --quiet --verify "$base" > /dev/null || git fetch --quiet --depth=2 origin "$GITHUB_SHA"
+        git rev-parse --quiet --verify "$base" > /dev/null ||
+          git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=2 origin "$GITHUB_SHA"
         echo "::add-matcher::$GITHUB_ACTION_PATH/.github/problem-matcher.json"
         "$RUNNER_TEMP/katanuki" check --changed-since "$base" $PATHS

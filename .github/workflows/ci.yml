@@ -74,16 +74,15 @@ jobs:
         if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
         with:
           paths: README.md skills
-      - run: mkdir fixture && printf '調査を\n行う。\n' > "fixture/with space.md"
-      - uses: $/
-        id: finding
+      - name: Check that a finding fails the check
         if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
-        continue-on-error: true
-        with:
-          paths: fixture
-      - name: Check that a finding fails the action
-        if: steps.finding.outcome == 'success'
-        run: exit 1
+        run: |
+          mkdir fixture
+          printf '調査を\n行う。\n' > "fixture/with space.md"
+          git add fixture
+          status=0
+          "$RUNNER_TEMP/katanuki" check --changed-since "$GITHUB_SHA^1" fixture || status=$?
+          [ "$status" = 1 ]
 
   badge:
     if: github.event_name == 'push'
