@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0](https://github.com/kiki-ki/katanuki/compare/v0.3.0...v0.4.0) (2026-12-29)
+
+
+### Features
+
+* add a GitHub Action for pull requests ([#26](https://github.com/kiki-ki/katanuki/issues/26)) ([@kiki-ki](https://github.com/kiki-ki)) ([ce369d9](https://github.com/kiki-ki/katanuki/commit/ce369d95fab69b2dafedd5d1d4164231520e3cbc))
+* add an optional rule set for vague wording ([#40](https://github.com/kiki-ki/katanuki/issues/40)) ([@kiki-ki](https://github.com/kiki-ki)) ([bfa6ec8](https://github.com/kiki-ki/katanuki/commit/bfa6ec8f4d48a5c187809bd95ec2f545afde4067))
+* add style.repeat-tari to find たり used only once ([#44](https://github.com/kiki-ki/katanuki/issues/44)) ([@kiki-ki](https://github.com/kiki-ki)) ([b434f8e](https://github.com/kiki-ki/katanuki/commit/b434f8eed6f0ff50363b0698483a4ab1531704d7))
+* **engine:** use UniDic as the built-in dictionary ([#48](https://github.com/kiki-ki/katanuki/issues/48)) ([@kiki-ki](https://github.com/kiki-ki)) ([24b004f](https://github.com/kiki-ki/katanuki/commit/24b004ff36bd6b0f34164b59e5e7d39c3616e84a))
+
+
+### Bug Fixes
+
+* do not crash on a quotation right after an opening parenthesis ([#39](https://github.com/kiki-ki/katanuki/issues/39)) ([@kiki-ki](https://github.com/kiki-ki)) ([9c22bc0](https://github.com/kiki-ki/katanuki/commit/9c22bc09afe67b180dc3814925668dfe5720c5d6))
+* **engine:** make spelling replacements safe to apply ([#41](https://github.com/kiki-ki/katanuki/issues/41)) ([@kiki-ki](https://github.com/kiki-ki)) ([9996185](https://github.com/kiki-ki/katanuki/commit/99961852a6c4ed3fc7ed16e16ac8f06abf4f71be))
+* **engine:** only suggest when the noun belongs to a list or a compound ([#52](https://github.com/kiki-ki/katanuki/issues/52)) ([@kiki-ki](https://github.com/kiki-ki)) ([c2dbc72](https://github.com/kiki-ki/katanuki/commit/c2dbc72fb07bae4e9c60be850a22bbdba7d6f4f5))
+
 ## [0.3.0](https://github.com/kiki-ki/katanuki/compare/v0.2.0...v0.3.0) (2026-12-29)
 
 
