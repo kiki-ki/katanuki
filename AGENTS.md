@@ -15,6 +15,7 @@ Read [README.md](README.md) first. `make help` lists the commands.
 
 - `fix` must never change the meaning. When in doubt, only suggest.
 - Before changing a standard rule, parsing or matching, compare the findings on many real documents before and after, such as the Japanese pages of the Kubernetes website. Tests alone miss false positives.
+- Put a new check where the descriptions of `rules` and `style` in the schema say. Add a `style` field only when `match` cannot find it, even with a new variable.
 - Keep `katanuki.schema.json` where it is. Users' `katanuki.yaml` refers to its URL.
 
 ## Standard rules
