@@ -162,6 +162,13 @@ func TestStyle(t *testing.T) {
 	}
 }
 
+func TestCleanCut(t *testing.T) {
+	code, out, errOut := run(t, "確認できた。", "check", "-")
+	if code != 0 || out != "" || errOut != "🍬 Clean cut! No findings in 1 file.\n" {
+		t.Errorf("exit %d: %q %q", code, out, errOut)
+	}
+}
+
 func TestStdin(t *testing.T) {
 	if code, out, _ := run(t, "調査を行った。\n", "fix", "-"); code != 0 || out != "調査した。\n" {
 		t.Errorf("fix: exit %d: %q", code, out)

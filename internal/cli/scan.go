@@ -96,6 +96,13 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	if command == "fix" {
 		fmt.Fprintf(a.err, "fixed %d, %d left\n", fixed, len(results))
 	}
+	if command == "check" && len(results) == 0 {
+		unit := "files"
+		if len(files) == 1 {
+			unit = "file"
+		}
+		fmt.Fprintf(a.err, "🍬 Clean cut! No findings in %d %s.\n", len(files), unit)
+	}
 	for _, next := range nextSteps {
 		if slices.ContainsFunc(results, func(r result) bool { return r.Action == next.action }) {
 			fmt.Fprintf(a.err, "%s: %s\n", next.action, next.step)
