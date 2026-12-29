@@ -1,20 +1,17 @@
 package engine
 
 import (
-	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/kiki-ki/katanuki/internal/doc"
-	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
 const (
 	longVowel = 'ー'
 
-	// Shorter ones also turn up by chance, as ビル does in デビル and キー does in ウィスキー.
+	// The dictionary may cut a shorter one out of an unrelated word, as it does with ブル in セレクタブル.
 	shortestSafeWord = 3
 )
 
@@ -31,31 +28,6 @@ func spelling(word string) string {
 
 func changesOnlySpelling(r rule.Rule, wording string) bool {
 	return len(r.Replace) == 1 && spelling(wording) == spelling(r.Replace[0])
-}
-
-// The dictionary reads a compound that it does not know, such as クラウドスケジューラ, as one word.
-func (e *Engine) appendCompounds(found []Finding, source string, b doc.Block, ts []morph.Token) (_ []Finding, err error) {
-	for _, p := range e.patterns {
-		if p.spelling == "" {
-			continue
-		}
-		for i, t := range ts {
-			before, ok := strings.CutSuffix(t.Surface, p.spelling)
-			if !ok || before == "" || t.IsKnown() {
-				continue
-			}
-			head, word := t, t
-			head.Surface, head.End = before, t.Start+len(before)
-			word.Surface, word.Base, word.Start = p.spelling, p.spelling, head.End
-			around := slices.Concat(ts[:i], []morph.Token{head, word}, ts[i+1:])
-			if m, ok := p.match(around, i+1); ok {
-				if found, err = e.appendFinding(found, source, b, around, m); err != nil {
-					return nil, err
-				}
-			}
-		}
-	}
-	return found, nil
 }
 
 func spellingRisk(text string, start, end int) string {

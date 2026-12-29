@@ -77,9 +77,6 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 			}
 			i = best.end
 		}
-		if found, err = e.appendCompounds(found, source, b, ts); err != nil {
-			return nil, err
-		}
 	}
 	for _, r := range e.styles {
 		found = append(found, checkStyle(source, sentences, r)...)
@@ -139,11 +136,10 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 }
 
 func Apply(source string, found []Finding) (string, int) {
-	n, untouched := 0, len(source)
+	n := 0
 	for _, f := range slices.Backward(found) {
-		if f.Action == Fix && f.End <= untouched {
+		if f.Action == Fix {
 			source = source[:f.Start] + f.Suggestions[0] + source[f.End:]
-			untouched = f.Start
 			n++
 		}
 	}

@@ -189,15 +189,11 @@ func TestSpellingInCompounds(t *testing.T) {
 		{"サーバ: サーバー", "サーバー管理とクラウドサーバー。", "サーバー管理とクラウドサーバー。", fixed},
 		{"サーバ: サーバー", "サーバントを呼ぶ。", "サーバントを呼ぶ。", fixed},
 		{"サーバ: サーバー", "サーバサイドで動かす。", "サーバサイドで動かす。", partOfFollowing},
-		{"サーバ: サーバー", "オブサーバを使う。", "オブサーバを使う。", partOfPreceding},
-		{"スケジューラ: スケジューラー", "クラウドスケジューラが動く。", "クラウドスケジューラーが動く。", fixed},
 		{"セレクタ: セレクター", "セレクタブルな項目。", "セレクタブルな項目。", partOfFollowing},
+		{"ブル: ブルー", "セレクタブルな項目。", "セレクタブルな項目。", partOfPreceding},
 		{"メモリー: メモリ", "共有メモリー領域を使う。", "共有メモリ領域を使う。", fixed},
 		{"サービス・アカウント: サービスアカウント", "サービス・アカウント管理。", "サービスアカウント管理。", fixed},
-		{"ビル: ビール", "デビルを見る。", "デビルを見る。", partOfPreceding},
-		{"キー: キ", "ウィスキーを飲む。", "ウィスキーを飲む。", fixed},
 		{"サーバ: ホスト", "サーバ管理。", "サーバ管理。", partOfFollowing},
-		{"スケジューラ: 予定表", "クラウドスケジューラが動く。", "クラウドスケジューラが動く。", fixed},
 	} {
 		e := newEngine(t, c.rule)
 		found := check(t, e, c.in)
@@ -210,24 +206,6 @@ func TestSpellingInCompounds(t *testing.T) {
 		}
 		if note != c.note {
 			t.Errorf("%s: %s: got note %q, want %q", c.rule, c.in, note, c.note)
-		}
-	}
-}
-
-func TestSpellingRulesLeaveOtherRulesAlone(t *testing.T) {
-	for _, c := range []struct {
-		wording, in, out string
-	}{
-		{"確認する: 確かめる", "クラウドスケジューラを確認する。", "クラウドスケジューラーを確かめる。"},
-		{"<noun>を利用する: <noun>を使う", "速いので、クラウドスケジューラを利用する。", "速いので、クラウドスケジューラーを使う。"},
-	} {
-		e := newEngine(t, "スケジューラ: スケジューラー", c.wording)
-		got := c.in
-		for range 2 {
-			got, _ = Apply(got, check(t, e, got))
-		}
-		if got != c.out {
-			t.Errorf("%s: got %s, want %s", c.wording, got, c.out)
 		}
 	}
 }
