@@ -83,7 +83,7 @@ rules:
     match: 適宜
     ask: どんなときか
 
-  verbose-jisshi: false # 標準の規則を外す
+  verbose-jisshi: false # 標準の規則を無効にする
 ```
 
 書ける項目は[スキーマ](katanuki.schema.json)にある。1 行目を書いておくと、エディタで補完と検査が効く。
