@@ -1,6 +1,3 @@
-// Command build turns the UniDic of unidic-lite into the dictionary that katanuki embeds.
-// It keeps every word and every cost. It drops the columns that katanuki does not read,
-// and stores equal rows and columns of the connection matrix once.
 package main
 
 import (

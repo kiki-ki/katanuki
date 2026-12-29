@@ -31,7 +31,7 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 	inflects := word.Inflects() && !plainNegative
 	sameClass := final.kind != "" || word.Inflects() == last.Inflects() || word.Form == last.Form
 	predicate := !word.Inflects() && last.InflectsAsAdjective() && (next.Base == "なる" || next.Surface == "て" || isNegative(next))
-	splitHere := (word.POS == "接続詞" || word.POS == "助詞") && last.Surface != word.Surface
+	splitHere := (word.POS == "接続詞" || word.POS == "助詞") && len(m.captures) == 0 && m.end-m.start > len(m.pattern.from)
 	r := rewriting{end: last.End, inflected: sameClass && !predicate && !splitHere}
 	var tails []string
 	for _, to := range m.pattern.to {

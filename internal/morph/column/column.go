@@ -1,4 +1,3 @@
-// Package column names the columns of UniDic that katanuki reads.
 package column
 
 import (

@@ -128,8 +128,7 @@ func (e *Engine) target(text string, used map[string]string) (target, error) {
 	return target{text, words[len(words)-1]}, nil
 }
 
-// spelledDifferently reports whether the two are one word written with or without kanji or
-// okurigana. The lemma alone is not enough: 見る and 診る share one.
+// UniDic gives 見る and 診る one lemma, so the lemma alone does not tell whether the two are one word.
 func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
 	w := &p.from[e].word
 	atStart := e == 0 && w.Lemma != "出来る" && !w.IsFormalNoun()
@@ -149,7 +148,6 @@ func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
 	return afterTe || reason || w.Lemma == "出来る" || w.IsFormalNoun() && t.IsFormalNoun()
 }
 
-// negatesPredicate reports whether the ない at i belongs to the words before it, as in 高くない, 本ではない, and 間違いない.
 func negatesPredicate(ts []morph.Token, i int) bool {
 	if i > 0 && ts[i-1].IsNoun() && ts[i-1].End == ts[i].Start {
 		return true

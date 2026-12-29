@@ -36,7 +36,6 @@ func (t Token) IsNumber() bool {
 	return t.Sub == "数詞" && t.Lemma != "幾"
 }
 
-// IsFormalNoun reports whether the noun only gives a clause a grammatical role, as こと does in することができる.
 func (t Token) IsFormalNoun() bool {
 	return t.Sub == "助動詞語幹" || t.IsNoun() && slices.Contains([]string{
 		"こと", "事", "とき", "時", "ため", "為", "わけ", "ところ", "所", "もの", "物", "はず", "筈", "まま", "儘",
@@ -44,17 +43,19 @@ func (t Token) IsFormalNoun() bool {
 	}, t.Surface)
 }
 
-// TakesSuru leaves out nouns made from verbs, such as 置き換え, whose verb reads better than 置き換えする.
 func (t Token) TakesSuru() bool {
+	return strings.HasPrefix(t.Detail, "サ変") && !t.madeFromVerb()
+}
+
+func (t Token) madeFromVerb() bool {
 	last, _ := utf8.DecodeLastRuneInString(t.Surface)
-	return strings.HasPrefix(t.Detail, "サ変") && !unicode.Is(unicode.Hiragana, last)
+	return unicode.Is(unicode.Hiragana, last)
 }
 
 func (t Token) IsAdverbial() bool { return t.Detail == "副詞可能" }
 
 func (t Token) IsPrefix() bool { return t.POS == "接頭辞" }
 
-// EndsClause reports whether the word is in the form that ends a sentence or modifies a noun.
 func (t Token) EndsClause() bool {
 	return strings.HasPrefix(t.Form, "終止形") || strings.HasPrefix(t.Form, "連体形")
 }
@@ -67,8 +68,7 @@ func (t Token) EndsSentence() bool {
 	return t.POS == "補助記号" || t.POS == "記号" || t.POS == "空白" || t.Sub == "終助詞"
 }
 
-// inflectingClass names words such as れる, てる and っぽい after the way they inflect.
-// UniDic calls them auxiliaries and suffixes.
+// UniDic calls words such as れる, てる and っぽい auxiliaries and suffixes, though they inflect as verbs and adjectives.
 func inflectingClass(t Token) string {
 	switch {
 	case t.POS == "助動詞" && (t.Type == "助動詞-レル" || strings.HasPrefix(t.Type, "五段") || strings.Contains(t.Type, "一段")), t.Sub == "動詞的":

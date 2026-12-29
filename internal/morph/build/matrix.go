@@ -5,7 +5,6 @@ import (
 	"errors"
 )
 
-// connections maps the numbers of the rows and columns of the matrix to those of the smaller one.
 type connections struct {
 	rows, columns []uint16
 	width, height uint32
@@ -42,7 +41,6 @@ func shrinkMatrix(b []byte) ([]byte, connections, error) {
 	return out, connections{rows, columns, uint32(len(keptColumns)), uint32(len(keptRows))}, nil
 }
 
-// unique numbers equal lines alike, in the order they first appear, so 0 stays the edge of a sentence.
 func unique(n int, line func(int) []byte) (numbers []uint16, kept []int) {
 	seen := map[string]uint16{}
 	for i := range n {

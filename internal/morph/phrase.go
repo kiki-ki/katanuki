@@ -10,9 +10,8 @@ type phrase struct {
 	opens bool
 }
 
-// UniDic splits these fixed phrases into short units. A rule for また or する must not match inside them,
-// so each is one word here. The list is for grammatical phrases only; vocabulary belongs in the dictionary.
-var phrases = func() map[string]phrase {
+// UniDic splits these phrases into short units, so a rule for また or する would match inside them.
+var grammaticalPhrases = func() map[string]phrase {
 	words := map[string]phrase{}
 	add := func(like phrase, surfaces string) {
 		for s := range strings.FieldsSeq(surfaces) {
@@ -43,7 +42,7 @@ func joinPhrases(text string, tokens []Token) []Token {
 	for i := 0; i < len(tokens); i++ {
 		t := tokens[i]
 		for n := min(longestPhrase, len(tokens)-i); n > 1; n-- {
-			p, ok := phrases[text[t.Start:tokens[i+n-1].End]]
+			p, ok := grammaticalPhrases[text[t.Start:tokens[i+n-1].End]]
 			if ok && p.fits(joined, tokens[i+n:]) {
 				p.Start, p.End = t.Start, tokens[i+n-1].End
 				t = p.Token
@@ -56,7 +55,6 @@ func joinPhrases(text string, tokens []Token) []Token {
 	return joined
 }
 
-// fits tells a phrase from the same letters used as a verb or a clause, as in 場合による。 and 必要としている.
 func (p phrase) fits(before, after []Token) bool {
 	if p.opens && len(before) > 0 && !before[len(before)-1].EndsSentence() {
 		return false

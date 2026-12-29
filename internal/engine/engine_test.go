@@ -10,7 +10,6 @@ import (
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
-// Loading the dictionary takes most of the time of a test.
 var analyzer = sync.OnceValues(morph.New)
 
 const askMark = ": ？"
@@ -226,6 +225,7 @@ func TestSafeFixes(t *testing.T) {
 		{"その: あの", "そのまま使う。その後、使う。その値。", "そのまま使う。その後、使う。あの値。"},
 		{"私: 筆者", "私たちは使う。", untouched},
 		{"から: より", "駅から歩く。", "駅より歩く。"},
+		{"まで: に", "駅まで歩く。", "駅に歩く。"},
 		{"見る: 確かめる", "見た目を見る。", "見た目を確かめる。"},
 		{"もの: 物", "速いものの、重い。軽いものを使う。", "速いものの、重い。軽い物を使う。"},
 		{"による: での", "それによると、速い。", untouched},

@@ -45,7 +45,6 @@ var (
 		"連用形-一般": "く", "連用形-促音便": "かっ", "仮定形-一般": "けれ", "意志推量形": "かろう", "語幹-一般": "", "語幹-サ": "さ",
 	}
 
-	// These verbs have irregular forms such as ください, くれ and 問うた.
 	irregularVerbs = []string{"下さる", "為さる", "いらっしゃる", "仰る", "しゃる", "御座る", "呉れる", "請う", "問う", "訪う", "恋う"}
 )
 
@@ -104,7 +103,7 @@ func slotOf(from, next morph.Token) (slot, bool) {
 		if followsTa(next) {
 			return renyoTa, true
 		}
-		return renyoMasu, form == "連用形-一般" && next.Surface != "よ" && (from.Base == "する" || !joinsStem(next))
+		return renyoMasu, form == "連用形-一般" && next.Surface != "よ" && (from.Base == "する" || !mayFormCompound(next))
 	case form == "意志推量形":
 		return mizenU, strings.HasSuffix(from.Surface, "う")
 	case !strings.HasPrefix(form, "未然"):
@@ -113,9 +112,7 @@ func slotOf(from, next morph.Token) (slot, bool) {
 	return mizenNai, true
 }
 
-// joinsStem reports whether the verb before the word may not be a verb of its own,
-// as in 使い方, 読み取りまたは書き込み, and 使いこなす.
-func joinsStem(t morph.Token) bool {
+func mayFormCompound(t morph.Token) bool {
 	switch t.POS {
 	case "動詞":
 		return !slices.Contains([]string{"始める", "続ける", "終わる", "終える", "過ぎる", "直す", "得る", "為さる"}, t.Lemma)

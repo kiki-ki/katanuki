@@ -83,6 +83,9 @@ func TestShrinkMatrixKeepsEveryCost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if ids.rows[0] != 0 || ids.columns[0] != 0 {
+		t.Error("the edge of a sentence is no longer 0")
+	}
 	if ids.width != 3 || ids.height != 2 || len(out) != 4+3*2*2 {
 		t.Fatalf("got %d x %d in %d bytes, want 3 x 2", ids.width, ids.height, len(out))
 	}
