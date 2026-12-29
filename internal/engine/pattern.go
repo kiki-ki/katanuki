@@ -20,6 +20,7 @@ type element struct {
 	kind string
 	name string
 	word morph.Token
+	text string
 }
 
 type target struct {
@@ -76,6 +77,14 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	if len(p.from) == 0 || seen != len(variables) {
 		return p, fmt.Errorf("cannot tell where the variables end: %s", rule.Quote(wording))
 	}
+	for i, el := range slices.Backward(p.from) {
+		if el.kind == "" && (i < len(p.from)-1 || !el.word.Inflects()) {
+			p.from[i].text = el.word.Surface
+			if i < len(p.from)-1 {
+				p.from[i].text += p.from[i+1].text
+			}
+		}
+	}
 	for _, to := range r.Replace {
 		t, err := e.target(to, used)
 		if err != nil {
@@ -125,7 +134,7 @@ type match struct {
 }
 
 func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
-	m := match{pattern: p, start: i, captures: map[string][2]int{}}
+	m := match{pattern: p, start: i}
 	var walk func(e, i int) bool
 	walk = func(e, i int) bool {
 		if e == len(p.from) {
@@ -148,6 +157,9 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 					continue
 				}
 				if walk(e+1, end) {
+					if m.captures == nil {
+						m.captures = map[string][2]int{}
+					}
 					m.captures[el.name] = [2]int{i, end}
 					return true
 				}
@@ -171,11 +183,14 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 		}
 		// The dictionary may split an unknown word such as サインイン differently in
 		// each sentence, so compare the text up to a border that both sides share.
-		want, got := "", ""
-		for k := e; k < len(p.from) && p.from[k].kind == "" && (k < len(p.from)-1 || !p.from[k].word.Inflects()); k++ {
-			want += p.from[k].word.Surface
-			for len(got) < len(want) && i < len(ts) && (got == "" || ts[i-1].End == ts[i].Start) {
-				got += ts[i].Surface
+		want, got := 0, 0
+		for k := e; k < len(p.from) && p.from[k].text != ""; k++ {
+			want += len(p.from[k].word.Surface)
+			for got < want && i < len(ts) && (got == 0 || ts[i-1].End == ts[i].Start) {
+				if !strings.HasPrefix(el.text[got:], ts[i].Surface) {
+					return false
+				}
+				got += len(ts[i].Surface)
 				i++
 			}
 			if got == want && walk(k+1, i) {
