@@ -12,15 +12,15 @@ import (
 )
 
 const (
-	// An analyzer runs one parse at a time and holds about 60 MB, so each worker has its own.
-	maxWorkers = 4
+	// An analyzer runs one parse at a time and holds a copy of the dictionary, about 120 MB, so each worker has its own.
+	maxWorkers = 2
 
 	// The analyzers live until the end, so the default of 100 would let garbage grow to their size.
 	garbagePercent = 25
 )
 
 type worker struct {
-	only     *rule.Rule
+	only     []rule.Rule
 	analyzer *morph.Analyzer
 	engines  map[string]*engine.Engine
 }
@@ -49,11 +49,11 @@ func (w *worker) engineFor(dir string) (e *engine.Engine, err error) {
 	if e := w.engines[dir]; e != nil {
 		return e, nil
 	}
-	var rules []rule.Rule
-	if w.only != nil {
-		rules = []rule.Rule{*w.only}
-	} else if rules, err = rule.Load(dir); err != nil {
-		return nil, err
+	rules := w.only
+	if rules == nil {
+		if rules, err = rule.Load(dir); err != nil {
+			return nil, err
+		}
 	}
 	if e, err = w.compile(rules); err != nil {
 		return nil, err

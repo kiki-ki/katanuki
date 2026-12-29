@@ -19,11 +19,11 @@ runs:
         PLATFORM: ${{ runner.os == 'macOS' && 'darwin' || 'linux' }}_${{ runner.arch == 'ARM64' && 'arm64' || 'amd64' }}
       run: |
         version=$(jq -r '."."' "$GITHUB_ACTION_PATH/.github/release-please-manifest.json")
-        archive="katanuki_${version}_$PLATFORM.tar.gz"
         cd "$RUNNER_TEMP"
-        gh release download "v$version" --repo kiki-ki/katanuki --pattern "$archive" --clobber
+        gh release download "v$version" --repo kiki-ki/katanuki --pattern "katanuki_${version}_$PLATFORM.tar.*" --clobber
+        archive=$(ls "katanuki_${version}_$PLATFORM".tar.*)
         gh attestation verify "$archive" --repo kiki-ki/katanuki --signer-workflow kiki-ki/katanuki/.github/workflows/release.yml
-        tar -xzf "$archive" katanuki
+        tar -xf "$archive" katanuki
     - name: Check the changed lines
       shell: bash
       env:

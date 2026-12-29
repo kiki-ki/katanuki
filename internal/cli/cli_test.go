@@ -60,6 +60,7 @@ func TestStandardDoubleNegative(t *testing.T) {
 		"難しくないわけではない。":   true,
 		"使えないわけではありません。": true,
 		"使わないわけでもなく、":    true,
+		"使わない訳ではない。":     true,
 		"使わないわけにはいかない。":  true,
 		"できないことはない。":     true,
 		"できないこともありません。":  true,
@@ -460,5 +461,12 @@ func TestErrors(t *testing.T) {
 	}
 	if code, _, errOut := run(t, "\x92\xb2", "check", "-"); code != 2 || !strings.Contains(errOut, "UTF-8") {
 		t.Errorf("Shift_JIS: exit %d: %s", code, errOut)
+	}
+}
+
+func TestRepeatedInlineRules(t *testing.T) {
+	code, out, _ := run(t, "右に進む。上を見る。", "fix", "-", "-e", "右: 左", "-e", "上: 下")
+	if code != 0 || out != "左に進む。下を見る。" {
+		t.Errorf("got %q with exit %d, want both rules applied", out, code)
 	}
 }

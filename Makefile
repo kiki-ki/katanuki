@@ -1,20 +1,22 @@
 .DEFAULT_GOAL := help
 
-DICT := internal/morph/ipadic
-DICT_URL := https://files.pythonhosted.org/packages/e7/4e/c459f94d62a0bef89f866857bc51b9105aff236b83928618315b41a26b7b/ipadic-1.0.0.tar.gz
-DICT_SHA256 := f5923d31eca6131acaaf18ed28d8998665b1347b640d3a6476f64650e9a71c07
+DICT := internal/morph/unidic
+DICT_PIN := internal/morph/unidic-requirements.txt
+DICT_VERSION := $(shell sed -n 's/^unidic-lite==\([^ ]*\).*/\1/p' $(DICT_PIN))
+DICT_SHA256 := $(shell sed -n 's/.*sha256:\([0-9a-f]*\).*/\1/p' $(DICT_PIN))
+DICT_SOURCE := bin/unidic-lite-$(DICT_VERSION)
 TOOLS := -modfile=tools/go.mod
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 .PHONY: dict
 dict: $(DICT)/sys.dic ## download the dictionary that go:embed needs
 
-$(DICT)/sys.dic:
+$(DICT)/sys.dic: $(DICT_PIN) $(wildcard internal/morph/build/*.go internal/morph/column/*.go)
 	@mkdir -p $(DICT) bin
-	curl --proto '=https' -fsSL -o bin/ipadic.tar.gz $(DICT_URL)
-	echo "$(DICT_SHA256)  bin/ipadic.tar.gz" | shasum -a 256 -c
-	tar -xzf bin/ipadic.tar.gz -C $(DICT) --strip-components 3 ipadic-1.0.0/ipadic/dicdir
-	touch $@
+	curl --proto '=https' -fsSL -o $(DICT_SOURCE).tar.gz https://files.pythonhosted.org/packages/source/u/unidic-lite/unidic-lite-$(DICT_VERSION).tar.gz
+	echo "$(DICT_SHA256)  $(DICT_SOURCE).tar.gz" | shasum -a 256 -c
+	tar -xzf $(DICT_SOURCE).tar.gz -C bin
+	go run ./internal/morph/build $(DICT_SOURCE)/unidic_lite/dicdir $(DICT)
 
 .PHONY: build
 build: $(DICT)/sys.dic ## build the binary
@@ -57,7 +59,8 @@ licenses: $(DICT)/sys.dic ## collect the licenses to distribute with the binary
 		done; \
 	done
 	install -m 644 "$$(go env GOROOT)/LICENSE" bin/licenses/go-LICENSE
-	install -m 644 $(DICT)/COPYING bin/licenses/ipadic-COPYING
+	install -m 644 $(DICT)/COPYING bin/licenses/unidic-COPYING
+	install -m 644 $(DICT)/BSD bin/licenses/unidic-BSD
 
 .PHONY: help
 help: ## list commands

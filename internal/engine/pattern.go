@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
@@ -30,9 +31,10 @@ type target struct {
 }
 
 type pattern struct {
-	rule rule.Rule
-	from []element
-	to   []target
+	rule         rule.Rule
+	from         []element
+	to           []target
+	spellingOnly bool
 }
 
 var (
@@ -43,7 +45,7 @@ var (
 func kinds() []string { return slices.Sorted(maps.Keys(samples)) }
 
 func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
-	p := pattern{rule: r}
+	p := pattern{rule: r, spellingOnly: changesOnlySpelling(r, wording)}
 	used := map[string]string{}
 	count := map[string]int{}
 	var filled strings.Builder
@@ -68,6 +70,12 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	if err != nil {
 		return p, err
 	}
+	if len(words) == 0 {
+		return p, fmt.Errorf("no words in %s", rule.Quote(wording))
+	}
+	if last := &words[len(words)-1]; last.InflectsAsAdjective() && last.Form == "連用形-一般" {
+		last.POS = "副詞"
+	}
 	seen := 0
 	for _, w := range words {
 		el := element{word: w}
@@ -77,7 +85,7 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 		}
 		p.from = append(p.from, el)
 	}
-	if len(p.from) == 0 || seen != len(variables) {
+	if seen != len(variables) {
 		return p, fmt.Errorf("cannot tell where the variables end: %s", rule.Quote(wording))
 	}
 	for i, el := range slices.Backward(p.from) {
@@ -114,18 +122,53 @@ func (e *Engine) target(text string, used map[string]string) (target, error) {
 	if err != nil {
 		return target{}, err
 	}
+	if len(words) == 0 {
+		return target{}, fmt.Errorf("no words in %s", rule.Quote(text))
+	}
 	return target{text, words[len(words)-1]}, nil
 }
 
-func same(pattern, text *morph.Token) bool {
-	if pattern.Surface == text.Surface {
-		return true
+// UniDic gives 見る and 診る one lemma, so the lemma alone does not tell whether the two are one word.
+func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
+	w := &p.from[e].word
+	atStart := e == 0 && w.Lemma != "出来る" && !w.IsFormalNoun()
+	if atStart || w.POS != t.POS || w.Type != t.Type || w.Lemma != t.Lemma {
+		return false
 	}
-	return spelledInKanaOrKanji(pattern) && pattern.POS == text.POS && pattern.Reading == text.Reading && pattern.Reading != ""
+	mine, theirs := kanji(w.Base), kanji(t.Base)
+	if mine != "" && theirs != "" {
+		return mine == theirs
+	}
+	helped := p.from[:e]
+	if e > 0 && helped[e-1].word.Surface == "も" {
+		helped = helped[:e-1]
+	}
+	afterTe := len(helped) > 0 && slices.Contains([]string{"て", "で"}, helped[len(helped)-1].word.Surface)
+	reason := e > 0 && w.Surface == "わけ" && t.Surface == "訳"
+	return afterTe || reason || w.Lemma == "出来る" || w.IsFormalNoun() && t.IsFormalNoun()
 }
 
-func spelledInKanaOrKanji(t *morph.Token) bool {
-	return t.Sub == "非自立" || t.Base == "できる" || t.Base == "出来る"
+func negatesPredicate(ts []morph.Token, i int) bool {
+	if i > 0 && ts[i-1].IsNoun() && ts[i-1].End == ts[i].Start {
+		return true
+	}
+	if i > 0 && slices.Contains([]string{"は", "も"}, ts[i-1].Surface) {
+		i--
+	}
+	if i == 0 {
+		return false
+	}
+	prev := ts[i-1]
+	return prev.InflectsAsAdjective() || prev.POS == "助動詞" || prev.Surface == "て" || prev.Surface == "で"
+}
+
+func kanji(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Han, r) {
+			return r
+		}
+		return -1
+	}, s)
 }
 
 type match struct {
@@ -138,6 +181,9 @@ type match struct {
 
 func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 	m := match{pattern: p, start: i}
+	if only := p.from[0].word; len(p.from) == 1 && only.POS == "形容詞" && isNegative(only) && negatesPredicate(ts, i) {
+		return m, false
+	}
 	var walk func(e, i int) bool
 	walk = func(e, i int) bool {
 		if e == len(p.from) {
@@ -156,7 +202,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			for ; end > i; end-- {
 				last := &ts[end-1]
 				verbalBySuru := last.IsNoun() && e+1 < len(p.from) && p.from[e+1].word.Base == "する"
-				if el.kind == action && last.Sub != "サ変接続" && !verbalBySuru || el.kind == noun && !last.IsNoun() {
+				if el.kind == action && !last.TakesSuru() && !verbalBySuru || el.kind == noun && !last.IsNoun() {
 					continue
 				}
 				if walk(e+1, end) {
@@ -170,8 +216,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			return false
 		}
 		if e == len(p.from)-1 && el.word.Inflects() {
-			if t.POS == el.word.POS && (t.Base == el.word.Base || same(&el.word, &morph.Token{POS: t.POS, Surface: t.Base, Reading: t.Reading})) ||
-				el.word.Base == "できる" && t.Base == "出来る" ||
+			if t.POS == el.word.POS && t.Base == el.word.Base || p.spelledDifferently(e, t) ||
 				e > 0 && el.word.Base == "ない" && t.Base == "ない" {
 				return walk(e+1, i+1)
 			}
@@ -181,7 +226,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			}
 			return false
 		}
-		if same(&el.word, t) && walk(e+1, i+1) {
+		if (el.word.Surface == t.Surface || el.word.Form == t.Form && p.spelledDifferently(e, t)) && walk(e+1, i+1) {
 			return true
 		}
 		// The dictionary may split an unknown word such as サインイン differently in
@@ -209,8 +254,8 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 func fits(kind string, t *morph.Token, first bool) bool {
 	switch kind {
 	case number:
-		return t.POS == "名詞" && t.Sub == "数"
+		return t.IsNumber()
 	default:
-		return t.IsNoun() && t.Sub != "非自立" && t.Sub != "代名詞" || first && t.POS == "接頭詞"
+		return t.IsNoun() && !t.IsFormalNoun() || first && t.IsPrefix() && t.Surface != "各"
 	}
 }

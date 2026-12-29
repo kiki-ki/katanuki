@@ -3,6 +3,8 @@ package engine
 import (
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/kiki-ki/katanuki/internal/morph"
 )
@@ -27,9 +29,9 @@ type endings [slotCount]string
 type godanRow struct{ kana, beforeTa string }
 
 var (
-	ichidan = endings{katei: "れ", meirei: "ろ"}
+	ichidan = endings{mizenU: "よう", katei: "れ", meirei: "ろ"}
 	suru    = endings{
-		mizenNai: "し", mizenZu: "せ", mizenReru: "さ", mizenU: "し", shushiMai: "し",
+		mizenNai: "し", mizenZu: "せ", mizenReru: "さ", mizenU: "しよう", shushiMai: "し",
 		renyoMasu: "し", renyoTa: "し", katei: "すれ", meirei: "しろ",
 	}
 
@@ -40,56 +42,93 @@ var (
 	}
 
 	adjective = map[string]string{
-		"基本形": "い", "連用テ接続": "く", "連用デ接続": "い", "連用タ接続": "かっ", "仮定形": "けれ", "未然ウ接続": "かろ", "ガル接続": "",
+		"連用形-一般": "く", "連用形-促音便": "かっ", "仮定形-一般": "けれ", "意志推量形": "かろう", "語幹-一般": "", "語幹-サ": "さ",
 	}
+
+	irregularVerbs = []string{"下さる", "為さる", "いらっしゃる", "仰る", "しゃる", "御座る", "呉れる", "請う", "問う", "訪う", "恋う"}
 )
 
+func isIchidan(t morph.Token) bool {
+	return strings.Contains(t.Type, "一段") || t.Type == "助動詞-レル"
+}
+
+func isGodan(t morph.Token) bool { return strings.HasPrefix(t.Type, "五段") }
+
+func withoutLast(s string) string {
+	_, last := utf8.DecodeLastRuneInString(s)
+	return s[:len(s)-last]
+}
+
 func conjugate(verb morph.Token) (stem string, ends endings, ok bool) {
-	letters := []rune(verb.Base)
-	stem, end := string(letters[:len(letters)-1]), string(letters[len(letters)-1])
+	stem = withoutLast(verb.Base)
+	end := verb.Base[len(stem):]
 	switch {
-	case verb.Type == "サ変・スル":
-		return strings.TrimSuffix(verb.Base, "する"), suru, true
-	case verb.Type == "一段":
+	case verb.Base == "する":
+		return "", suru, true
+	case slices.Contains(irregularVerbs, verb.Lemma):
+		return "", ends, false
+	case isIchidan(verb):
 		return stem, ichidan, true
-	case !strings.HasPrefix(verb.Type, "五段") || verb.Type == "五段・ラ行特殊" || verb.Type == "五段・ワ行ウ音便":
+	case !isGodan(verb):
 		return "", ends, false
 	}
 	row := godan[end]
-	if verb.Type == "五段・カ行促音便" {
+	if verb.Lemma == "行く" {
 		row.beforeTa = "っ"
 	}
 	kana := strings.Split(row.kana, "")
 	a, i, u, e, o := kana[0], kana[1], end, kana[3], kana[4]
 	return stem, endings{
-		mizenNai: a, mizenZu: a, mizenReru: a, mizenU: o, shushiMai: u,
+		mizenNai: a, mizenZu: a, mizenReru: a, mizenU: o + "う", shushiMai: u,
 		renyoMasu: i, renyoTa: row.beforeTa, katei: e, meirei: e,
 	}, true
 }
 
-func slotOf(form string, next morph.Token) (slot, bool) {
+func slotOf(from, next morph.Token) (slot, bool) {
+	form := from.Form
 	switch {
-	case strings.HasPrefix(form, "命令"):
-		return meirei, true
-	case form == "仮定形":
+	case form == "命令形":
+		return meirei, next.POS != "助動詞" && next.Surface != "ども"
+	case form == "仮定形-一般":
 		return katei, true
+	case next.POS == "動詞" && slices.Contains([]string{"れる", "られる", "せる", "させる"}, next.Base):
+		return mizenReru, true
+	case next.Surface == "まい":
+		return shushiMai, true
+	case isNegative(next):
+		return mizenNai, true
+	case next.Lemma == "ず":
+		return mizenZu, true
 	case strings.HasPrefix(form, "連用"):
 		if followsTa(next) {
 			return renyoTa, true
 		}
-		return renyoMasu, form == "連用形"
-	case form == "未然ウ接続" || next.Surface == "よう" && next.Base == "よう":
-		return mizenU, true
+		return renyoMasu, form == "連用形-一般" && next.Surface != "よ" && (from.Base == "する" || !mayFormCompound(next))
+	case form == "意志推量形":
+		return mizenU, strings.HasSuffix(from.Surface, "う")
 	case !strings.HasPrefix(form, "未然"):
 		return 0, false
-	case next.Sub == "接尾" && slices.Contains([]string{"れる", "られる", "せる", "させる"}, next.Base):
-		return mizenReru, true
-	case next.Base == "ぬ" || next.Base == "ず" || next.Surface == "ず":
-		return mizenZu, true
-	case next.Surface == "まい":
-		return shushiMai, true
 	}
 	return mizenNai, true
+}
+
+func mayFormCompound(t morph.Token) bool {
+	switch t.POS {
+	case "動詞":
+		return !slices.Contains([]string{"始める", "続ける", "終わる", "終える", "過ぎる", "直す", "得る", "為さる"}, t.Lemma)
+	case "助詞":
+		return slices.Contains([]string{"は", "が", "を", "の", "と", "や", "で", "に", "から", "まで"}, t.Surface)
+	case "接続詞":
+		return true
+	}
+	if slices.Contains([]string{"/", "／", "・"}, t.Surface) {
+		return true
+	}
+	if !t.IsNoun() || t.Sub == "助動詞語幹" || slices.Contains([]string{"次第", "がち"}, t.Surface) {
+		return false
+	}
+	first, _ := utf8.DecodeRuneInString(t.Surface)
+	return unicode.In(first, unicode.Han, unicode.Hiragana, unicode.Katakana)
 }
 
 func followsTa(t morph.Token) bool {
@@ -97,9 +136,9 @@ func followsTa(t morph.Token) bool {
 	case "助詞":
 		return slices.Contains([]string{"て", "で", "たり", "だり", "たって", "だって"}, t.Surface)
 	case "動詞":
-		return slices.Contains([]string{"てる", "でる", "てく", "でく", "とく", "どく", "ちゃう", "じゃう", "ちまう", "じまう"}, t.Base)
+		return slices.Contains([]string{"てる", "てく", "とく", "ちゃう", "ちまう", "てらっしゃる"}, t.Lemma)
 	}
-	return t.Type == "特殊・タ"
+	return t.Type == "助動詞-タ"
 }
 
 func setVoice(s string, voiced bool) string {
@@ -117,11 +156,11 @@ func setVoice(s string, voiced bool) string {
 func isNegative(t morph.Token) bool { return t.Base == "ない" || t.Base == "無い" }
 
 func brokenByNegative(from, word, next morph.Token) bool {
-	switch from.Form {
-	case "連用デ接続":
-		return !isNegative(from) || !isNegative(word)
-	case "ガル接続":
-		return isNegative(from) && !isNegative(word) || isNegative(word) && next.Surface != "さ"
+	switch {
+	case from.Form == "語幹-一般":
+		return isNegative(from) != isNegative(word) && next.Surface != "さ"
+	case from.Form == "語幹-サ" || next.Surface == "で":
+		return isNegative(from) && !isNegative(word)
 	}
 	return false
 }
@@ -131,38 +170,31 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 	switch {
 	case word.POS != from.POS && (!word.InflectsAsAdjective() || !from.InflectsAsAdjective()):
 		return "", "", false
-	case from.Form == "基本形":
-		return word.Base, nextSurface, true
+	case slices.Contains(irregularVerbs, word.Lemma) && word.Lemma == from.Lemma:
+		return withoutLast(word.Base) + strings.TrimPrefix(from.Surface, withoutLast(from.Base)), nextSurface, true
 	case brokenByNegative(from, word, next):
 		return "", "", false
+	case from.Surface == "す" && word.Base == "する":
+		return "す", nextSurface, true
+	case from.EndsClause():
+		return word.Base, nextSurface, from.Surface == from.Base || from.Surface == "す"
 	case word.InflectsAsAdjective():
 		ending, known := adjective[from.Form]
-		return strings.TrimSuffix(word.Base, "い") + ending, nextSurface, known && word.Type != "不変化型"
-	case from.Form == "文語基本形" && next.Surface == "べき":
-		if word.Type == "サ変・スル" {
-			return strings.TrimSuffix(word.Base, "る"), nextSurface, true
-		}
-		return word.Base, nextSurface, true
+		return strings.TrimSuffix(word.Base, "い") + ending, nextSurface, known
 	}
 	stem, ends, known := conjugate(word)
-	at, readable := slotOf(from.Form, next)
+	at, readable := slotOf(from, next)
 	if !known || !readable {
 		return "", "", false
 	}
-	isGodan := strings.HasPrefix(word.Type, "五段")
 	switch at {
 	case renyoTa:
-		nextSurface = setVoice(nextSurface, isGodan && strings.ContainsAny(word.Base[len(word.Base)-len("む"):], "ぐぬぶむ"))
-	case mizenU:
-		nextSurface = "よう"
-		if isGodan {
-			nextSurface = "う"
-		}
+		nextSurface = setVoice(nextSurface, isGodan(word) && strings.ContainsAny(word.Base[len(word.Base)-len("む"):], "ぐぬぶむ"))
 	case mizenReru:
 		nextSurface = strings.TrimPrefix(strings.TrimPrefix(nextSurface, "ら"), "さ")
-		if word.Type == "一段" && strings.HasPrefix(nextSurface, "れ") {
+		if isIchidan(word) && strings.HasPrefix(nextSurface, "れ") {
 			nextSurface = "ら" + nextSurface
-		} else if word.Type == "一段" {
+		} else if isIchidan(word) {
 			nextSurface = "さ" + nextSurface
 		}
 	}
@@ -171,11 +203,11 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 
 func potential(verb morph.Token) (morph.Token, bool) {
 	stem, ends, ok := conjugate(verb)
-	p := morph.Token{POS: "動詞", Sub: "自立", Type: "一段"}
-	switch verb.Type {
-	case "サ変・スル":
+	p := morph.Token{POS: "動詞", Type: "下一段"}
+	switch {
+	case verb.Type == "サ行変格":
 		p.Base = stem + "できる"
-	case "一段":
+	case isIchidan(verb):
 		p.Base = stem + "られる"
 	default:
 		p.Base = stem + ends[katei] + "る"

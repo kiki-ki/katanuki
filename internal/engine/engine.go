@@ -64,7 +64,7 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 		for i := 0; i < len(ts); {
 			var best match
 			for k := range e.patterns {
-				if m, ok := e.patterns[k].match(ts, i); ok && m.end >= best.end {
+				if m, ok := e.patterns[k].match(ts, i); ok && m.end >= best.end && !m.alreadyRight(b.Text, ts) {
 					best = m
 				}
 			}

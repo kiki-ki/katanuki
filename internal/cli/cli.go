@@ -41,7 +41,7 @@ FILE can also be a directory, or - for standard input.
 In a directory, .md and .txt files are read.
 
 Options for check, fix and find:
-  -e '確認する: 確かめる'    use this rule instead of the rules in effect; not for find
+  -e '確認する: 確かめる'    use this rule instead of the rules in effect; can be repeated; not for find
   --changed                  look only at lines changed since the last commit in git
   --changed-since main       look only at lines changed since the branch left main
   --json                     print the results, or the error, as JSON

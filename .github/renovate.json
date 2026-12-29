@@ -14,6 +14,11 @@
       "matchManagers": ["gomod"],
       "matchPackageNames": ["github.com/golangci/golangci-lint/v2"],
       "allowedVersions": "<2.16.0"
+    },
+    {
+      "description": "A new dictionary can split words differently, so compare the findings before merging.",
+      "matchPackageNames": ["unidic-lite"],
+      "automerge": false
     }
   ]
 }

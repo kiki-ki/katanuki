@@ -35,7 +35,11 @@ const maxPasses = 10
 func (a *app) scan(command string, args []string) (bool, error) {
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	expr := flags.String("e", "", "")
+	var exprs []string
+	flags.Func("e", "", func(value string) error {
+		exprs = append(exprs, value)
+		return nil
+	})
 	a.asJSON = slices.Contains(args, "--json") || slices.Contains(args, "-json")
 	flags.BoolVar(&a.asJSON, "json", a.asJSON, "")
 	changed := flags.Bool("changed", false, "")
@@ -57,21 +61,22 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	if *changed && base == "" {
 		base = "HEAD"
 	}
-	var only *rule.Rule
+	var only []rule.Rule
 	switch {
-	case command == "find" && *expr != "":
+	case command == "find" && exprs != nil:
 		return false, errors.New("-e does not work with find")
 	case command == "find":
 		if len(paths) == 0 {
 			return false, errors.New("find needs a word")
 		}
-		only, paths = &rule.Rule{Match: paths[:1]}, paths[1:]
-	case *expr != "":
-		r, err := rule.ParseInline(*expr)
+		only, paths = []rule.Rule{{Match: paths[:1]}}, paths[1:]
+	}
+	for _, expr := range exprs {
+		r, err := rule.ParseInline(expr)
 		if err != nil {
 			return false, err
 		}
-		only = &r
+		only = append(only, r)
 	}
 	first := &worker{only: only}
 	defer first.close()

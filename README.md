@@ -20,7 +20,7 @@ $ echo '調査を行えば、原因を特定することができます。' | ka
 - **活用に合わせて直す**: 基本形で書いた 1 つの規則が、活用した形にも効く
 - **安全な箇所だけを自動で直す**: 前後の語まで見て、迷う箇所は候補か、書き手への問いとして示す
 - **文章だけを調べる**: Markdown のコードや URL、かぎ括弧の中には触れない
-- **速い**: Kubernetes の日本語ページ 660 ファイルを、8 コアの Mac なら 1 秒以内に調べる
+- **速い**: Kubernetes の日本語ページ 660 ファイルを、8 コアの Mac なら 2 秒以内に調べる
 - **1 つのバイナリで動く**: 辞書を内蔵していて、ほかに入れるものはない
 
 ## ユースケース
@@ -113,8 +113,8 @@ rules:
 
 - [MeCab](https://taku910.github.io/mecab/): 文を単語に分け、品詞と活用形を調べる
 - [go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go): MeCab を Go だけで動かす
-- [IPA 辞書](https://pypi.org/project/ipadic/): MeCab が使う単語の辞書
+- [UniDic](https://pypi.org/project/unidic-lite/): MeCab が使う単語の辞書
 
 ## ライセンス
 
-[MIT](LICENSE)。同梱する MeCab や IPA 辞書などのライセンス文は、配布物の `licenses/` にある。
+[MIT](LICENSE)。同梱する MeCab や UniDic などのライセンス文は、配布物の `licenses/` にある。

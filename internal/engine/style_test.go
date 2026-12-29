@@ -8,17 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
 func styleEngine(t *testing.T, s rule.Style) *Engine {
 	t.Helper()
-	a, err := morph.New()
+	a, err := analyzer()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(a.Close)
 	e, err := New(a, []rule.Rule{{ID: "style", Style: s}})
 	if err != nil {
 		t.Fatal(err)
@@ -50,6 +48,14 @@ func TestToneOfSentence(t *testing.T) {
 			if got := len(check(t, plain, s)) > 0; got != (tt.tone == rule.Polite) {
 				t.Errorf("%s: flagged as polite: %v", s, got)
 			}
+		}
+	}
+}
+
+func TestFullStopBeforeStraightQuote(t *testing.T) {
+	for _, source := range []string{"使う。\"これも使う。", "（これを使う）。\"これも使う。", "使う！\"これも使う。"} {
+		if found := check(t, styleEngine(t, rule.Style{MaxSentenceLength: 9}), source); len(found) != 0 {
+			t.Errorf("%s: got %+v, want two short sentences", source, found)
 		}
 	}
 }

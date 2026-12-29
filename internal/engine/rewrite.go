@@ -8,6 +8,11 @@ import (
 	"github.com/kiki-ki/katanuki/internal/morph"
 )
 
+const (
+	partOfPreceding = "may be part of a compound with the preceding word"
+	partOfFollowing = "may be part of a compound with the following word"
+)
+
 type rewriting struct {
 	candidates []string
 	end        int
@@ -20,10 +25,14 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 	if m.end < len(ts) && ts[m.end].Start == last.End {
 		next = ts[m.end]
 	}
-	word := m.pattern.from[len(m.pattern.from)-1].word
-	plainNegative := word.POS == "助動詞" && last.Form == "基本形"
+	final := m.pattern.from[len(m.pattern.from)-1]
+	word := final.word
+	plainNegative := word.POS == "助動詞" && last.EndsClause() && next.Surface != "で"
 	inflects := word.Inflects() && !plainNegative
-	r := rewriting{end: last.End, inflected: true}
+	sameClass := final.kind != "" || word.Inflects() == last.Inflects() || word.Form == last.Form
+	predicate := !word.Inflects() && last.InflectsAsAdjective() && (next.Base == "なる" || next.Surface == "て" || isNegative(next))
+	splitHere := (word.POS == "接続詞" || word.POS == "助詞") && len(m.captures) == 0 && m.end-m.start > len(m.pattern.from)
+	r := rewriting{end: last.End, inflected: sameClass && !predicate && !splitHere}
 	var tails []string
 	for _, to := range m.pattern.to {
 		output := variable.ReplaceAllStringFunc(to.template, func(s string) string {
@@ -33,11 +42,11 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 		tail := next.Surface
 		if inflects {
 			output = strings.TrimSuffix(output, to.last.Surface)
-			word, ok := to.last, to.last.Inflects()
+			word, ok := to.last, to.last.Inflects() && to.last.Form != "意志推量形"
 			if ok && m.potential {
 				word, ok = potential(word)
 			}
-			head := to.last.Base
+			head := to.last.Surface
 			if ok {
 				var h, t string
 				if h, t, ok = inflect(word, last, next); ok {
@@ -60,6 +69,14 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 	return r
 }
 
+func (m match) alreadyRight(text string, ts []morph.Token) bool {
+	if len(m.pattern.to) != 1 {
+		return false
+	}
+	r := m.rewrite(text, ts)
+	return r.candidates[0] == text[ts[m.start].Start:r.end]
+}
+
 func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r rewriting) (string, error) {
 	start, output := ts[m.start].Start, r.candidates[0]
 	switch {
@@ -69,6 +86,8 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 		return "a line break or markup is in the middle", nil
 	case b.LinkTarget:
 		return "links to this heading may break", nil
+	case m.pattern.spellingOnly:
+		return spellingRisk(b.Text, start, ts[m.end-1].End, output), nil
 	}
 	if reason := risk(ts, m, output); reason != "" {
 		return reason, nil
@@ -82,27 +101,35 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 func risk(ts []morph.Token, m match, output string) string {
 	i := m.start
 	first, last := ts[i], ts[m.end-1]
-	noun := func(k int) bool { return k >= 0 && k < len(ts) && ts[k].IsNoun() }
+	noun := func(k int) bool { return k >= 0 && k < len(ts) && (ts[k].IsNoun() || ts[k].POS == "代名詞") }
 	nominal := takesAdnominal(ts[i:m.end])
-	if first.POS == "接頭詞" && (first.Surface == "ご" || first.Surface == "お") {
+	if first.IsPrefix() && (first.Surface == "ご" || first.Surface == "お") {
 		return "would break an honorific form"
 	}
 	if i > 0 {
 		prev := ts[i-1]
-		touching := prev.End == first.Start
+		countsTimes := last.Inflects() && slices.Contains([]string{"度", "回", "再度", "毎回"}, prev.Surface)
+		verb := first.POS == "動詞" && !slices.Contains([]string{"為る", "出来る", "下さる"}, first.Lemma)
+		touching := prev.End == first.Start && !countsTimes
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
-		joined := prev.Surface == "と" || prev.POS == "接続詞" && noun(i-2) || prev.Surface == "や" || prev.Sub == "並立助詞" ||
-			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && ts[i-2].Sub != "副詞可能"
-		if first.POS == "名詞" {
-			if (touching && (prev.IsNoun() || prev.POS == "接頭詞") || listed || joined) && !strings.HasPrefix(output, first.Surface) {
-				return "may be part of a compound with the preceding word"
+		joined := slices.Contains([]string{"と", "や", "とか", "たり", "だり", "なり", "やら"}, prev.Surface) || prev.POS == "接続詞" && noun(i-2) ||
+			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && !ts[i-2].IsAdverbial()
+		if touching && (first.POS == "接尾辞" || verb && prev.IsNoun() && !prev.IsAdverbial() && prev.Sub != "数詞" && prev.Detail != "助数詞") {
+			return partOfPreceding
+		}
+		if verb && prev.Surface == "の" && last.Form == "連用形-一般" && (m.end == len(ts) || ts[m.end].EndsSentence()) {
+			return "the preceding words may modify the noun"
+		}
+		if first.IsNoun() {
+			if (touching && (noun(i-1) || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
+				return partOfPreceding
 			}
 			if nominal && joined {
 				return "may be listed together with the preceding word"
 			}
 		}
-		if nominal && (prev.Sub == "連体化" || prev.POS == "連体詞" || prev.POS == "助動詞" ||
-			prev.Inflects() && prev.Form == "基本形" || prev.Surface == "を" || prev.Surface == "という") {
+		if nominal && (prev.POS == "助詞" && prev.Surface == "の" || prev.POS == "連体詞" || prev.Surface == "あの" || prev.POS == "助動詞" && prev.Form != "連用形-ニ" ||
+			prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という") {
 			return "the preceding words may modify the noun"
 		}
 	}
@@ -111,8 +138,8 @@ func risk(ts []morph.Token, m match, output string) string {
 	if nominal && compound {
 		return "a compound may read unnaturally as a verb"
 	}
-	if last.IsNoun() && noun(m.end) && ts[m.end].Start == last.End {
-		return "may be part of a compound with the following word"
+	if noun(m.end-1) && noun(m.end) && ts[m.end].Start == last.End {
+		return partOfFollowing
 	}
 	return ""
 }

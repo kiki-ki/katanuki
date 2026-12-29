@@ -3,11 +3,14 @@ package engine
 import (
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
+
+var analyzer = sync.OnceValues(morph.New)
 
 const askMark = ": ？"
 
@@ -25,11 +28,10 @@ func newEngine(t *testing.T, inline ...string) *Engine {
 		}
 		rules = append(rules, r)
 	}
-	a, err := morph.New()
+	a, err := analyzer()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(a.Close)
 	e, err := New(a, rules)
 	if err != nil {
 		t.Fatal(err)
@@ -166,6 +168,144 @@ func TestActions(t *testing.T) {
 	}
 }
 
+func TestSafeFixes(t *testing.T) {
+	const (
+		can       = "<action>が可能です: <action>できます"
+		canPlain  = "<action>が可能な: <action>できる"
+		canBe     = "<action>することが可能である: <action>できる"
+		do        = "<action>を行う: <action>する"
+		untouched = ""
+	)
+	for _, c := range []struct{ rule, in, want string }{
+		{can, "利用が可能です。", "利用できます。"},
+		{can, "利用が可能でした。", untouched},
+		{can, "利用が可能でしょう。", untouched},
+		{canPlain, "利用が可能な機能。", "利用できる機能。"},
+		{canPlain, "利用が可能なら進む。", untouched},
+		{canPlain, "利用が可能だった。", untouched},
+		{canPlain, "利用が可能ではない。", untouched},
+		{canPlain, "利用が可能に見える。", untouched},
+		{canBe, "利用することが可能で、便利だ。", untouched},
+		{"使います: 用います", "使いました。", untouched},
+		{"確認したい: 確かめたい", "確認したかった。", untouched},
+
+		{do, "調査を行えない。", untouched},
+		{do, "調査を行えます。", untouched},
+		{do, "調査を行なった。", "調査した。"},
+		{do, "調査をおこなう。", untouched},
+		{do, "作成または変更を行う。", untouched},
+		{do, "作成ならびに変更を行う。", untouched},
+		{do, "作成とか変更を行う。", untouched},
+		{do, "作成したり変更を行う。", untouched},
+		{do, "読みやすい調査を行う。", untouched},
+		{do, "信じがたい調査を行う。", untouched},
+		{do, "子供らしい発表を行う。", untouched},
+		{do, "定期的に確認を行う。", "定期的に確認する。"},
+		{do, "そのまま削除を行う。", "そのまま削除する。"},
+		{"確認する: 確かめる", "もう一度確認します。再度確認します。", "もう一度確かめます。再度確かめます。"},
+		{"簡単: 容易", "操作簡単な道具。", untouched},
+		{"簡単: 容易", "安全・簡単な操作。", untouched},
+		{"簡単: 容易", "簡単な操作。", "容易な操作。"},
+
+		{"また: 加えて", "監視または保護。", untouched},
+		{"よって: そのため", "要件によって異なる。よって見送る。", "要件によって異なる。そのため見送る。"},
+		{"より: から", "要件により異なる。", untouched},
+		{"それで: だから", "それでは進む。", untouched},
+		{"なお: ただし", "なおも進む。", untouched},
+		{do, "必要なものの調査を行う。", untouched},
+		{"ない: 存在しない", "間違いない。それではない。値はない。", "間違いない。それではない。値は存在しない。"},
+		{"生じる: 起きる", "生じた。生じない。生じる。", "起きた。起きない。起きる。"},
+		{"よる: 左右される", "場合による。場合によります。人による操作。", "場合に左右される。場合に左右されます。人による操作。"},
+		{"とする: と考える", "必要としている。例として使う。", "必要と考えている。例として使う。"},
+		{"<number>ヶ月: <number>か月", "三ヶ月。数ヶ月。何ヶ月。", "三か月。数か月。何か月。"},
+		{"使う: 利用する", "使いこなす。使い切る。使い始める。", "使いこなす。使い切る。利用し始める。"},
+		{"読み取る: 解釈する", "値の読み取り。読み取りまたは書き込み。", untouched},
+		{"ところ: 場所", "ところで、使う。", untouched},
+		{"する: 行う", "すると、動く。こうした点。設定すると動く。", "すると、動く。こうした点。設定行うと動く。"},
+		{"その: あの", "そのまま使う。その後、使う。その値。", "そのまま使う。その後、使う。あの値。"},
+		{"私: 筆者", "私たちは使う。", untouched},
+		{"から: より", "駅から歩く。", "駅より歩く。"},
+		{"まで: に", "駅まで歩く。", "駅に歩く。"},
+		{"見る: 確かめる", "見た目を見る。", "見た目を確かめる。"},
+		{"もの: 物", "速いものの、重い。軽いものを使う。", "速いものの、重い。軽い物を使う。"},
+		{"による: での", "それによると、速い。", untouched},
+		{"として: にて", "使おうとしている。", untouched},
+		{"下さい: ください", "ご覧下さい。", "ご覧ください。"},
+		{"でも: しかし", "本でもよい。", untouched},
+		{"早く: すぐ", "早くて10分。", untouched},
+		{"少ない: 乏しい", "少なくとも3つ使う。", untouched},
+		{"読み取る: 解釈する", "読み取り専用にする。値を読み取り、進む。", "読み取り専用にする。値を解釈し、進む。"},
+		{"付ける: 付与する", "値に関連付けられる。", untouched},
+		{"でも: しかし", "いつでも使える。", untouched},
+		{"早く: すぐ", "早くなる。早く進む。", "早くなる。すぐ進む。"},
+		{"手間: 労力", "二度手間だ。", untouched},
+		{"する: 行う", "結果として使う。", untouched},
+		{"だけ: のみ", "できるだけ早く使う。", untouched},
+		{"である: です", "オプションであるhostを使う。", untouched},
+		{"しかし: だが", "しかしながら進む。しかし進む。", "しかしながら進む。だが進む。"},
+		{"に関する: についての", "設計に関する資料。設計に関して話す。", "設計についての資料。設計に関して話す。"},
+		{do, "設計に関する変更を行う。", untouched},
+		{"正しく: 正確に", "正しく動く。正しい値。", "正確に動く。正しい値。"},
+		{"てもよい: て構わない", "見ても良い。", "見て構わない。"},
+		{"方: ほう", "やり方を見る。この方が速い。", "やり方を見る。このほうが速い。"},
+		{"用いる: 使う", "用いんとする。", untouched},
+		{"確認する: 確かめよう", "確認した。", untouched},
+		{"高い: 速い", "高かろう。", "速かろう。"},
+		{"確認する: 確かめる", "3回確認する。", "3回確かめる。"},
+		{"<action>を行う: <action>する", "今日、変更を行う。", "今日、変更する。"},
+		{"確認: 点検", "ご確認ください。", untouched},
+		{do, "これ及び変更を行う。", untouched},
+		{do, "それ、変更を行う。", untouched},
+		{do, "あの調査を行った。", untouched},
+		{do, "各最適化を行う。", untouched},
+		{"利用する: 使う", "設定を利用しKubernetesを動かす。", "設定を使いKubernetesを動かす。"},
+		{"等: など", "彼等を見る。", untouched},
+		{"使う: 利用する", "使い方を示す。使い勝手。使い次第。", "使い方を示す。使い勝手。利用し次第。"},
+		{"呼び出す: 呼ぶ", "呼び出し元。呼び出し数。呼び出した。", "呼び出し元。呼び出し数。呼んだ。"},
+		{"使う: 利用する", "使わざる者。", "利用せざる者。"},
+		{"わけ: 理由", "英語の訳を読む。", untouched},
+		{"たび: 都度", "度が過ぎる。", untouched},
+		{"ない: 存在しない", "高くない。本ではない。見ていない。高くはない。", untouched},
+		{"ない: 存在しない", "本がない。部屋にはない。", "本が存在しない。部屋には存在しない。"},
+		{"<number>つ: <number>個", "いくつある。3つある。", "いくつある。3個ある。"},
+		{"を見る: を確かめる", "患者を診る。", untouched},
+		{"型を取る: 型を抜く", "型を撮る。", untouched},
+		{"て頂く: ていただく", "見て頂いた。見て頂けますか。", "見ていただいた。見て頂けますか。"},
+		{"ときは: 場合は", "時は進む。", "場合は進む。"},
+
+		{"表示される: 出る", "表示されます。表示された。", "出ます。出た。"},
+		{"<action>が行われる: <action>される", "調査が行われました。", "調査されました。"},
+		{"確認させる: 確かめさせる", "確認させた。", "確かめさせた。"},
+		{"見ちゃう: 見てしまう", "見ちゃった。", "見てしまった。"},
+		{"確認する: 読む", "確認してらっしゃる。", "読んでらっしゃる。"},
+		{"確認する: 読む", "それを確認しなさそうだ。", "それを読まなさそうだ。"},
+		{"食べる: 飲む", "食べざるを得ない。", "飲まざるを得ない。"},
+		{"見る: 確認する", "見ざるを得ない。", "確認せざるを得ない。"},
+		{"確認する: 見る", "確認すりゃ。", untouched},
+		{"急ぐ: 食べる", "急げます。", untouched},
+		{"用いる: 使う", "設定を用いよ。", untouched},
+		{"確認する: 行く", "確認した。", "行った。"},
+		{"変更する: 調査する", "変更すべきだ。", "調査すべきだ。"},
+		{"確認する: 愛する", "確認しない。", untouched},
+		{"渡す: くれる", "渡せ。", untouched},
+		{"頼む: 乞う", "頼んだ。", untouched},
+	} {
+		want := c.want
+		if want == untouched {
+			want = c.in
+		}
+		if got, _ := Apply(c.in, check(t, newEngine(t, c.rule), c.in)); got != want {
+			t.Errorf("%s: %s: got %s, want %s", c.rule, c.in, got, want)
+		}
+	}
+	for _, c := range []struct{ replace, want string }{{"確かめません", "確かめません"}, {"確かめるだろう", "確かめるだろう"}} {
+		found := check(t, newEngine(t, "確認する: "+c.replace), "確認した。")
+		if len(found) != 1 || !slices.Equal(found[0].Suggestions, []string{c.want}) {
+			t.Errorf("%s: got %+v", c.replace, found)
+		}
+	}
+}
+
 func TestUnknownWords(t *testing.T) {
 	for _, word := range []string{"サインイン", "ログイン", "デプロイ", "コミット", "プルダウン", "リファクタリング", "オンボーディング", "確認", "申請"} {
 		e := newEngine(t, word+"する: 直す", "<action>することができる: <action>できる")
@@ -178,6 +318,79 @@ func TestUnknownWords(t *testing.T) {
 		in := "社員は" + word + "することができます。"
 		if got, _ := Apply(in, check(t, newEngine(t, "<action>することができる: <action>できる"), in)); got != "社員は"+word+"できます。" {
 			t.Errorf("%s: got %s", in, got)
+		}
+	}
+}
+
+func TestSpellingInCompounds(t *testing.T) {
+	const fixed = ""
+	for _, c := range []struct{ rule, in, out, note string }{
+		{"サーバ: サーバー", "サーバ管理と、メールサーバの設定。", "サーバー管理と、メールサーバーの設定。", fixed},
+		{"サーバ: サーバー", "サーバー管理とクラウドサーバー。", "サーバー管理とクラウドサーバー。", fixed},
+		{"サーバ: サーバー", "サーバントを呼ぶ。", "サーバントを呼ぶ。", fixed},
+		{"サーバ: サーバー", "サーバサイドで動かす。", "サーバサイドで動かす。", partOfFollowing},
+		{"セレクタ: セレクター", "セレクタブルな項目。", "セレクタブルな項目。", partOfFollowing},
+		{"メモリー: メモリ", "共有メモリー領域を使う。", "共有メモリ領域を使う。", fixed},
+		{"サービス・アカウント: サービスアカウント", "サービス・アカウント管理。", "サービスアカウント管理。", fixed},
+		{"サービス・アカウント: サービスアカウント", "サービス・アカウント・ロールを使う。", "サービス・アカウント・ロールを使う。", partOfFollowing},
+		{"サービス・アカウント: サービスアカウント", "権限・サービス・アカウントを使う。", "権限・サービス・アカウントを使う。", partOfPreceding},
+		{"サーバ: サーバー", "開発・サーバ・監視の設定。", "開発・サーバー・監視の設定。", fixed},
+		{"一・二: 一二", "第一・二章。", "第一・二章。", partOfFollowing},
+		{"ビル: ビール", "高層ビル群。", "高層ビル群。", partOfPreceding},
+		{"ビール: ビル", "ビール会社。", "ビール会社。", partOfFollowing},
+		{"サーバ: ホスト", "サーバ管理。", "サーバ管理。", partOfFollowing},
+	} {
+		e := newEngine(t, c.rule)
+		found := check(t, e, c.in)
+		if got, _ := Apply(c.in, found); got != c.out {
+			t.Errorf("%s: %s: got %s, want %s", c.rule, c.in, got, c.out)
+		}
+		note := ""
+		for _, f := range found {
+			note += f.Note
+		}
+		if note != c.note {
+			t.Errorf("%s: %s: got note %q, want %q", c.rule, c.in, note, c.note)
+		}
+	}
+}
+
+func TestSpecialRaRowVerbs(t *testing.T) {
+	e := newEngine(t, "下さい: ください")
+	in := "見て下さい。見て下さいませ。貸して下さった。貸して下さらない。貸して下されば。"
+	want := strings.ReplaceAll(in, "下さ", "くださ")
+	if got, _ := Apply(in, check(t, e, in)); got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	for _, c := range []struct{ rule, source string }{
+		{"くれる: くださる", "教えてくれ。教えてくれそうだ。"},
+		{"する: なさる", "早くしなさい。"},
+		{"<action>する: <action>なさる", "調査できる。"},
+		{"来る: いらっしゃる", "来ながら話す。"},
+		{"言う: おっしゃる", "そう言います。"},
+		{"くださる: なさる", "見てください。教えてくださった。"},
+	} {
+		if got, _ := Apply(c.source, check(t, newEngine(t, c.rule), c.source)); got != c.source {
+			t.Errorf("%s: got %s, want only suggestions", c.rule, got)
+		}
+	}
+}
+
+func TestTextThatIsAlreadyRight(t *testing.T) {
+	for _, c := range []struct {
+		source string
+		rules  []string
+		want   int
+	}{
+		{"見てください。", []string{"下さい: ください"}, 0},
+		{"変更できる。", []string{"出来る: できる"}, 0},
+		{"見ていただく。", []string{"て頂く: ていただく"}, 0},
+		{"変更できる。", []string{"できる: 可能だ", "出来る: できる"}, 1},
+		{"変更できる。", []string{"出来る: できる", "できる: 可能だ"}, 1},
+		{"部署などを見る。", []string{"など: [など, 等]"}, 1},
+	} {
+		if found := check(t, newEngine(t, c.rules...), c.source); len(found) != c.want {
+			t.Errorf("%s: %s: got %+v, want %d findings", c.rules, c.source, found, c.want)
 		}
 	}
 }
