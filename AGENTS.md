@@ -1,0 +1,30 @@
+# AGENTS.md
+
+Read [README.md](README.md) first. `make help` lists the commands.
+
+## Design
+
+- **Do one thing well.** Handle only what can be decided mechanically. Leave judgement to the writer or the agent.
+- **Work with other programs.** Treat the exit codes and `--json` as a public interface.
+- **KISS and YAGNI.** Remove before adding. Build nothing for a case that does not exist yet.
+- **SSOT.** Write each value, rule and explanation once. Derive it or link to it elsewhere.
+- **Data over control flow.** Prefer a table or a type to branches, as in `internal/engine/inflect.go`.
+- **Structure over comments.** Use names, types, the schema and tests. Comment only on what they cannot show.
+
+## Changing behavior
+
+- `fix` must never change the meaning. When in doubt, only suggest.
+- Before changing a standard rule, parsing or matching, compare the findings on many real documents before and after, such as the Japanese pages of the Kubernetes website. Tests alone miss false positives.
+- Keep `katanuki.schema.json` where it is. Users' `katanuki.yaml` refers to its URL.
+
+## Standard rules
+
+- Add only what suits almost any document and comes from a public guideline.
+- Name the source in a comment on the line of the rule's ID:
+  - The guideline at the top of `presets/standard.yaml`: its section
+  - Any other guideline: its name, section and URL
+
+## Language
+
+- Japanese for what users read: messages, schema descriptions, standard rules
+- English for what only developers read: code comments, commits, pull requests
