@@ -52,7 +52,7 @@ func conjugate(verb morph.Token) (stem string, ends endings, ok bool) {
 		return strings.TrimSuffix(verb.Base, "する"), suru, true
 	case verb.Type == "一段":
 		return stem, ichidan, true
-	case !strings.HasPrefix(verb.Type, "五段") || verb.Type == "五段・ラ行特殊" || verb.Type == "五段・ワ行ウ音便":
+	case !strings.HasPrefix(verb.Type, "五段") || verb.Type == "五段・ワ行ウ音便":
 		return "", ends, false
 	}
 	row := godan[end]
@@ -61,10 +61,14 @@ func conjugate(verb morph.Token) (stem string, ends endings, ok bool) {
 	}
 	kana := strings.Split(row.kana, "")
 	a, i, u, e, o := kana[0], kana[1], end, kana[3], kana[4]
-	return stem, endings{
+	ends = endings{
 		mizenNai: a, mizenZu: a, mizenReru: a, mizenU: o, shushiMai: u,
 		renyoMasu: i, renyoTa: row.beforeTa, katei: e, meirei: e,
-	}, true
+	}
+	if verb.Type == "五段・ラ行特殊" {
+		ends[renyoMasu], ends[meirei] = "い", "い"
+	}
+	return stem, ends, true
 }
 
 func slotOf(form string, next morph.Token) (slot, bool) {

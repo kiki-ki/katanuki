@@ -181,3 +181,12 @@ func TestUnknownWords(t *testing.T) {
 		}
 	}
 }
+
+func TestSpecialRaRowVerbs(t *testing.T) {
+	e := newEngine(t, "下さる: くださる")
+	in := "見て下さい。見て下さいませ。貸して下さった。貸して下さらない。貸して下されば。"
+	want := strings.ReplaceAll(in, "下さ", "くださ")
+	if got, _ := Apply(in, check(t, e, in)); got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
