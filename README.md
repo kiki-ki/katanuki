@@ -6,7 +6,7 @@
 
 A linter that proofreads Japanese text.
 
-> *言葉のメンテナンスは、板菓子を針でくり抜く縁日の「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」のように、息を詰める作業である。*
+> *言葉のメンテナンスは、板菓子を針でくり抜く縁日の「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」のように、根気のいる作業である。*
 
 日本語の文章を校正するリンター。
 
