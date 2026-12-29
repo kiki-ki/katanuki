@@ -65,6 +65,12 @@ jobs:
       - uses: $/
         if: github.event_name == 'pull_request'
         with:
+          paths: README.md skills internal/engine/testdata/benchmark.md
+          changed-only: false
+          fail: false
+      - uses: $/
+        if: github.event_name == 'pull_request'
+        with:
           paths: README.md skills
 
   badge:

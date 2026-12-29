@@ -7,7 +7,13 @@ branding:
 inputs:
   paths:
     description: Files and directories to check, separated by spaces
-    required: true
+    default: .
+  changed-only:
+    description: Report only the lines that the pull request changes
+    default: "true"
+  fail:
+    description: Fail when there is a finding
+    default: "true"
 
 runs:
   using: composite
@@ -24,13 +30,16 @@ runs:
         repo: kiki-ki/katanuki
         version: ${{ steps.installed.outputs.missing }}
         verify-attestation: true
+        attestation-flags: --repo kiki-ki/katanuki
     - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
       with:
         reviewdog_version: v0.21.3
     - shell: bash
       env:
         PATHS: ${{ inputs.paths }}
+        FILTER_MODE: ${{ inputs.changed-only == 'true' && 'added' || 'nofilter' }}
+        FAIL_LEVEL: ${{ inputs.fail == 'true' && 'any' || 'none' }}
         REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
       run: |
         { katanuki check $PATHS || [ $? -eq 1 ]; } |
-          reviewdog -efm='%f:%l:%c: %m' -name=katanuki -reporter=github-pr-annotations -fail-level=any
+          reviewdog -efm='%f:%l:%c: %m' -name=katanuki -reporter=github-pr-annotations -filter-mode="$FILTER_MODE" -fail-level="$FAIL_LEVEL"
