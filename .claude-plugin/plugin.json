@@ -1,6 +1,8 @@
 {
   "name": "katanuki",
   "description": "A linter for Japanese wording that fixes conjugated forms too",
-  "version": "0.0.0",
-  "author": { "name": "kiki-ki" }
+  "version": "0.1.0",
+  "author": {
+    "name": "kiki-ki"
+  }
 }
