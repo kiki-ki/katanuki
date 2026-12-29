@@ -8,51 +8,51 @@
   "anyOf": [{ "required": ["style"] }, { "required": ["rules"] }, { "required": ["extends"] }],
   "additionalProperties": false,
   "properties": {
-    "version": { "const": 1, "description": "設定ファイルの形式のバージョン" },
+    "version": { "const": 1, "description": "形式のバージョン" },
     "extends": {
-      "description": "取り込む規則集。内容が重なれば、後に書いたほうを使う",
+      "description": "土台にする規則集。重なる内容は、後に書いたものを優先する",
       "oneOf": [{ "$ref": "#/$defs/base" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/base" } }]
     },
     "style": {
-      "description": "文や文書の全体を見ないと分からないことの検査。取り込んだ設定は、false で無効にする",
+      "description": "文や文書の全体を見て調べること。土台の設定は false で無効にする",
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
       "properties": {
         "tone": {
-          "description": "本文の文体をそろえる。見出し、箇条書き、引用、表と、「。」で終わらない文は調べない",
+          "description": "本文の文体。見出し、箇条書き、引用、表と、「。」で終わらない文は対象外",
           "oneOf": [
-            { "const": "auto", "description": "文書の中で多いほうにそろえる" },
-            { "const": "polite", "description": "「です・ます」にそろえる" },
-            { "const": "plain", "description": "「だ・である」にそろえる" },
+            { "const": "auto", "description": "文書の中で多いほう" },
+            { "const": "polite", "description": "です・ます" },
+            { "const": "plain", "description": "だ・である" },
             { "const": false }
           ]
         },
         "max-sentence-length": {
-          "description": "1 文の字数の上限。コード、URL、かぎ括弧の中は、それぞれ 1 字と数える。「。」「！」「？」で終わらない文は調べない",
+          "description": "1 文の字数の上限。コード、URL、かぎ括弧の中は、それぞれ 1 字と数える。「。」「！」「？」で終わらない文は対象外",
           "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": false }]
         },
         "repeat-tari": {
-          "description": "「読んだり書く」のように、「たり」が 1 つしかない文を指摘する。「調べたりする」のように、例を 1 つ挙げる言い方は指摘しない",
+          "description": "「読んだり書く」のように、「たり」が片方だけの文を指摘する。「調べたりする」は対象外",
           "type": "boolean"
         }
       }
     },
     "rules": {
-      "description": "特定の言い方を見つけて、直すか書き手に問う規則。ID をキーにして書く。取り込んだ規則と同じ ID で書けば、その規則を置き換える",
+      "description": "特定の言い方を見つける規則。ID をキーに書く。土台と同じ ID なら置き換える",
       "type": "object",
       "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
       "additionalProperties": {
-        "oneOf": [{ "const": false, "description": "取り込んだ規則を無効にする" }, { "$ref": "#/$defs/rule" }]
+        "oneOf": [{ "const": false, "description": "土台の規則を無効にする" }, { "$ref": "#/$defs/rule" }]
       }
     }
   },
   "$defs": {
     "base": {
       "anyOf": [
-        { "const": "standard", "description": "標準の規則集。どの分野の文書にも使える" },
+        { "const": "standard", "description": "標準の規則集。分野を問わない" },
         { "const": "vague", "description": "曖昧な言葉の規則集。手順書や依頼文に向く" },
-        { "$ref": "#/$defs/text", "description": "自作の規則集。このファイルからの相対パスで書く" }
+        { "$ref": "#/$defs/text", "description": "自作の規則集。このファイルからの相対パス" }
       ]
     },
     "text": { "type": "string", "pattern": "\\S" },
@@ -60,7 +60,7 @@
       "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }]
     },
     "wording": {
-      "description": "変数を使える。<action> は「確認」のように「する」が付く名詞、<noun> は名詞、<number> は数に合う。同じ種類の変数をもう 1 つ使うときは、<action2> のように番号を付ける",
+      "description": "変数は、「する」が付く名詞の <action>、名詞の <noun>、数の <number>。同じ種類の 2 つ目は <action2> のように書く",
       "$ref": "#/$defs/text",
       "pattern": "^([^<\\n]|<(action|noun|number)[0-9]*>)*$"
     },
@@ -73,15 +73,15 @@
       "oneOf": [{ "required": ["replace"] }, { "required": ["ask"] }],
       "additionalProperties": false,
       "properties": {
-        "match": { "description": "見つける言い方。基本形で書けば、活用した形も見つかる", "$ref": "#/$defs/wordings" },
+        "match": { "description": "見つける言い方。基本形で書けば、活用形も見つかる", "$ref": "#/$defs/wordings" },
         "replace": {
-          "description": "直した後の言い方。match と同じ変数を書けば、見つけた語が入る。1 つだけ書けば、安全な箇所は katanuki fix で直る。複数書けば、候補を示すだけになる",
+          "description": "直した後の言い方。match の変数も使える。1 つなら fix が安全な箇所を直し、複数なら候補を示す",
           "$ref": "#/$defs/wordings"
         },
-        "ask": { "description": "書き手への問い。書き手に聞かないと直し方が決まらないときに、replace の代わりに書く", "$ref": "#/$defs/text" },
-        "except": { "description": "指摘しない語。match が「後日」のときに「後日談」と書けば、「後日談」の中の「後日」は指摘しない", "$ref": "#/$defs/texts" },
+        "ask": { "description": "直し方を書き手に委ねるときの問い。replace の代わりに書く", "$ref": "#/$defs/text" },
+        "except": { "description": "指摘しない語。「後日」の規則なら「後日談」など", "$ref": "#/$defs/texts" },
         "examples": {
-          "description": "replace で直る例。from に直す前、to に直した後を書く。katanuki test で、そのとおりに直るかを確かめられる",
+          "description": "replace で直す前と後の例。katanuki test で確かめる",
           "type": "array",
           "items": {
             "type": "object",
