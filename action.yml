@@ -18,23 +18,26 @@ inputs:
 runs:
   using: composite
   steps:
-    - id: installed
+    - name: Install katanuki, unless it is already installed
       shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PLATFORM: ${{ runner.os == 'macOS' && 'darwin' || 'linux' }}_${{ runner.arch == 'ARM64' && 'arm64' || 'amd64' }}
       run: |
-        if ! command -v katanuki; then
-          echo "missing=v$(jq -r '."."' "$GITHUB_ACTION_PATH/.github/release-please-manifest.json")" >> "$GITHUB_OUTPUT"
-        fi
-    - if: steps.installed.outputs.missing
-      uses: k1LoW/gh-setup@5fb38d34ea857e5a942b6fe10f1723e55055f6c0 # v1.11.9
-      with:
-        repo: kiki-ki/katanuki
-        version: ${{ steps.installed.outputs.missing }}
-        verify-attestation: true
-        attestation-flags: --repo=kiki-ki/katanuki
+        command -v katanuki && exit
+        version=$(jq -r '."."' "$GITHUB_ACTION_PATH/.github/release-please-manifest.json")
+        archive="katanuki_${version}_$PLATFORM.tar.gz"
+        dir=$(mktemp -d "$RUNNER_TEMP/katanuki.XXXXXX")
+        cd "$dir"
+        gh release download "v$version" --repo kiki-ki/katanuki --pattern "$archive"
+        gh attestation verify "$archive" --repo kiki-ki/katanuki
+        tar -xzf "$archive" katanuki
+        echo "$dir" >> "$GITHUB_PATH"
     - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
       with:
         reviewdog_version: v0.21.3
-    - shell: bash
+    - name: Check the documents
+      shell: bash
       env:
         PATHS: ${{ inputs.paths }}
         FILTER_MODE: ${{ inputs.changed-only == 'true' && 'added' || 'nofilter' }}
