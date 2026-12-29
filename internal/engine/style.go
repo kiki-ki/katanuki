@@ -59,10 +59,10 @@ func split(b doc.Block, ts []morph.Token) (sentences []sentence) {
 			continue
 		}
 		end := len(strings.TrimRight(b.Text[:t.End], "「『（("))
-		if !terminates(b.Text[:end], b.Text[end:]) {
+		start := ts[first].Start
+		if end < start || !terminates(b.Text[:end], b.Text[end:]) {
 			continue
 		}
-		start := ts[first].Start
 		within := func(p span) bool { return p.open < end && end <= p.close }
 		if slices.ContainsFunc(asides, func(p span) bool { return within(p) && p.open > start }) {
 			continue
