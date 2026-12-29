@@ -30,7 +30,7 @@ runs:
         repo: kiki-ki/katanuki
         version: ${{ steps.installed.outputs.missing }}
         verify-attestation: true
-        attestation-flags: --repo kiki-ki/katanuki
+        attestation-flags: --repo=kiki-ki/katanuki
     - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
       with:
         reviewdog_version: v0.21.3
