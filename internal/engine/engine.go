@@ -55,12 +55,14 @@ func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	var found []Finding
 	var sentences []sentence
+	var spaces []gap
 	for _, b := range doc.Blocks(source, markdown) {
 		ts, err := e.analyzer.Analyze(b.Text)
 		if err != nil {
 			return nil, err
 		}
 		sentences = append(sentences, split(b, ts)...)
+		spaces = append(spaces, gaps(source, b)...)
 		for i := 0; i < len(ts); {
 			var best match
 			for k := range e.patterns {
@@ -83,6 +85,10 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 		}
 	}
 	for _, r := range e.styles {
+		if r.Style.Spacing != "" {
+			found = append(found, checkSpacing(source, spaces, r, found)...)
+			continue
+		}
 		found = append(found, checkStyle(source, sentences, r)...)
 	}
 	slices.SortStableFunc(found, func(a, b Finding) int { return cmp.Compare(a.Start, b.Start) })

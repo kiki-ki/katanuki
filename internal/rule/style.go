@@ -13,6 +13,7 @@ type Style struct {
 	Tone              Tone
 	MaxSentenceLength int
 	RepeatTari        bool
+	Spacing           Spacing
 }
 
 type Tone string
@@ -22,6 +23,24 @@ const (
 	Polite Tone = "polite"
 	Plain  Tone = "plain"
 )
+
+type Spacing string
+
+const (
+	AutoSpacing Spacing = "auto"
+	Always      Spacing = "always"
+	Never       Spacing = "never"
+)
+
+func (s Spacing) String() string {
+	switch s {
+	case Always:
+		return "a space between Japanese and Latin letters"
+	case Never:
+		return "no space between Japanese and Latin letters"
+	}
+	return "the spacing around Latin letters that most of the document uses"
+}
 
 func (t Tone) String() string {
 	switch t {
@@ -37,6 +56,9 @@ func (s Style) String() string {
 	if s.Tone != "" {
 		return s.Tone.String()
 	}
+	if s.Spacing != "" {
+		return s.Spacing.String()
+	}
 	if s.RepeatTari {
 		return "たり on every item"
 	}
@@ -50,13 +72,15 @@ func readStyles(n *yaml.Node) (rules []Rule, err error) {
 	err = eachField(n, func(key, value *yaml.Node) (err error) {
 		r := Rule{ID: "style." + key.Value, Place: Place{Line: value.Line}, disabled: isFalse(value)}
 		switch {
-		case !slices.Contains([]string{"tone", "max-sentence-length", "repeat-tari"}, key.Value):
-			return at(key, "unknown field %s in style; use tone, max-sentence-length or repeat-tari", Quote(key.Value))
+		case !slices.Contains([]string{"tone", "max-sentence-length", "repeat-tari", "spacing"}, key.Value):
+			return at(key, "unknown field %s in style; use tone, max-sentence-length, repeat-tari or spacing", Quote(key.Value))
 		case r.disabled:
 		case key.Value == "tone":
 			r.Style.Tone, err = readTone(value)
 		case key.Value == "repeat-tari":
 			r.Style.RepeatTari, err = readOn(value)
+		case key.Value == "spacing":
+			r.Style.Spacing, err = readSpacing(value)
 		default:
 			r.Style.MaxSentenceLength, err = readLimit(value)
 		}
@@ -72,6 +96,14 @@ func readTone(n *yaml.Node) (Tone, error) {
 		return t, nil
 	}
 	return "", errors.New("write auto, polite or plain, or false to turn the check off")
+}
+
+func readSpacing(n *yaml.Node) (Spacing, error) {
+	switch s := Spacing(n.Value); s {
+	case AutoSpacing, Always, Never:
+		return s, nil
+	}
+	return "", errors.New("write auto, always or never, or false to turn the check off")
 }
 
 func readOn(n *yaml.Node) (bool, error) {

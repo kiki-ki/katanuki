@@ -39,6 +39,15 @@
         "repeat-tari": {
           "description": "「読んだり書く」のように、「たり」が片方だけの文を指摘する。「調べたりする」は対象外",
           "type": "boolean"
+        },
+        "spacing": {
+          "description": "英字と日本語の間の空白。段落を調べる",
+          "oneOf": [
+            { "const": "auto", "description": "文書の中で多いほう" },
+            { "const": "always", "description": "API を使う" },
+            { "const": "never", "description": "APIを使う" },
+            { "const": false }
+          ]
         }
       }
     },
