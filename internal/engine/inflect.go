@@ -99,19 +99,24 @@ func slotOf(from, next morph.Token) (slot, bool) {
 		return renyoMasu, true
 	case isNegative(next):
 		return mizenNai, true
-	case next.Base == "ぬ":
+	case next.Lemma == "ず":
 		return mizenZu, true
 	case strings.HasPrefix(form, "連用"):
 		if followsTa(next) {
 			return renyoTa, true
 		}
-		return renyoMasu, form == "連用形-一般" && next.Surface != "よ"
+		return renyoMasu, form == "連用形-一般" && next.Surface != "よ" && !formsNoun(next)
 	case form == "意志推量形":
 		return mizenU, strings.HasSuffix(from.Surface, "う")
 	case !strings.HasPrefix(form, "未然"):
 		return 0, false
 	}
 	return mizenNai, true
+}
+
+// formsNoun reports whether the word turns the verb before it into a noun, as in 使い方.
+func formsNoun(t morph.Token) bool {
+	return t.Sub == "名詞的" && t.Surface != "次第" || t.Surface == "勝手"
 }
 
 func followsTa(t morph.Token) bool {

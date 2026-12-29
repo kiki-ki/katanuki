@@ -132,7 +132,19 @@ func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
 		return mine == theirs
 	}
 	afterTe := e > 0 && slices.Contains([]string{"て", "で"}, p.from[e-1].word.Surface)
-	return afterTe || w.Lemma == "出来る" || w.IsFormalNoun()
+	return afterTe || w.Lemma == "出来る" || w.IsFormalNoun() && t.IsFormalNoun()
+}
+
+// negatesPredicate reports whether the ない at i belongs to the words before it, as in 高くない and 本ではない.
+func negatesPredicate(ts []morph.Token, i int) bool {
+	if i > 0 && slices.Contains([]string{"は", "も"}, ts[i-1].Surface) {
+		i--
+	}
+	if i == 0 {
+		return false
+	}
+	prev := ts[i-1]
+	return prev.InflectsAsAdjective() || prev.POS == "助動詞" || prev.Surface == "て" || prev.Surface == "で"
 }
 
 func kanji(s string) string {
@@ -154,6 +166,9 @@ type match struct {
 
 func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 	m := match{pattern: p, start: i}
+	if only := p.from[0].word; len(p.from) == 1 && only.POS == "形容詞" && isNegative(only) && negatesPredicate(ts, i) {
+		return m, false
+	}
 	var walk func(e, i int) bool
 	walk = func(e, i int) bool {
 		if e == len(p.from) {
@@ -226,6 +241,6 @@ func fits(kind string, t *morph.Token, first bool) bool {
 	case number:
 		return t.IsNumber()
 	default:
-		return t.IsNoun() && !t.IsFormalNoun() || first && t.IsPrefix()
+		return t.IsNoun() && !t.IsFormalNoun() || first && t.IsPrefix() && t.Surface != "各"
 	}
 }

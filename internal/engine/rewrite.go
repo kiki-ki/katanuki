@@ -97,7 +97,7 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 func risk(ts []morph.Token, m match, output string) string {
 	i := m.start
 	first, last := ts[i], ts[m.end-1]
-	noun := func(k int) bool { return k >= 0 && k < len(ts) && ts[k].IsNoun() }
+	noun := func(k int) bool { return k >= 0 && k < len(ts) && (ts[k].IsNoun() || ts[k].POS == "代名詞") }
 	nominal := takesAdnominal(ts[i:m.end])
 	if first.IsPrefix() && (first.Surface == "ご" || first.Surface == "お") {
 		return "would break an honorific form"
@@ -111,14 +111,14 @@ func risk(ts []morph.Token, m match, output string) string {
 			i > 1 && slices.Contains([]string{"とか", "または", "又は", "ならびに", "並びに"}, ts[i-2].Surface+prev.Surface) && noun(i-3) ||
 			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && !ts[i-2].IsAdverbial()
 		if first.IsNoun() {
-			if (touching && (prev.IsNoun() || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
+			if (touching && (noun(i-1) || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
 				return partOfPreceding
 			}
 			if nominal && joined {
 				return "may be listed together with the preceding word"
 			}
 		}
-		if nominal && (prev.POS == "助詞" && prev.Surface == "の" || prev.POS == "連体詞" || prev.POS == "助動詞" && prev.Form != "連用形-ニ" ||
+		if nominal && (prev.POS == "助詞" && prev.Surface == "の" || prev.POS == "連体詞" || prev.Surface == "あの" || prev.POS == "助動詞" && prev.Form != "連用形-ニ" ||
 			prev.Inflects() && prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という") {
 			return "the preceding words may modify the noun"
 		}

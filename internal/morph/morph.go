@@ -32,12 +32,14 @@ func (t Token) IsNoun() bool {
 	return t.POS == "名詞" || t.POS == "形状詞" || t.POS == "接尾辞" && (t.Sub == "名詞的" || t.Sub == "形状詞的")
 }
 
-func (t Token) IsNumber() bool { return t.Sub == "数詞" }
+func (t Token) IsNumber() bool {
+	return t.Sub == "数詞" && !slices.Contains([]string{"幾", "何", "数"}, t.Lemma)
+}
 
 // IsFormalNoun reports whether the noun only gives a clause a grammatical role, as こと does in することができる.
 func (t Token) IsFormalNoun() bool {
 	return t.Sub == "助動詞語幹" || t.IsNoun() && slices.Contains([]string{
-		"こと", "事", "とき", "時", "ため", "為", "わけ", "訳", "ところ", "所", "もの", "物", "はず", "筈", "まま", "儘",
+		"こと", "事", "とき", "時", "ため", "為", "わけ", "ところ", "所", "もの", "物", "はず", "筈", "まま", "儘",
 		"うえ", "うち", "ほう", "とおり", "たび", "かわり", "つもり", "かぎり", "限り",
 	}, t.Surface)
 }
@@ -120,9 +122,10 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 		t.End = t.Start + len(surface)
 		pos = t.End
 		// An unknown word can join a full stop to the marks after it, as in 。".
-		if marks, joined := strings.CutPrefix(surface, "。"); joined && marks != "" {
+		if before, marks, joined := strings.Cut(surface, "。"); joined && marks != "" {
 			stop := t
-			stop.Surface, stop.End = "。", t.Start+len("。")
+			stop.Surface = before + "。"
+			stop.End = t.Start + len(stop.Surface)
 			t.Surface, t.Start = marks, stop.End
 			tokens = append(tokens, stop)
 		}
