@@ -72,5 +72,5 @@ var nextSteps = []struct {
 	{engine.Fix, "katanuki fix で直る"},
 	{engine.Suggest, "前後を読んで候補から選ぶ。どれも合わなければ直さない"},
 	{engine.Revise, "意味を変えずに書き直す。かえって読みにくくなるなら、そのままにする"},
-	{engine.Ask, "答えが文書になければ、推測で書かずに書き手へ聞く"},
+	{engine.Ask, "問いに答える形に書き直す。答えが文書になければ、推測で書かずに書き手へ聞く"},
 }

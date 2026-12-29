@@ -157,7 +157,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 		if e == len(p.from)-1 && el.word.Inflects() {
 			if t.POS == el.word.POS && (t.Base == el.word.Base || same(el.word, morph.Token{POS: t.POS, Surface: t.Base, Reading: t.Reading})) ||
 				el.word.Base == "できる" && t.Base == "出来る" ||
-				el.word.Base == "ない" && t.Base == "ない" {
+				e > 0 && el.word.Base == "ない" && t.Base == "ない" {
 				return walk(e+1, i+1)
 			}
 			if e > 0 && el.word.Base == "する" && t.POS == "動詞" && (t.Base == "できる" || t.Base == "出来る") {

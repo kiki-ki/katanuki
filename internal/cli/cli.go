@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -22,8 +23,10 @@ const guide = `# katanuki
 3. 出力の最後に出る直し方に従い、もう一度 check する。直さなかった指摘は、理由をユーザーに伝える
 
 ユーザーが言葉づかいの決まりを示したら、プロジェクトの katanuki.yaml に足し、katanuki test を通す。
-書き方は、このスキーマを読む: https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
+書き方は、このスキーマを読む: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
 `
+
+var released = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
 const usage = `katanuki は、日本語の文章を校正するリンター。活用に合わせて自動で直す。
 
@@ -86,7 +89,7 @@ func (a *app) run(args []string, version string) (bool, error) {
 		fmt.Fprintln(a.out, "katanuki", version)
 		return false, nil
 	case "--skill":
-		return false, a.guide()
+		return false, a.guide(version)
 	case "rules":
 		return false, a.rules(strings.Join(args, " "))
 	case "test":
@@ -102,13 +105,17 @@ func (a *app) run(args []string, version string) (bool, error) {
 	return false, fmt.Errorf("知らないコマンド: %s", command)
 }
 
-func (a *app) guide() error {
+func (a *app) guide(version string) error {
 	rules, err := rule.Load(".")
 	if err != nil {
 		return err
 	}
+	ref := "main"
+	if released.MatchString(version) {
+		ref = "v" + version
+	}
 	commands, _, _ := strings.Cut(usage, "\nエージェント向け")
-	fmt.Fprintf(a.out, "%s\n## コマンド\n\n```\n%s```\n\n## 有効な規則\n\n", guide, commands)
+	fmt.Fprintf(a.out, guide+"\n## コマンド\n\n```\n%s```\n\n## 有効な規則\n\n", ref, commands)
 	for _, r := range rules {
 		fmt.Fprintf(a.out, "- %s: %s\n", r.ID, r)
 	}

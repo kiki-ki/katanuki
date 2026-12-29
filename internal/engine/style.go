@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -18,37 +19,63 @@ type sentence struct {
 	paragraph  bool
 }
 
-const terminators = "。！？"
+var (
+	kana      = regexp.MustCompile(`\p{Hiragana}`)
+	latinName = regexp.MustCompile(`[A-Za-z][!?]+$`)
+	resumed   = regexp.MustCompile(`^(?:$|[\s\p{Hiragana}\p{Katakana}\p{Han}「『（(])`)
+)
 
-var kana = regexp.MustCompile(`\p{Hiragana}`)
+func terminates(before, after string) bool {
+	last, _ := utf8.DecodeLastRuneInString(before)
+	return strings.ContainsRune("。！？", last) ||
+		strings.ContainsRune("!?", last) && resumed.MatchString(after) && (after == "" || !latinName.MatchString(before))
+}
 
-func split(b doc.Block, ts []morph.Token) (sentences []sentence) {
-	first, depth, breaks := 0, 0, b.Breaks
-	for i, t := range ts {
-		for len(breaks) > 0 && t.Start >= breaks[0] {
-			first, depth, breaks = i, 0, breaks[1:]
-		}
-		for _, r := range t.Surface {
-			switch r {
-			case '(', '（':
-				depth++
-			case ')', '）':
-				depth = max(0, depth-1)
+type span struct{ open, close int }
+
+func parentheses(text string) (pairs []span) {
+	var opened []int
+	for i, r := range text {
+		switch r {
+		case '(', '（':
+			opened = append(opened, i)
+		case ')', '）':
+			if n := len(opened); n > 0 {
+				pairs, opened = append(pairs, span{opened[n-1], i}), opened[:n-1]
 			}
 		}
-		last, _ := utf8.DecodeLastRuneInString(t.Surface)
-		if !strings.ContainsRune(terminators, last) {
+	}
+	return pairs
+}
+
+func split(b doc.Block, ts []morph.Token) (sentences []sentence) {
+	first, breaks, asides := 0, b.Breaks, parentheses(b.Text)
+	for i, t := range ts {
+		for len(breaks) > 0 && t.Start >= breaks[0] {
+			first, breaks = i, breaks[1:]
+		}
+		if first == i && strings.Trim(t.Surface, ")）\u3000") == "" {
+			first++
 			continue
 		}
-		text := b.Text[ts[first].Start:t.End]
+		end := len(strings.TrimRight(b.Text[:t.End], "「『（("))
+		if !terminates(b.Text[:end], b.Text[end:]) {
+			continue
+		}
+		start := ts[first].Start
+		within := func(p span) bool { return p.open < end && end <= p.close }
+		if slices.ContainsFunc(asides, func(p span) bool { return within(p) && p.open > start }) {
+			continue
+		}
+		text := b.Text[start:end]
 		if kana.MatchString(text) {
 			var tone rule.Tone
-			if last == '。' && depth == 0 {
+			if strings.HasSuffix(text, "。") && !slices.ContainsFunc(asides, within) {
 				tone = toneOf(ts[first : i+1])
 			}
 			sentences = append(sentences, sentence{
-				start:     b.SourceOffsets[ts[first].Start],
-				end:       b.SourceOffsets[t.End-1] + 1,
+				start:     b.SourceOffsets[start],
+				end:       b.SourceOffsets[end-1] + 1,
 				length:    utf8.RuneCountInString(text),
 				tone:      tone,
 				paragraph: b.Paragraph,
@@ -79,11 +106,23 @@ func toneOf(ts []morph.Token) rule.Tone {
 	return ""
 }
 
+func unclosed(s string) (n int) {
+	for _, r := range s {
+		switch r {
+		case ')', '）':
+			n++
+		case '(', '（':
+			n--
+		}
+	}
+	return n
+}
+
 func trimEnding(ts []morph.Token) []morph.Token {
 	for len(ts) > 0 {
 		last := len(ts) - 1
 		if s := ts[last].Surface; strings.HasPrefix(s, ")") || strings.HasPrefix(s, "）") {
-			for last > 0 && ts[last].Surface != "(" && ts[last].Surface != "（" {
+			for depth := unclosed(s); last > 0 && depth > 0; depth += unclosed(ts[last].Surface) {
 				last--
 			}
 		} else if !ts[last].EndsSentence() {
@@ -108,7 +147,7 @@ func checkStyle(source string, sentences []sentence, r rule.Rule) (found []Findi
 	if r.Style.Tone != "" {
 		want, reason := r.Style.Tone, ""
 		if want == rule.Auto {
-			want, reason = majority(sentences), "この文書に多い"
+			want, reason = majority(sentences), "この文書の"
 		}
 		for _, s := range sentences {
 			if s.paragraph && s.tone != "" && s.tone != want {

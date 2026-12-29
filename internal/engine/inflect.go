@@ -40,7 +40,7 @@ var (
 	}
 
 	adjective = map[string]string{
-		"基本形": "い", "連用テ接続": "く", "連用タ接続": "かっ", "仮定形": "けれ", "未然ウ接続": "かろ", "ガル接続": "",
+		"基本形": "い", "連用テ接続": "く", "連用デ接続": "い", "連用タ接続": "かっ", "仮定形": "けれ", "未然ウ接続": "かろ", "ガル接続": "",
 	}
 )
 
@@ -114,6 +114,18 @@ func setVoice(s string, voiced bool) string {
 	return string(letters)
 }
 
+func isNegative(t morph.Token) bool { return t.Base == "ない" || t.Base == "無い" }
+
+func brokenByNegative(from, word, next morph.Token) bool {
+	switch from.Form {
+	case "連用デ接続":
+		return !isNegative(from) || !isNegative(word)
+	case "ガル接続":
+		return isNegative(from) && !isNegative(word) || isNegative(word) && next.Surface != "さ"
+	}
+	return false
+}
+
 func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 	nextSurface = next.Surface
 	switch {
@@ -121,6 +133,8 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 		return "", "", false
 	case from.Form == "基本形":
 		return word.Base, nextSurface, true
+	case brokenByNegative(from, word, next):
+		return "", "", false
 	case word.InflectsAsAdjective():
 		ending, known := adjective[from.Form]
 		return strings.TrimSuffix(word.Base, "い") + ending, nextSurface, known && word.Type != "不変化型"

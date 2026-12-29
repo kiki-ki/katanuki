@@ -122,11 +122,29 @@ func TestFix(t *testing.T) {
 	}
 }
 
+func TestFindingsFollowTheOrderOfTheText(t *testing.T) {
+	useRules(t, "version: 1\nstyle: {tone: plain}\nrules:\n  a: {match: 早めに, ask: いつまでか}\n")
+	_, out, _ := run(t, "使います。\n早めに使う。\n", "check", "-")
+	if !strings.HasPrefix(out, "-:1:1: revise") || !strings.Contains(out, "\n-:2:1: ask") {
+		t.Errorf("out of order: %s", out)
+	}
+}
+
+func TestSkillPointsToTheSchemaOfItsVersion(t *testing.T) {
+	for version, ref := range map[string]string{"1.2.3": "v1.2.3", "v1.2.3-4-gabcdef0": "main", "1.2.4-SNAPSHOT-abcdef0": "main", "dev": "main"} {
+		var out bytes.Buffer
+		Run([]string{"--skill"}, version, strings.NewReader(""), &out, &out)
+		if want := "/katanuki/" + ref + "/katanuki.schema.json"; !strings.Contains(out.String(), want) {
+			t.Errorf("%s: no %s", version, want)
+		}
+	}
+}
+
 func TestStyle(t *testing.T) {
 	useRules(t, "version: 1\nstyle: {tone: auto, max-sentence-length: 40}\n")
 	source := "使います。直します。\n確かめる。" + strings.Repeat("あ", 40) + "です。\n"
 	code, out, errOut := run(t, source, "check", "-")
-	want := "-:2:1: revise: 「確かめる。」: 文体をこの文書に多い「です・ます」にそろえられないか [style.tone]\n" +
+	want := "-:2:1: revise: 「確かめる。」: 文体をこの文書の「です・ます」にそろえられないか [style.tone]\n" +
 		"-:2:6: revise: 「" + strings.Repeat("あ", 30) + "…」: 43 字ある。40 字までに分けられないか [style.max-sentence-length]\n"
 	if code != 1 || out != want || !strings.HasPrefix(errOut, "revise: ") {
 		t.Errorf("exit %d: %s%s", code, out, errOut)

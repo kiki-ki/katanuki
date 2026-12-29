@@ -20,7 +20,9 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 	if m.end < len(ts) && ts[m.end].Start == last.End {
 		next = ts[m.end]
 	}
-	inflects := m.pattern.from[len(m.pattern.from)-1].word.Inflects()
+	word := m.pattern.from[len(m.pattern.from)-1].word
+	plainNegative := word.POS == "助動詞" && last.Form == "基本形"
+	inflects := word.Inflects() && !plainNegative
 	r := rewriting{end: last.End, inflected: true}
 	var tails []string
 	for _, to := range m.pattern.to {
