@@ -64,7 +64,7 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 		for i := 0; i < len(ts); {
 			var best match
 			for k := range e.patterns {
-				if m, ok := e.patterns[k].match(ts, i); ok && m.end >= best.end {
+				if m, ok := e.patterns[k].match(ts, i); ok && m.end >= best.end && !m.alreadyRight(b.Text, ts) {
 					best = m
 				}
 			}
@@ -72,8 +72,12 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 				i++
 				continue
 			}
-			if found, err = e.appendFinding(found, source, b, ts, best); err != nil {
+			f, err := e.report(source, b, ts, best)
+			if err != nil {
 				return nil, err
+			}
+			if !excepted(best.pattern.rule.Except, b.Text, ts[i].Start, ts[best.end-1].End) {
+				found = append(found, f)
 			}
 			i = best.end
 		}
@@ -83,15 +87,6 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	}
 	slices.SortStableFunc(found, func(a, b Finding) int { return cmp.Compare(a.Start, b.Start) })
 	return found, nil
-}
-
-func (e *Engine) appendFinding(found []Finding, source string, b doc.Block, ts []morph.Token, m match) ([]Finding, error) {
-	f, err := e.report(source, b, ts, m)
-	alreadyRight := slices.Contains(f.Suggestions, f.Text)
-	if err != nil || alreadyRight || excepted(f.Rule.Except, b.Text, ts[m.start].Start, ts[m.end-1].End) {
-		return found, err
-	}
-	return append(found, f), nil
 }
 
 func excepted(except []string, text string, start, end int) bool {

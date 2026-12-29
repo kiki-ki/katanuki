@@ -65,6 +65,14 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 	return r
 }
 
+func (m match) alreadyRight(text string, ts []morph.Token) bool {
+	if len(m.pattern.to) != 1 {
+		return false
+	}
+	r := m.rewrite(text, ts)
+	return r.candidates[0] == text[ts[m.start].Start:r.end]
+}
+
 func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r rewriting) (string, error) {
 	start, output := ts[m.start].Start, r.candidates[0]
 	switch {

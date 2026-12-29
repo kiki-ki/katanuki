@@ -10,34 +10,32 @@ import (
 
 const (
 	longVowel = 'ー'
+	separator = '・'
 
-	// The dictionary may cut a shorter one out of an unrelated word, as it does with ブル in セレクタブル.
-	shortestSafeWord = 3
+	// With a shorter word, ー often makes a different word, as in ビル and ビール.
+	shortestSpelling = 3
 )
 
 func isKatakana(r rune) bool { return unicode.Is(unicode.Katakana, r) || r == longVowel }
 
 func spelling(word string) string {
-	return strings.Map(func(r rune) rune {
-		if r == longVowel || r == '・' {
-			return -1
-		}
-		return r
-	}, word)
+	return strings.NewReplacer(string(longVowel), "", string(separator), "").Replace(word)
 }
 
 func changesOnlySpelling(r rule.Rule, wording string) bool {
-	return len(r.Replace) == 1 && spelling(wording) == spelling(r.Replace[0])
+	letters := spelling(wording)
+	return len(r.Replace) == 1 && letters == spelling(r.Replace[0]) &&
+		utf8.RuneCountInString(wording) >= shortestSpelling &&
+		!strings.ContainsFunc(letters, func(c rune) bool { return !isKatakana(c) })
 }
 
 func spellingRisk(text string, start, end int) string {
-	before := text[:start]
-	before = before[len(strings.TrimRightFunc(before, isKatakana)):]
-	isShort := func(s string) bool { return utf8.RuneCountInString(s) < shortestSafeWord }
-	if before != "" && (isShort(before) || isShort(text[start:end])) {
+	before, _ := utf8.DecodeLastRuneInString(text[:start])
+	after, _ := utf8.DecodeRuneInString(text[end:])
+	switch {
+	case before == separator:
 		return partOfPreceding
-	}
-	if next, _ := utf8.DecodeRuneInString(text[end:]); isKatakana(next) {
+	case after == separator || isKatakana(after):
 		return partOfFollowing
 	}
 	return ""

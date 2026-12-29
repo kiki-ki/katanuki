@@ -7,7 +7,7 @@ import (
 	"github.com/kiki-ki/katanuki/internal/morph"
 )
 
-// The verbs くださる, なさる, いらっしゃる, おっしゃる and ござる.
+// くださる, なさる, いらっしゃる and ござる have irregular forms such as ください.
 const specialRaRow = "五段・ラ行特殊"
 
 type slot int
@@ -55,7 +55,7 @@ func conjugate(verb morph.Token) (stem string, ends endings, ok bool) {
 		return strings.TrimSuffix(verb.Base, "する"), suru, true
 	case verb.Type == "一段":
 		return stem, ichidan, true
-	case !strings.HasPrefix(verb.Type, "五段") || verb.Type == "五段・ワ行ウ音便":
+	case !strings.HasPrefix(verb.Type, "五段") || verb.Type == specialRaRow || verb.Type == "五段・ワ行ウ音便":
 		return "", ends, false
 	}
 	row := godan[end]
@@ -136,6 +136,9 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 		return "", "", false
 	case from.Form == "基本形":
 		return word.Base, nextSurface, true
+	case word.Type == specialRaRow && from.Type == specialRaRow:
+		ending := strings.TrimPrefix(from.Surface, strings.TrimSuffix(from.Base, "る"))
+		return strings.TrimSuffix(word.Base, "る") + ending, nextSurface, true
 	case brokenByNegative(from, word, next):
 		return "", "", false
 	case word.InflectsAsAdjective():
@@ -151,12 +154,6 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 	at, readable := slotOf(from.Form, next)
 	if !known || !readable {
 		return "", "", false
-	}
-	if word.Type == specialRaRow {
-		archaic := from.Type == specialRaRow && from.Form == "命令ｅ"
-		if at == meirei && !archaic || at == renyoMasu && next.Base == "ます" {
-			ends[at] = "い"
-		}
 	}
 	isGodan := strings.HasPrefix(word.Type, "五段")
 	switch at {
