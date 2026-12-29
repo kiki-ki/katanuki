@@ -38,6 +38,8 @@ func (r result) String() string {
 	s := fmt.Sprintf("%s:%d:%d: %s: ", r.File, r.Line, r.Column, r.Action)
 	text := strings.ReplaceAll(r.Text, "\n", "")
 	switch {
+	case r.Action == engine.Revise:
+		return s + fmt.Sprintf("「%s」: %s [%s]", shorten(text), r.Note, r.Rule)
 	case r.Ask != "":
 		s += fmt.Sprintf("「%s」: %s", text, r.Ask)
 	case len(r.Suggestions) > 0:
@@ -54,11 +56,21 @@ func (r result) String() string {
 	return s
 }
 
+const shownLength = 30
+
+func shorten(text string) string {
+	if r := []rune(text); len(r) > shownLength {
+		return string(r[:shownLength]) + "…"
+	}
+	return text
+}
+
 var nextSteps = []struct {
 	action engine.Action
 	step   string
 }{
 	{engine.Fix, "katanuki fix で直る"},
 	{engine.Suggest, "前後を読んで候補から選ぶ。どれも合わなければ直さない"},
+	{engine.Revise, "意味を変えずに書き直す。かえって読みにくくなるなら、そのままにする"},
 	{engine.Ask, "答えが文書になければ、推測で書かずに書き手へ聞く"},
 }

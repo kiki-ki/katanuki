@@ -89,10 +89,11 @@ func load(path string, parents []string) ([]Rule, error) {
 			return nil, err
 		}
 	}
-	for i := range f.Rules {
-		f.Rules[i].Place = fmt.Sprintf("%s:%d", path, f.Rules[i].line)
+	own := slices.Concat(f.Style, styles(f.Rules))
+	for i := range own {
+		own[i].Place = fmt.Sprintf("%s:%d", path, own[i].line)
 	}
-	return merge(rules, f.Rules)
+	return merge(rules, own)
 }
 
 func merge(base, over []Rule) ([]Rule, error) {

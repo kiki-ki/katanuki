@@ -77,6 +77,22 @@ rules:
 	}
 }
 
+func TestLoadStyle(t *testing.T) {
+	rules, err := Load(project(t,
+		File, "version: 1\nextends: [standard, shared.yaml]\nstyle:\n  tone: false\n",
+		"shared.yaml", "version: 1\nstyle: {max-sentence-length: 80}\n",
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := lookup(rules, "style.tone"); r != nil {
+		t.Errorf("not removed: %+v", r)
+	}
+	if r := lookup(rules, "style.max-sentence-length"); r == nil || r.Style.MaxSentenceLength != 80 || !strings.HasSuffix(r.Place, "shared.yaml:2") {
+		t.Errorf("not replaced: %+v", r)
+	}
+}
+
 func TestLoadWithoutFile(t *testing.T) {
 	rules, err := Load(project(t))
 	if err != nil || lookup(rules, "verbose-dekiru") == nil {
@@ -105,6 +121,10 @@ func TestErrors(t *testing.T) {
 		"version: 1\nrules:\n  a: {match: A, replace: B}\n  a: {match: C, replace: D}":  "line 4: a: 同じ ID",
 		"version: 1\nrules:\n  a: {match: A, replace: B, examples: [{form: A, to: B}]}": "知らない項目: form",
 		"version: 1\nrules:\n  a: {match: A, replace: \"B\\nC\"}":                       "line 3: a: match と replace に改行",
+		"version: 1\nstyle: auto":                                                       "line 2: style は",
+		"version: 1\nstyle:\n  tone: casual":                                            "line 3: style.tone: auto、polite、plain",
+		"version: 1\nstyle:\n  max-sentence-length: 0":                                  "line 3: style.max-sentence-length: 1 以上",
+		"version: 1\nstyle:\n  length: 80":                                              "line 3: style に知らない項目: length",
 	} {
 		rules, err := Load(project(t, File, text))
 		if err == nil || !strings.Contains(err.Error(), want) {

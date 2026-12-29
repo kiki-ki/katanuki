@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json",
   "title": "katanuki.yaml",
-  "description": "日本語の言い回しの規則",
+  "description": "日本語の言葉づかいの設定",
   "type": "object",
   "required": ["version"],
-  "anyOf": [{ "required": ["rules"] }, { "required": ["extends"] }],
+  "anyOf": [{ "required": ["style"] }, { "required": ["rules"] }, { "required": ["extends"] }],
   "additionalProperties": false,
   "properties": {
     "version": { "const": 1, "description": "ファイルの形式の版" },
@@ -13,6 +13,22 @@
       "description": "重ねる規則。standard か、同じ形式のファイルへの相対パス。後に書いたものを優先する",
       "examples": ["standard"],
       "$ref": "#/$defs/texts"
+    },
+    "style": {
+      "description": "文書全体の書き方。どの項目も、false で外せる",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "tone": {
+          "description": "本文の文体。polite は「です・ます」、plain は「だ・である」、auto は文書の中で多いほう。見出し、箇条書き、引用、表は調べない",
+          "enum": ["auto", "polite", "plain", false]
+        },
+        "max-sentence-length": {
+          "description": "1 文の字数の上限。コード、URL、かぎ括弧の中は、それぞれ 1 字と数える",
+          "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": false }]
+        }
+      }
     },
     "rules": {
       "description": "ID と規則の対応。extends した規則と同じ ID なら上書きする",

@@ -17,6 +17,7 @@ type Rule struct {
 	Ask      string
 	Except   []string
 	Examples []Example
+	Style    Style
 	Place    string
 	line     int
 	disabled bool
@@ -25,6 +26,9 @@ type Rule struct {
 type Example struct{ From, To string }
 
 func (r Rule) String() string {
+	if r.Style != (Style{}) {
+		return r.Style.String()
+	}
 	to := strings.Join(r.Replace, " / ")
 	if r.Ask != "" {
 		to = "？" + r.Ask
@@ -61,6 +65,8 @@ func readTexts(n *yaml.Node) ([]string, error) {
 	}
 	return readList(n, readText)
 }
+
+func isFalse(n *yaml.Node) bool { return n.Tag == "!!bool" && n.Value == "false" }
 
 func readText(n *yaml.Node) (string, error) {
 	if n.Tag != "!!str" || strings.TrimSpace(n.Value) == "" {
@@ -122,6 +128,7 @@ func readExample(n *yaml.Node) (x Example, err error) {
 type file struct {
 	Version int     `yaml:"version"`
 	Extends texts   `yaml:"extends"`
+	Style   styles  `yaml:"style"`
 	Rules   ruleset `yaml:"rules"`
 }
 
@@ -153,7 +160,7 @@ func (s *ruleset) UnmarshalYAML(n *yaml.Node) error {
 }
 
 func parseRule(n *yaml.Node) (r Rule, err error) {
-	if n.Tag == "!!bool" && n.Value == "false" {
+	if isFalse(n) {
 		return Rule{disabled: true}, nil
 	}
 	if n.Kind != yaml.MappingNode {

@@ -10,11 +10,14 @@ type Block struct {
 	Text          string
 	SourceOffsets []int
 	LinkTarget    bool
+	Paragraph     bool
 }
 
 var (
 	marker  = regexp.MustCompile(`^\s*(?:>\s*)*(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)?`)
 	starts  = regexp.MustCompile(`^\s*(?:>|#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)`)
+	aside   = regexp.MustCompile(`^(?:[ \t]|<)|\s\|\s`)
+	bullet  = regexp.MustCompile(`^\s*[・●○■□◆◇※]`)
 	fence   = regexp.MustCompile("^\\s*(?:>\\s*|[-*+]\\s+|\\d+[.)]\\s+)*(?:(`{3,})[^`]*|(~{3,}).*)$")
 	opaque  = regexp.MustCompile("^(?:`+[^`]+`+|https?://[^\\s)>」）]+)")
 	dropped = regexp.MustCompile(`^(?:<!--.*?-->|\]\([^)\n]*\)|\]\[[^\]\n]*\]|!?\[|\]|\*{1,3}|__|~~|</?[A-Za-z][^>\n]*>|\{#[^}\n]*\})`)
@@ -28,6 +31,7 @@ type builder struct {
 	text   strings.Builder
 	pos    []int
 	quotes int
+	aside  bool
 }
 
 func (b *builder) add(s string, at int) {
@@ -37,9 +41,15 @@ func (b *builder) add(s string, at int) {
 	b.text.WriteString(s)
 }
 
+func (b *builder) begin(line string, markdown bool) {
+	if b.text.Len() == 0 {
+		b.aside = bullet.MatchString(line) || markdown && (starts.MatchString(line) || aside.MatchString(line))
+	}
+}
+
 func (b *builder) flush() {
 	if strings.TrimSpace(b.text.String()) != "" {
-		b.blocks = append(b.blocks, Block{Text: b.text.String(), SourceOffsets: b.pos})
+		b.blocks = append(b.blocks, Block{Text: b.text.String(), SourceOffsets: b.pos, Paragraph: !b.aside})
 	}
 	b.text.Reset()
 	b.pos, b.quotes = nil, 0
@@ -88,6 +98,7 @@ func Blocks(source string, markdown bool) []Block {
 			if strings.TrimSpace(line) == "" {
 				b.flush()
 			} else {
+				b.begin(line, false)
 				b.line(line, start, false)
 			}
 			continue
@@ -126,6 +137,7 @@ func Blocks(source string, markdown bool) []Block {
 		if starts.MatchString(line) {
 			b.flush()
 		}
+		b.begin(line, true)
 		skip := len(marker.FindString(line))
 		b.line(line[skip:], start+skip, true)
 		if strings.HasPrefix(strings.TrimSpace(line), "#") {

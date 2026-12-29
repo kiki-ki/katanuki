@@ -27,8 +27,35 @@ func TestStandardExamples(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range rules {
-		if len(r.Examples) < len(r.Match) {
+		if r.Ask == "" && len(r.Examples) < len(r.Match) {
 			t.Errorf("%s: a wording has no example", r.Place)
+		}
+	}
+}
+
+func TestStandardDoubleNegative(t *testing.T) {
+	for text, want := range map[string]bool{
+		"難しくないわけではない。":   true,
+		"使えないわけではありません。": true,
+		"使わないわけでもなく、":    true,
+		"使わないわけにはいかない。":  true,
+		"できないことはない。":     true,
+		"できないこともありません。":  true,
+		"壊れないとは限らない。":    true,
+		"安全でないとは言えません。":  true,
+		"動かないはずがない。":     true,
+		"使わないではいられない。":   true,
+		"難しくなくはない。":      true,
+		"使えなくもなかった。":     true,
+		"確認しなければならない。":   false,
+		"使わないこともある。":     false,
+		"問題がないことは確認した。":  false,
+		"数は少なくはない。":      false,
+		"使わないとは言った。":     false,
+	} {
+		_, out, _ := run(t, text, "check", "-")
+		if got := strings.Contains(out, "[double-negative]"); got != want {
+			t.Errorf("%s: got %v: %s", text, got, out)
 		}
 	}
 }
@@ -68,6 +95,23 @@ func TestFix(t *testing.T) {
 	}
 	if info, _ := os.Stat(file); info.Mode().Perm() != 0o600 {
 		t.Errorf("mode changed to %v", info.Mode())
+	}
+}
+
+func TestStyle(t *testing.T) {
+	useRules(t, "version: 1\nstyle: {tone: auto, max-sentence-length: 40}\n")
+	source := "使います。直します。\n確かめる。" + strings.Repeat("あ", 40) + "です。\n"
+	code, out, errOut := run(t, source, "check", "-")
+	want := "-:2:1: revise: 「確かめる。」: 文体をこの文書に多い「です・ます」にそろえられないか [style.tone]\n" +
+		"-:2:6: revise: 「" + strings.Repeat("あ", 30) + "…」: 43 字ある。40 字までに分けられないか [style.max-sentence-length]\n"
+	if code != 1 || out != want || !strings.HasPrefix(errOut, "revise: ") {
+		t.Errorf("exit %d: %s%s", code, out, errOut)
+	}
+	if code, out, _ := run(t, source, "fix", "-"); code != 1 || out != source {
+		t.Errorf("fix: exit %d: %s", code, out)
+	}
+	if code, _, _ := run(t, source, "check", "-", "-e", "右: 左"); code != 0 {
+		t.Errorf("-e replaces the style too: exit %d", code)
 	}
 }
 

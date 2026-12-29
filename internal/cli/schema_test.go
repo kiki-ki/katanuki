@@ -67,6 +67,23 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 		rules + "{match: A, replace: <verb>}":                                false,
 		"version: 1\nrules:\n  用語: {match: A, replace: B}":                   false,
 		"version: 1\nrules:\n  a_b: {match: A, replace: B}":                  false,
+
+		"version: 1\nstyle: {tone: auto}":                                                 true,
+		"version: 1\nstyle: {tone: polite}":                                               true,
+		"version: 1\nstyle: {tone: plain, max-sentence-length: 1}":                        true,
+		"version: 1\nextends: standard\nstyle: {tone: false, max-sentence-length: false}": true,
+		"version: 1\nstyle: {}":                                                           false,
+		"version: 1\nstyle: []":                                                           false,
+		"version: 1\nstyle: auto":                                                         false,
+		"version: 1\nstyle: {tone: casual}":                                               false,
+		"version: 1\nstyle: {tone: true}":                                                 false,
+		"version: 1\nstyle: {tone: [auto]}":                                               false,
+		"version: 1\nstyle: {max-sentence-length: 0}":                                     false,
+		"version: 1\nstyle: {max-sentence-length: 1.5}":                                   false,
+		"version: 1\nstyle: {max-sentence-length: '80'}":                                  false,
+		"version: 1\nstyle: {max-sentence-length: true}":                                  false,
+		"version: 1\nstyle: {length: 80}":                                                 false,
+		"version: 1\nrules:\n  style.tone: false":                                         false,
 	} {
 		var value any
 		if err := yaml.Unmarshal([]byte(text), &value); err != nil {

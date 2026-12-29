@@ -17,6 +17,7 @@ const (
 	Fix     Action = "fix"
 	Suggest Action = "suggest"
 	Ask     Action = "ask"
+	Revise  Action = "revise"
 	Found   Action = "found"
 )
 
@@ -32,11 +33,15 @@ type Finding struct {
 type Engine struct {
 	analyzer *morph.Analyzer
 	patterns []pattern
+	styles   []rule.Rule
 }
 
 func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 	e := &Engine{analyzer: a}
 	for _, r := range rules {
+		if r.Style != (rule.Style{}) {
+			e.styles = append(e.styles, r)
+		}
 		for _, wording := range r.Match {
 			p, err := e.compile(r, wording)
 			if err != nil {
@@ -50,11 +55,13 @@ func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 
 func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	var found []Finding
+	var sentences []sentence
 	for _, b := range doc.Blocks(source, markdown) {
 		ts, err := e.analyzer.Analyze(b.Text)
 		if err != nil {
 			return nil, err
 		}
+		sentences = append(sentences, split(b, ts)...)
 		for i := 0; i < len(ts); {
 			var best match
 			for k := range e.patterns {
@@ -76,6 +83,10 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 			i = best.end
 		}
 	}
+	for _, r := range e.styles {
+		found = append(found, checkStyle(source, sentences, r)...)
+	}
+	slices.SortStableFunc(found, func(a, b Finding) int { return cmp.Compare(a.Start, b.Start) })
 	return found, nil
 }
 

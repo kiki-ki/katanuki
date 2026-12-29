@@ -13,7 +13,11 @@
 version: 1
 extends: standard
 
-rules:
+style: # 文書全体の書き方。どれも false で外せる
+  tone: plain # polite（です・ます）か、auto（文書の中で多いほう）も書ける
+  max-sentence-length: 80
+
+rules: # 言い回し
   term-login: # 規則の ID。標準の規則と同じ ID なら上書きする
     match: サインインする
     replace: ログインする # リストにすると、候補を示すだけで自動では直さない
