@@ -60,8 +60,12 @@ func TestStandardDoubleNegative(t *testing.T) {
 	}
 }
 
-func TestGuideExampleWorksAsIs(t *testing.T) {
-	useRules(t, yamlExample(guide))
+func TestReadmeExampleWorksAsIs(t *testing.T) {
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	useRules(t, yamlExample(string(readme)))
 	if code, out, errOut := run(t, "", "test"); code != 0 {
 		t.Errorf("exit %d: %s%s", code, out, errOut)
 	}

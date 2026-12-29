@@ -23,7 +23,6 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 	const rules = "version: 1\nrules:\n  a: "
 	for text, valid := range map[string]bool{
 		string(presets.Standard):    true,
-		yamlExample(guide):          true,
 		yamlExample(string(readme)): true,
 
 		"version: 1\nextends: standard":                    true,

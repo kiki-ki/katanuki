@@ -1,7 +1,6 @@
 package cli
 
 import (
-	_ "embed"
 	"errors"
 	"flag"
 	"fmt"
@@ -14,8 +13,17 @@ import (
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
-//go:embed guide.md
-var guide string
+const guide = `# katanuki
+
+日本語の文章を、下の「有効な規則」にそろえる。
+
+1. 規則に沿って書く
+2. katanuki check --changed ファイル を実行する。ファイルにしない文は katanuki check - に渡す
+3. 出力の最後に出る直し方に従い、もう一度 check する。直さなかった指摘は、理由をユーザーに伝える
+
+ユーザーが言葉づかいの決まりを示したら、プロジェクトの katanuki.yaml に足し、katanuki test を通す。
+書き方は、このスキーマを読む: https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
+`
 
 const usage = `katanuki は、日本語の言葉づかいをそろえるリンター。活用に合わせて自動で直す。
 
