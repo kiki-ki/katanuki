@@ -18,19 +18,18 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install katanuki, unless it is already installed
+    - name: Install katanuki
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
         PLATFORM: ${{ runner.os == 'macOS' && 'darwin' || 'linux' }}_${{ runner.arch == 'ARM64' && 'arm64' || 'amd64' }}
       run: |
-        command -v katanuki && exit
         version=$(jq -r '."."' "$GITHUB_ACTION_PATH/.github/release-please-manifest.json")
         archive="katanuki_${version}_$PLATFORM.tar.gz"
         dir=$(mktemp -d "$RUNNER_TEMP/katanuki.XXXXXX")
         cd "$dir"
         gh release download "v$version" --repo kiki-ki/katanuki --pattern "$archive"
-        gh attestation verify "$archive" --repo kiki-ki/katanuki
+        gh attestation verify "$archive" --repo kiki-ki/katanuki --signer-workflow kiki-ki/katanuki/.github/workflows/release.yml
         tar -xzf "$archive" katanuki
         echo "$dir" >> "$GITHUB_PATH"
     - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
@@ -40,8 +39,8 @@ runs:
       shell: bash
       env:
         PATHS: ${{ inputs.paths }}
-        FILTER_MODE: ${{ inputs.changed-only == 'true' && 'added' || 'nofilter' }}
-        FAIL_LEVEL: ${{ inputs.fail == 'true' && 'any' || 'none' }}
+        FILTER_MODE: ${{ inputs.changed-only == 'false' && 'nofilter' || 'added' }}
+        FAIL_LEVEL: ${{ inputs.fail == 'false' && 'none' || 'any' }}
         REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
       run: |
         { katanuki check $PATHS || [ $? -eq 1 ]; } |

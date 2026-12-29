@@ -72,14 +72,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The release PR names a version that is not published yet.
       - uses: $/
-        if: github.event_name == 'pull_request'
-        with:
-          paths: README.md skills internal/engine/testdata/benchmark.md
-          changed-only: false
-          fail: false
-      - uses: $/
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
         with:
           paths: README.md skills
 
