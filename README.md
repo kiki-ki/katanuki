@@ -88,6 +88,24 @@ rules:
 
 書ける項目は[スキーマ](katanuki.schema.json)にある。1 行目を書いておくと、エディタで補完と検査が効く。
 
+### 検査から外す
+
+ファイルやフォルダーは、`katanuki.yaml` の `ignore` に書く。
+
+```yaml
+ignore: [CHANGELOG.md, docs/generated]
+```
+
+Markdown の一部は、コメントで挟む。規則の ID を書くと、その規則だけを外す。
+
+```markdown
+<!-- katanuki-disable verbose-okonau, style.tone -->
+
+悪い例: 調査を行う。
+
+<!-- katanuki-enable -->
+```
+
 ## CI で使う
 
 プルリクエストで変えた行の指摘だけを、その行に表示する。前からある指摘では失敗しない。
