@@ -24,6 +24,7 @@ build: $(DICT)/sys.dic ## build the binary
 test: $(DICT)/sys.dic ## run all tests
 	go vet ./...
 	go test ./...
+	go test -race ./internal/cli
 
 .PHONY: lint
 lint: $(DICT)/sys.dic ## run linter and vulnerability check
