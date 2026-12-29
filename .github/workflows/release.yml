@@ -12,7 +12,9 @@ concurrency:
 jobs:
   release-please:
     runs-on: ubuntu-latest
-    environment: release
+    environment:
+      name: release
+      deployment: false
     outputs:
       created: ${{ steps.release.outputs.release_created }}
       tag: ${{ steps.release.outputs.tag_name }}
@@ -37,7 +39,9 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
-    environment: release
+    environment:
+      name: release
+      deployment: false
     permissions:
       contents: write
       id-token: write
