@@ -462,3 +462,10 @@ func TestErrors(t *testing.T) {
 		t.Errorf("Shift_JIS: exit %d: %s", code, errOut)
 	}
 }
+
+func TestRepeatedInlineRules(t *testing.T) {
+	code, out, _ := run(t, "右に進む。上を見る。", "fix", "-", "-e", "右: 左", "-e", "上: 下")
+	if code != 0 || out != "左に進む。下を見る。" {
+		t.Errorf("got %q with exit %d, want both rules applied", out, code)
+	}
+}

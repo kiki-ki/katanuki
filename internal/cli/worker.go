@@ -20,7 +20,7 @@ const (
 )
 
 type worker struct {
-	only     *rule.Rule
+	only     []rule.Rule
 	analyzer *morph.Analyzer
 	engines  map[string]*engine.Engine
 }
@@ -49,11 +49,11 @@ func (w *worker) engineFor(dir string) (e *engine.Engine, err error) {
 	if e := w.engines[dir]; e != nil {
 		return e, nil
 	}
-	var rules []rule.Rule
-	if w.only != nil {
-		rules = []rule.Rule{*w.only}
-	} else if rules, err = rule.Load(dir); err != nil {
-		return nil, err
+	rules := w.only
+	if rules == nil {
+		if rules, err = rule.Load(dir); err != nil {
+			return nil, err
+		}
 	}
 	if e, err = w.compile(rules); err != nil {
 		return nil, err
