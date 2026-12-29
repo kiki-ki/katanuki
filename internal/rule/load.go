@@ -19,16 +19,21 @@ const File = "katanuki.yaml"
 
 const version = 1
 
-func Load(dir string) ([]Rule, error) {
+type Config struct {
+	Rules  []Rule
+	ignore []ignored
+}
+
+func Load(dir string) (Config, error) {
 	path, err := find(dir)
 	if err != nil {
-		return nil, err
+		return Config{}, err
 	}
-	rules, err := load(path, nil)
-	if err == nil && len(rules) == 0 {
+	c, err := load(path, nil)
+	if err == nil && len(c.Rules) == 0 {
 		err = &Error{Place: Place{File: path}, Message: "no rules"}
 	}
-	return rules, err
+	return c, err
 }
 
 func find(dir string) (string, error) {
@@ -53,38 +58,42 @@ func find(dir string) (string, error) {
 	}
 }
 
-func load(path string, parents []string) ([]Rule, error) {
+func load(path string, parents []string) (c Config, err error) {
 	if slices.Contains(parents, path) {
-		return nil, &Error{Place: Place{File: path}, Message: "extends refers back to this file"}
+		return c, &Error{Place: Place{File: path}, Message: "extends refers back to this file"}
 	}
 	source, preset := presets.Sources[path]
 	if !preset {
-		var err error
 		if source, err = os.ReadFile(path); err != nil {
-			return nil, err
+			return c, err
 		}
 	}
 	f, err := parse(source)
 	if err != nil {
-		return nil, Locate(err, Place{File: path}, "")
+		return c, Locate(err, Place{File: path}, "")
 	}
-	var rules []Rule
 	for _, name := range f.extends {
 		if _, preset := presets.Sources[name]; !preset {
 			name = filepath.Join(filepath.Dir(path), name)
 		}
 		base, err := load(name, append(slices.Clone(parents), path))
 		if err != nil {
-			return nil, err
+			return c, err
 		}
-		if rules, err = merge(rules, base); err != nil {
-			return nil, err
+		c.ignore = append(c.ignore, base.ignore...)
+		if c.Rules, err = merge(c.Rules, base.Rules); err != nil {
+			return c, err
 		}
 	}
 	for i := range f.rules {
 		f.rules[i].Place.File = path
 	}
-	return merge(rules, f.rules)
+	for _, x := range f.ignore {
+		x.dir = filepath.Dir(path)
+		c.ignore = append(c.ignore, x)
+	}
+	c.Rules, err = merge(c.Rules, f.rules)
+	return c, err
 }
 
 var errNoVersion = fmt.Errorf("write version: %d at the top", version)

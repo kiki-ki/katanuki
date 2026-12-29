@@ -13,6 +13,10 @@
       "description": "ベースにする規則集。重なる内容は、後に書いたものを優先する",
       "oneOf": [{ "$ref": "#/$defs/base" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/base" } }]
     },
+    "ignore": {
+      "description": "検査しないファイルとフォルダー。このファイルからの相対パスで書く。**/CHANGELOG.md なら、どの階層にも一致する",
+      "$ref": "#/$defs/texts"
+    },
     "style": {
       "description": "文や文書の全体を見る検査。ベースの設定は false で無効にする",
       "type": "object",

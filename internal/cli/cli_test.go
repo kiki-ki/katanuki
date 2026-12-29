@@ -27,11 +27,11 @@ func TestStandardExamples(t *testing.T) {
 	if code, out, errOut := run(t, "", "test"); code != 0 {
 		t.Fatalf("exit %d: %s%s", code, out, errOut)
 	}
-	rules, err := rule.Load(".")
+	config, err := rule.Load(".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, r := range rules {
+	for _, r := range config.Rules {
 		if r.Ask == "" && len(r.Examples) < len(r.Match) {
 			t.Errorf("%s: a wording has no example", r.Place)
 		}
@@ -39,11 +39,11 @@ func TestStandardExamples(t *testing.T) {
 }
 
 func TestStandardAsksAboutEveryWording(t *testing.T) {
-	rules, err := rule.Load(".")
+	config, err := rule.Load(".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, r := range rules {
+	for _, r := range config.Rules {
 		if r.Ask == "" {
 			continue
 		}
@@ -316,6 +316,29 @@ func newRepository(t *testing.T) (git func(...string), write func(file, text str
 		}
 	}
 	return git, write
+}
+
+func TestIgnoredFiles(t *testing.T) {
+	t.Chdir(t.TempDir())
+	const text = "調査を行う。\n"
+	for file, content := range map[string]string{
+		rule.File: "version: 1\nextends: standard\nignore: CHANGELOG.md\n", "CHANGELOG.md": text, "a.md": text,
+	} {
+		if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, out, errOut := run(t, "", "check", "."); strings.Contains(out, "CHANGELOG") || !strings.Contains(out, "a.md:1:1") || strings.Contains(errOut, "skipped") {
+		t.Errorf("a directory: %s%s", out, errOut)
+	}
+	for _, args := range [][]string{{"fix", "CHANGELOG.md"}, {"fix", "-e", "調査: 検討", "CHANGELOG.md"}} {
+		if code, _, errOut := run(t, "", args...); code != 0 || !strings.Contains(errOut, "skipped CHANGELOG.md") {
+			t.Errorf("%v: exit %d: %s", args, code, errOut)
+		}
+	}
+	if b, err := os.ReadFile("CHANGELOG.md"); err != nil || string(b) != text {
+		t.Errorf("got %s, %v", b, err)
+	}
 }
 
 func TestFindingsAreQuoted(t *testing.T) {

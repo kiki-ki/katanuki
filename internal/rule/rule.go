@@ -123,6 +123,7 @@ func readExample(n *yaml.Node) (x Example, err error) {
 
 type file struct {
 	extends []string
+	ignore  []ignored
 	rules   []Rule
 }
 
@@ -142,12 +143,14 @@ func readFile(n *yaml.Node) (f file, err error) {
 			versioned = true
 		case "extends":
 			f.extends, err = readTexts(value)
+		case "ignore":
+			f.ignore, err = readIgnore(value)
 		case "style":
 			own, err = readStyles(value)
 		case "rules":
 			own, err = readRules(value)
 		default:
-			err = at(key, "unknown field %s; use version, extends, style or rules", Quote(key.Value))
+			err = at(key, "unknown field %s; use version, extends, ignore, style or rules", Quote(key.Value))
 		}
 		f.rules = append(f.rules, own...)
 		return err

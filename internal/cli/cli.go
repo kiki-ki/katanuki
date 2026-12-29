@@ -20,6 +20,8 @@ const guide = `# katanuki
 2. katanuki check --changed ファイル を実行する。ファイルにしない文は katanuki check - に渡す
 3. 出力の最後に出る直し方に従い、もう一度 check する。直さなかった指摘は、理由をユーザーに伝える
 
+指摘を消すためだけに、ignore でファイルを検査から外さない。
+
 ユーザーが言葉づかいの決まりを示したら、プロジェクトの katanuki.yaml に足し、katanuki test を通す。
 書き方は、このスキーマを読む: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
 `
@@ -102,7 +104,7 @@ func (a *app) run(args []string, version string) (bool, error) {
 }
 
 func (a *app) guide(version string) error {
-	rules, err := rule.Load(".")
+	config, err := rule.Load(".")
 	if err != nil {
 		return err
 	}
@@ -112,19 +114,19 @@ func (a *app) guide(version string) error {
 	}
 	commands, _, _ := strings.Cut(usage, "\nAgents:")
 	fmt.Fprintf(a.out, guide+"\n## コマンド\n\n```\n%s```\n\n## 有効な規則\n\n", ref, commands)
-	for _, r := range rules {
+	for _, r := range config.Rules {
 		fmt.Fprintf(a.out, "- %s: %s\n", r.ID, r)
 	}
 	return nil
 }
 
 func (a *app) rules(word string) error {
-	rules, err := rule.Load(".")
+	config, err := rule.Load(".")
 	if err != nil {
 		return err
 	}
 	found := false
-	for _, r := range rules {
+	for _, r := range config.Rules {
 		if line := fmt.Sprintf("%s: %s", r.ID, r); strings.Contains(line, word) {
 			found = true
 			fmt.Fprintf(a.out, "%s: %s\n", r.Place, line)
@@ -137,14 +139,14 @@ func (a *app) rules(word string) error {
 }
 
 func (a *app) test() (bool, error) {
-	rules, err := rule.Load(".")
+	config, err := rule.Load(".")
 	if err != nil {
 		return false, err
 	}
 	var w worker
 	defer w.close()
 	failed, count := false, 0
-	for _, r := range rules {
+	for _, r := range config.Rules {
 		e, err := w.compile([]rule.Rule{r})
 		if err != nil {
 			return false, err
@@ -171,6 +173,6 @@ func (a *app) test() (bool, error) {
 			}
 		}
 	}
-	fmt.Fprintf(a.out, "checked %d rules and %d examples\n", len(rules), count)
+	fmt.Fprintf(a.out, "checked %d rules and %d examples\n", len(config.Rules), count)
 	return failed, nil
 }

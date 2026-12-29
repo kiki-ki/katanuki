@@ -1,5 +1,5 @@
 name: katanuki
-description: Proofread Japanese text on the lines a pull request changes
+description: Proofread Japanese text
 branding:
   icon: map-pin
   color: red
@@ -8,6 +8,9 @@ inputs:
   paths:
     description: Files and directories to check, separated by spaces
     default: .
+  scope:
+    description: "Lines to check: changed (the lines a pull request changes) or all"
+    default: changed
 
 runs:
   using: composite
@@ -24,15 +27,26 @@ runs:
         archive=$(ls "katanuki_${version}_$PLATFORM".tar.*)
         gh attestation verify "$archive" --repo kiki-ki/katanuki --signer-workflow kiki-ki/katanuki/.github/workflows/release.yml
         tar -xf "$archive" katanuki
-    - name: Check the changed lines
+    - name: Check the text
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
         PATHS: ${{ inputs.paths }}
+        SCOPE: ${{ inputs.scope }}
       run: |
-        # GitHub checks out a merge commit, whose first parent is the base branch.
-        base="$GITHUB_SHA^1"
-        git rev-parse --quiet --verify "$base" > /dev/null ||
-          git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=2 origin "$GITHUB_SHA"
+        case "$SCOPE" in
+          changed)
+            # GitHub checks out a merge commit, whose first parent is the base branch.
+            base="$GITHUB_SHA^1"
+            git rev-parse --quiet --verify "$base" > /dev/null ||
+              git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=2 origin "$GITHUB_SHA"
+            lines=(--changed-since "$base")
+            ;;
+          all) lines=() ;;
+          *)
+            echo "::error::scope must be changed or all, not \"$SCOPE\""
+            exit 2
+            ;;
+        esac
         echo "::add-matcher::$GITHUB_ACTION_PATH/.github/problem-matcher.json"
-        "$RUNNER_TEMP/katanuki" check --changed-since "$base" $PATHS
+        "$RUNNER_TEMP/katanuki" check "${lines[@]}" $PATHS

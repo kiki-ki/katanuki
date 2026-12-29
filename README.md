@@ -89,6 +89,12 @@ rules:
 
 書ける項目は[スキーマ](katanuki.schema.json)にある。1 行目を書いておくと、エディタで補完と検査が効く。
 
+検査しないファイルやフォルダーは、`ignore` に書く。
+
+```yaml
+ignore: ["**/CHANGELOG.md", docs/generated]
+```
+
 ## CI で使う
 
 プルリクエストで変えた行の指摘だけを、その行に表示する。前からある指摘では失敗しない。
@@ -100,6 +106,8 @@ rules:
   with:
     paths: docs/
 ```
+
+変えた行だけでなく、文書全体を調べるときは `scope: all` を足す。`push` で動くジョブでも使える。
 
 規則は、手元と同じ `katanuki.yaml` で変えられる。
 
