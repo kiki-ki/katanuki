@@ -21,11 +21,9 @@ build: $(DICT)/sys.dic ## build the binary
 	CGO_ENABLED=0 go build -ldflags "-s -w -X main.version=$(VERSION)" -o bin/katanuki ./cmd/katanuki
 
 .PHONY: test
-test: $(DICT)/sys.dic ## run all tests and measure coverage
+test: $(DICT)/sys.dic ## run all tests
 	go vet ./...
-	mkdir -p bin
-	go test -coverpkg=./... -coverprofile=bin/coverage.out ./...
-	go tool cover -func=bin/coverage.out | tail -n 1
+	go test ./...
 
 .PHONY: lint
 lint: $(DICT)/sys.dic ## run linter and vulnerability check
