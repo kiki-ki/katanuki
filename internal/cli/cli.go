@@ -20,7 +20,7 @@ const guide = `# katanuki
 2. katanuki check --changed ファイル を実行する。ファイルにしない文は katanuki check - に渡す
 3. 出力の最後に出る直し方に従い、もう一度 check する。直さなかった指摘は、理由をユーザーに伝える
 
-指摘を消すためだけに、ignore や katanuki-disable で検査から外さない。
+指摘を消すためだけに、ignore でファイルを検査から外さない。
 
 ユーザーが言葉づかいの決まりを示したら、プロジェクトの katanuki.yaml に足し、katanuki test を通す。
 書き方は、このスキーマを読む: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
