@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -38,6 +39,8 @@ var (
 	samples  = map[string][]string{action: {"調査", "検討"}, noun: {"部署", "都市"}, number: {"20", "30"}}
 )
 
+func kinds() []string { return slices.Sorted(maps.Keys(samples)) }
+
 func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	p := pattern{rule: r}
 	used := map[string]string{}
@@ -47,7 +50,7 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	for _, m := range variable.FindAllStringSubmatchIndex(wording, -1) {
 		name, kind := wording[m[2]:m[3]], wording[m[4]:m[5]]
 		if samples[kind] == nil {
-			return p, fmt.Errorf("<%s> is not a variable; use <action>, <noun> or <number>, and <action2> for a second one", name)
+			return p, fmt.Errorf("<%s> is not a variable; use <%s>, or a name such as <action2> for a second one", name, strings.Join(kinds(), ">, <"))
 		}
 		if count[kind] == len(samples[kind]) || used[name] != "" {
 			return p, fmt.Errorf("a variable is repeated, or there are too many of one kind: %s", rule.Quote(wording))
