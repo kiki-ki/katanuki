@@ -23,6 +23,8 @@ func (t Token) InflectsAsAdjective() bool {
 	return t.POS == "形容詞" || t.POS == "助動詞" && t.Base == "ない"
 }
 
+func (t Token) IsKnown() bool { return t.Reading != "" }
+
 func (t Token) IsNoun() bool { return t.POS == "名詞" }
 
 func (t Token) IsPolite() bool {

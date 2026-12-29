@@ -30,9 +30,10 @@ type target struct {
 }
 
 type pattern struct {
-	rule rule.Rule
-	from []element
-	to   []target
+	rule     rule.Rule
+	from     []element
+	to       []target
+	spelling string
 }
 
 var (
@@ -44,6 +45,9 @@ func kinds() []string { return slices.Sorted(maps.Keys(samples)) }
 
 func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	p := pattern{rule: r}
+	if changesOnlySpelling(r, wording) {
+		p.spelling = wording
+	}
 	used := map[string]string{}
 	count := map[string]int{}
 	var filled strings.Builder

@@ -182,6 +182,35 @@ func TestUnknownWords(t *testing.T) {
 	}
 }
 
+func TestSpellingInCompounds(t *testing.T) {
+	e := newEngine(t, "サーバ: サーバー", "スケジューラ: スケジューラー", "セレクタ: セレクター", "メモリー: メモリ")
+	for _, c := range []struct{ in, out, left string }{
+		{"サーバ管理と、メールサーバの設定。", "サーバー管理と、メールサーバーの設定。", ""},
+		{"クラウドスケジューラが動く。", "クラウドスケジューラーが動く。", ""},
+		{"共有メモリー領域を使う。", "共有メモリ領域を使う。", ""},
+		{"サーバー管理とクラウドスケジューラー。", "サーバー管理とクラウドスケジューラー。", ""},
+		{"サーバントを呼ぶ。", "サーバントを呼ぶ。", ""},
+		{"セレクタブルな項目。", "セレクタブルな項目。", partOfFollowing},
+		{"サーバサイドで動かす。", "サーバサイドで動かす。", partOfFollowing},
+	} {
+		found := check(t, e, c.in)
+		if got, _ := Apply(c.in, found); got != c.out {
+			t.Errorf("%s: got %s, want %s", c.in, got, c.out)
+		}
+		left := ""
+		for _, f := range found {
+			left += f.Note
+		}
+		if left != c.left {
+			t.Errorf("%s: got note %q, want %q", c.in, left, c.left)
+		}
+	}
+	wording := newEngine(t, "サーバ: ホスト")
+	if found := check(t, wording, "サーバ管理。"); len(found) != 1 || found[0].Action != Suggest {
+		t.Errorf("a change of wording in a compound: got %+v, want a suggestion", found)
+	}
+}
+
 func TestSpecialRaRowVerbs(t *testing.T) {
 	e := newEngine(t, "下さる: くださる")
 	in := "見て下さい。見て下さいませ。貸して下さった。貸して下さらない。貸して下されば。"

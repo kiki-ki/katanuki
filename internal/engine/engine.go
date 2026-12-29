@@ -60,6 +60,9 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 		if err != nil {
 			return nil, err
 		}
+		if ts, err = e.splitCompounds(ts); err != nil {
+			return nil, err
+		}
 		sentences = append(sentences, split(b, ts)...)
 		for i := 0; i < len(ts); {
 			var best match
