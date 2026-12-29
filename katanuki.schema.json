@@ -14,7 +14,7 @@
       "oneOf": [{ "$ref": "#/$defs/base" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/base" } }]
     },
     "ignore": {
-      "description": "検査しないファイルとフォルダー。このファイルからの相対パスで書き、* も使える",
+      "description": "検査しないファイルとフォルダー。このファイルからの相対パスで書く。* は 1 階層の名前に一致する",
       "$ref": "#/$defs/texts"
     },
     "style": {
