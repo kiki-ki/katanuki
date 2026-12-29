@@ -52,18 +52,10 @@ runs:
         fi
         findings="$RUNNER_TEMP/katanuki.json"
         "$RUNNER_TEMP/katanuki" check --json $PATHS > "$findings" || [ $? -eq 1 ] || { cat "$findings"; exit 1; }
-        jq -c '.[] | ([
-          "\(.action): \(.text)",
-          (.suggestions // [] | select(. != []) | "-> " + join(" or ")),
-          (.note // empty),
-          "[\(.rule)]"
-        ] | join(" ")) as $message | {
-          message: $message,
-          original_output: "\(.file):\(.line):\(.column): \($message)",
-          location: {path: .file, range: {
-            start: {line, column},
-            end: {line: (.line + (.text | split("\n") | length) - 1)}
-          }}
+        jq -c '.[] | {
+          message: "\(.action): \(.text) \(.suggestions // [] | map("-> " + .) | join(" ")) \(.note // "") [\(.rule)]",
+          original_output: .text,
+          location: {path: .file, range: {start: {line, column}, end: {line: (.line + (.text | split("\n") | length) - 1)}}}
         }' "$findings" |
           reviewdog -f=rdjsonl -name=katanuki -reporter="$REPORTER" -filter-mode="$FILTER_MODE" -fail-level="$FAIL_LEVEL" ||
           { [ $? -eq 1 ] && [ "$FAIL_LEVEL" = none ]; }
