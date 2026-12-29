@@ -1,6 +1,6 @@
 {
   "name": "katanuki",
-  "description": "日本語の言い回しを、決めた規則にそろえる",
+  "description": "Keep Japanese wording consistent, conjugations and all",
   "version": "0.0.0",
   "author": { "name": "kiki-ki" }
 }

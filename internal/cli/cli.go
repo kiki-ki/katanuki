@@ -17,7 +17,7 @@ import (
 //go:embed guide.md
 var guide string
 
-const usage = `katanuki は、日本語の言い回しを決めた規則にそろえる。
+const usage = `katanuki は、日本語の言葉づかいを、活用ごと整える。
 
 使い方:
   katanuki check ファイル...      規則から外れた箇所を示す

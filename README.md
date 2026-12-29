@@ -1,10 +1,10 @@
 # 📌 katanuki
 
-A CLI that finds and fixes Japanese wording by rules, aware of verb conjugation.
+Keep Japanese wording consistent, conjugations and all.
 
 > *言葉のメンテナンスは、板菓子を針でくり抜く縁日の「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」のように、息を詰める作業である。*
 
-日本語の言い回しを、決めた規則にそろえるコマンドラインツール。
+日本語の言葉づかいを、活用ごと整えるコマンドラインツール。
 
 ```sh
 $ katanuki check -e '確認する: 確かめる' docs/

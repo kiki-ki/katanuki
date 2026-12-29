@@ -47,7 +47,7 @@ homebrew_casks:
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
     directory: Casks
     homepage: https://github.com/kiki-ki/katanuki
-    description: "Align Japanese wording with rules"
+    description: "Keep Japanese wording consistent, conjugations and all"
     hooks:
       post:
         install_steps: |
