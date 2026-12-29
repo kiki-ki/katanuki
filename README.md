@@ -1,10 +1,10 @@
 # 📌 katanuki
 
-A linter for Japanese wording that fixes conjugated forms too.
+A linter that proofreads Japanese text and fixes conjugated forms too.
 
 > *言葉のメンテナンスは、板菓子を針でくり抜く縁日の「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」のように、息を詰める作業である。*
 
-日本語の言葉づかいをそろえるリンター。活用に合わせて自動で直す。
+日本語の文章を校正するリンター。活用に合わせて自動で直す。
 
 ```sh
 $ katanuki check -e '確認する: 確かめる' docs/

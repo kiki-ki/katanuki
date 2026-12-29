@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json",
   "title": "katanuki.yaml",
-  "description": "日本語の言葉づかいの設定",
+  "description": "katanuki の設定",
   "type": "object",
   "required": ["version"],
   "anyOf": [{ "required": ["style"] }, { "required": ["rules"] }, { "required": ["extends"] }],

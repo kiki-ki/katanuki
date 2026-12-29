@@ -25,7 +25,7 @@ const guide = `# katanuki
 書き方は、このスキーマを読む: https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
 `
 
-const usage = `katanuki は、日本語の言葉づかいをそろえるリンター。活用に合わせて自動で直す。
+const usage = `katanuki は、日本語の文章を校正するリンター。活用に合わせて自動で直す。
 
 使い方:
   katanuki check ファイル...      規則から外れた箇所を示す
