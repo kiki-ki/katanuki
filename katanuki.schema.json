@@ -14,7 +14,7 @@
       "oneOf": [{ "$ref": "#/$defs/base" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/base" } }]
     },
     "style": {
-      "description": "文書全体の書き方。どの項目も、false で外せる",
+      "description": "文や文書の全体を見て、数えたり比べたりして調べること。どの項目も、false で外せる",
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
@@ -39,7 +39,7 @@
       }
     },
     "rules": {
-      "description": "ID と規則の対応。extends した規則と同じ ID なら上書きする",
+      "description": "特定の言い方を見つけて、直すか書き手に問う規則。ID と規則の対応で書く。extends した規則と同じ ID なら上書きする",
       "type": "object",
       "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
       "additionalProperties": {
