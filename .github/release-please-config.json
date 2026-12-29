@@ -9,10 +9,7 @@
   "force-tag-creation": true,
   "packages": {
     ".": {
-      "extra-files": [
-        { "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" },
-        { "type": "generic", "path": "README.md" }
-      ]
+      "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
     }
   }
 }

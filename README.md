@@ -92,15 +92,11 @@ rules:
 
 `pull_request` で動く GitHub Actions のジョブで、`actions/checkout` のあとに足す。`actions/checkout` に `ref` は指定しない。
 
-<!-- x-release-please-start-version -->
-
 ```yaml
-- uses: kiki-ki/katanuki@v0.4.0
+- uses: kiki-ki/katanuki@vX.Y.Z
   with:
     paths: docs/
 ```
-
-<!-- x-release-please-end -->
 
 規則は、手元と同じ `katanuki.yaml` で変えられる。
 
