@@ -6,7 +6,7 @@ version: 1
 
 style:
   tone: auto # 建議 Ⅲ-1 イ
-  max-sentence-length: 100 # 建議 Ⅲ-3 ア。50 から 60 字で見直すとあるので、明らかに長い文だけを示す
+  max-sentence-length: 60 # 建議 Ⅲ-3 ア
 
 rules:
   verbose-dekiru:
