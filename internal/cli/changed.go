@@ -28,7 +28,7 @@ func (r ranges) overlap(first, last int) bool {
 
 var hunk = regexp.MustCompile(`(?m)^@@ -\S+ \+(\d+)(?:,(\d+))? @@`)
 
-func changedLines(file string) (ranges, error) {
+func changedLines(file, base string) (ranges, error) {
 	if file == "-" {
 		return nil, errors.New("--changed does not work with standard input")
 	}
@@ -48,7 +48,7 @@ func changedLines(file string) (ranges, error) {
 	if tracked == "" {
 		return everyLine, nil
 	}
-	diff, err := git("diff", "--unified=0", "--no-color", "--no-ext-diff", "HEAD", "--", path)
+	diff, err := git("diff", "--unified=0", "--no-color", "--no-ext-diff", "--merge-base", "--end-of-options", base, "--", path)
 	if err != nil {
 		return nil, err
 	}

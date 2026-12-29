@@ -46,6 +46,7 @@ brew install --cask kiki-ki/tap/katanuki
 ```sh
 katanuki check docs/               # 規則から外れた箇所を示す
 katanuki check --changed docs/     # git で変えた行だけを調べる
+katanuki check --changed=main docs/  # main から枝分かれしたあとに変えた行だけを調べる
 katanuki fix docs/                 # 安全な箇所を直し、残りを示す
 katanuki find '確認する' docs/     # 活用も含めて探す
 ```
