@@ -90,22 +90,14 @@ rules:
 
 プルリクエストで変えた行の指摘だけを、その行に表示する。前からある指摘では失敗しない。
 
+`pull_request` で動く GitHub Actions のジョブで、`actions/checkout` のあとに足す。
+
 <!-- x-release-please-start-version -->
 
 ```yaml
-on: pull_request
-
-permissions:
-  contents: read
-
-jobs:
-  katanuki:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: kiki-ki/katanuki@v0.4.0
-        with:
-          paths: docs/
+- uses: kiki-ki/katanuki@v0.4.0
+  with:
+    paths: docs/
 ```
 
 <!-- x-release-please-end -->
