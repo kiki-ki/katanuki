@@ -215,7 +215,7 @@ rules:
 
 func TestChanged(t *testing.T) {
 	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
-	git, write := repository(t)
+	git, write := newRepository(t)
 	write("a.md", "右の一。\n\n右の二。\n\n右の三。\n")
 	if code, _, errOut := run(t, "", "check", "--changed", "."); code != 2 || !strings.HasPrefix(errOut, "katanuki: a.md: git: ") {
 		t.Errorf("outside git: exit %d: %s", code, errOut)
@@ -240,7 +240,7 @@ func TestChanged(t *testing.T) {
 
 func TestChangedSinceBase(t *testing.T) {
 	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
-	git, write := repository(t)
+	git, write := newRepository(t)
 	write("a.md", "右の一。\n\n二。\n\n三。\n")
 	git("init", "-qb", "main")
 	git("add", "a.md")
@@ -274,7 +274,33 @@ func TestChangedSinceBase(t *testing.T) {
 	}
 }
 
-func repository(t *testing.T) (git func(...string), write func(file, text string)) {
+func TestChangedSinceBaseFollowsRenames(t *testing.T) {
+	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	git, write := newRepository(t)
+	text := "右の一。\n\n二。\n\n三。\n\n四。\n"
+	for _, file := range []string{"moved.md", "edited.md", "same.md"} {
+		write(file, file+text)
+	}
+	git("init", "-qb", "main")
+	git("add", ".")
+	git("commit", "-qm", "a")
+	if err := os.Mkdir("docs", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	git("mv", "moved.md", "docs/移動 1.md")
+	git("mv", "edited.md", `docs/"edited".md`)
+	write(`docs/"edited".md`, "edited.md"+text+"\n++ same.md\n@@ -1 +1 @@\n右の五。\n")
+	want := "docs/\"edited\".md:11:1: fix: \"右\" -> \"左\" [a]\n"
+	if code, out, errOut := run(t, "", "check", "--changed", "."); code != 1 || out != want {
+		t.Errorf("exit %d: %s%s", code, out, errOut)
+	}
+	t.Chdir("docs")
+	if _, out, _ := run(t, "", "check", "--changed", "."); "docs/"+out != want {
+		t.Errorf("in a subdirectory: %s", out)
+	}
+}
+
+func newRepository(t *testing.T) (git func(...string), write func(file, text string)) {
 	git = func(args ...string) {
 		t.Helper()
 		args = append([]string{"-c", "user.name=a", "-c", "user.email=a@example.com", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"}, args...)
