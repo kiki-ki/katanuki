@@ -159,7 +159,7 @@ func checkStyle(source string, sentences []sentence, r rule.Rule) (found []Findi
 			}
 		}
 	}
-	if r.Style.SingleTari {
+	if r.Style.RepeatTari {
 		for _, s := range sentences {
 			if s.singleTari {
 				report(s, "たり is used only once; add it to the last item too")

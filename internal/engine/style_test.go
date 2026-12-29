@@ -101,8 +101,8 @@ func TestStyleOfLines(t *testing.T) {
 	t.Run("a plain text list after a byte order mark", func(t *testing.T) { checkExpectedFindings(t, e, "\ufeff- 直す。", false) })
 }
 
-func TestSingleTari(t *testing.T) {
-	e := styleEngine(t, rule.Style{SingleTari: true})
+func TestRepeatTari(t *testing.T) {
+	e := styleEngine(t, rule.Style{RepeatTari: true})
 	for _, line := range []string{
 		"⟦本を読んだり書く。⟧",
 		"⟦保存したり、共有することができます。⟧",

@@ -12,7 +12,7 @@ import (
 type Style struct {
 	Tone              Tone
 	MaxSentenceLength int
-	SingleTari        bool
+	RepeatTari        bool
 }
 
 type Tone string
@@ -37,7 +37,7 @@ func (s Style) String() string {
 	if s.Tone != "" {
 		return s.Tone.String()
 	}
-	if s.SingleTari {
+	if s.RepeatTari {
 		return "たり on every item"
 	}
 	return fmt.Sprintf("up to %d characters", s.MaxSentenceLength)
@@ -50,13 +50,13 @@ func readStyles(n *yaml.Node) (rules []Rule, err error) {
 	err = eachField(n, func(key, value *yaml.Node) (err error) {
 		r := Rule{ID: "style." + key.Value, Place: Place{Line: value.Line}, disabled: isFalse(value)}
 		switch {
-		case !slices.Contains([]string{"tone", "max-sentence-length", "single-tari"}, key.Value):
-			return at(key, "unknown field %s in style; use tone, max-sentence-length or single-tari", Quote(key.Value))
+		case !slices.Contains([]string{"tone", "max-sentence-length", "repeat-tari"}, key.Value):
+			return at(key, "unknown field %s in style; use tone, max-sentence-length or repeat-tari", Quote(key.Value))
 		case r.disabled:
 		case key.Value == "tone":
 			r.Style.Tone, err = readTone(value)
-		case key.Value == "single-tari":
-			r.Style.SingleTari, err = readOn(value)
+		case key.Value == "repeat-tari":
+			r.Style.RepeatTari, err = readOn(value)
 		default:
 			r.Style.MaxSentenceLength, err = readLimit(value)
 		}
