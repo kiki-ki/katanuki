@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
@@ -118,11 +119,29 @@ func (e *Engine) target(text string, used map[string]string) (target, error) {
 	return target{text, words[len(words)-1]}, nil
 }
 
-func same(pattern, text *morph.Token) bool {
-	if pattern.Surface == text.Surface {
-		return true
+// spelledDifferently reports whether the two are one word written with or without kanji or
+// okurigana. The lemma alone is not enough: 見る and 診る share one.
+func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
+	w := &p.from[e].word
+	atStart := e == 0 && w.Lemma != "出来る" && !w.IsFormalNoun()
+	if atStart || w.POS != t.POS || w.Type != t.Type || w.Lemma != t.Lemma {
+		return false
 	}
-	return pattern.POS == text.POS && pattern.Lemma == text.Lemma
+	mine, theirs := kanji(w.Base), kanji(t.Base)
+	if mine != "" && theirs != "" {
+		return mine == theirs
+	}
+	afterTe := e > 0 && slices.Contains([]string{"て", "で"}, p.from[e-1].word.Surface)
+	return afterTe || w.Lemma == "出来る" || w.IsFormalNoun()
+}
+
+func kanji(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Han, r) {
+			return r
+		}
+		return -1
+	}, s)
 }
 
 type match struct {
@@ -167,8 +186,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			return false
 		}
 		if e == len(p.from)-1 && el.word.Inflects() {
-			if t.POS == el.word.POS && (t.Base == el.word.Base || e > 0 && el.word.Lemma == t.Lemma) ||
-				el.word.Base == "できる" && t.Base == "出来る" ||
+			if t.POS == el.word.POS && t.Base == el.word.Base || p.spelledDifferently(e, t) ||
 				e > 0 && el.word.Base == "ない" && t.Base == "ない" {
 				return walk(e+1, i+1)
 			}
@@ -178,7 +196,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			}
 			return false
 		}
-		if (el.word.Surface == t.Surface || e > 0 && same(&el.word, t)) && walk(e+1, i+1) {
+		if (el.word.Surface == t.Surface || el.word.Form == t.Form && p.spelledDifferently(e, t)) && walk(e+1, i+1) {
 			return true
 		}
 		// The dictionary may split an unknown word such as サインイン differently in

@@ -10,7 +10,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/kiki-ki/katanuki/internal/morph/column"
 )
@@ -82,11 +81,10 @@ func slim(b []byte) ([]byte, error) {
 		if !ok {
 			return nil, errors.New("a feature does not end")
 		}
-		all := strings.Split(string(feature), ",")
-		if len(all) <= column.Last {
+		row, ok := column.Select(string(feature))
+		if !ok {
 			return nil, fmt.Errorf("too few columns: %s", feature)
 		}
-		row := strings.Join(column.Select(all), ",")
 		offset, seen := offsets[row]
 		if !seen {
 			offset = uint32(kept.Len())

@@ -42,7 +42,7 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 			if ok && m.potential {
 				word, ok = potential(word)
 			}
-			head := to.last.Base
+			head := to.last.Surface
 			if ok {
 				var h, t string
 				if h, t, ok = inflect(word, last, next); ok {
@@ -104,11 +104,13 @@ func risk(ts []morph.Token, m match, output string) string {
 	}
 	if i > 0 {
 		prev := ts[i-1]
-		touching := prev.End == first.Start
+		countsTimes := slices.Contains([]string{"度", "回", "再度", "毎回"}, prev.Surface)
+		touching := prev.End == first.Start && !countsTimes
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
-		joined := prev.Surface == "と" || prev.POS == "接続詞" && noun(i-2) || prev.Surface == "や" || prev.Surface == "とか" ||
+		joined := slices.Contains([]string{"と", "や", "たり", "だり", "なり", "やら"}, prev.Surface) || prev.POS == "接続詞" && noun(i-2) ||
+			i > 1 && slices.Contains([]string{"とか", "または", "又は", "ならびに", "並びに"}, ts[i-2].Surface+prev.Surface) && noun(i-3) ||
 			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && !ts[i-2].IsAdverbial()
-		if first.POS == "名詞" {
+		if first.IsNoun() {
 			if (touching && (prev.IsNoun() || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
 				return partOfPreceding
 			}
@@ -116,7 +118,7 @@ func risk(ts []morph.Token, m match, output string) string {
 				return "may be listed together with the preceding word"
 			}
 		}
-		if nominal && (prev.POS == "助詞" && prev.Surface == "の" || prev.POS == "連体詞" || prev.POS == "助動詞" ||
+		if nominal && (prev.POS == "助詞" && prev.Surface == "の" || prev.POS == "連体詞" || prev.POS == "助動詞" && prev.Form != "連用形-ニ" ||
 			prev.Inflects() && prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という") {
 			return "the preceding words may modify the noun"
 		}

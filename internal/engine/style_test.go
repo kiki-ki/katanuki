@@ -52,6 +52,13 @@ func TestToneOfSentence(t *testing.T) {
 	}
 }
 
+func TestFullStopBeforeStraightQuote(t *testing.T) {
+	found := check(t, styleEngine(t, rule.Style{Tone: rule.Polite}), "使う。\"これも使う。")
+	if len(found) != 2 {
+		t.Errorf("got %+v, want both sentences", found)
+	}
+}
+
 func TestToneFollowsTheDocument(t *testing.T) {
 	e := styleEngine(t, rule.Style{Tone: rule.Auto})
 	for source, want := range map[string][]string{

@@ -169,6 +169,83 @@ func TestActions(t *testing.T) {
 	}
 }
 
+func TestSafeFixes(t *testing.T) {
+	const (
+		can       = "<action>が可能です: <action>できます"
+		canPlain  = "<action>が可能な: <action>できる"
+		canBe     = "<action>することが可能である: <action>できる"
+		do        = "<action>を行う: <action>する"
+		untouched = ""
+	)
+	for _, c := range []struct{ rule, in, want string }{
+		{can, "利用が可能です。", "利用できます。"},
+		{can, "利用が可能でした。", untouched},
+		{can, "利用が可能でしょう。", untouched},
+		{canPlain, "利用が可能な機能。", "利用できる機能。"},
+		{canPlain, "利用が可能なら進む。", untouched},
+		{canPlain, "利用が可能だった。", untouched},
+		{canPlain, "利用が可能ではない。", untouched},
+		{canPlain, "利用が可能に見える。", untouched},
+		{canBe, "利用することが可能で、便利だ。", untouched},
+		{"使います: 用います", "使いました。", untouched},
+		{"確認したい: 確かめたい", "確認したかった。", untouched},
+
+		{do, "調査を行えない。", untouched},
+		{do, "調査を行えます。", untouched},
+		{do, "調査を行なった。", "調査した。"},
+		{do, "調査をおこなう。", untouched},
+		{do, "作成または変更を行う。", untouched},
+		{do, "作成ならびに変更を行う。", untouched},
+		{do, "作成とか変更を行う。", untouched},
+		{do, "作成したり変更を行う。", untouched},
+		{do, "読みやすい調査を行う。", untouched},
+		{do, "信じがたい調査を行う。", untouched},
+		{do, "子供らしい発表を行う。", untouched},
+		{do, "定期的に確認を行う。", "定期的に確認する。"},
+		{do, "そのまま削除を行う。", "そのまま削除する。"},
+		{"確認する: 確かめる", "もう一度確認します。再度確認します。", "もう一度確かめます。再度確かめます。"},
+		{"簡単: 容易", "操作簡単な道具。", untouched},
+		{"簡単: 容易", "安全・簡単な操作。", untouched},
+		{"簡単: 容易", "簡単な操作。", "容易な操作。"},
+
+		{"を見る: を確かめる", "患者を診る。", untouched},
+		{"型を取る: 型を抜く", "型を撮る。", untouched},
+		{"て頂く: ていただく", "見て頂いた。見て頂けますか。", "見ていただいた。見て頂けますか。"},
+		{"ときは: 場合は", "時は進む。", "場合は進む。"},
+
+		{"表示される: 出る", "表示されます。表示された。", "出ます。出た。"},
+		{"<action>が行われる: <action>される", "調査が行われました。", "調査されました。"},
+		{"確認させる: 確かめさせる", "確認させた。", "確かめさせた。"},
+		{"見ちゃう: 見てしまう", "見ちゃった。", "見てしまった。"},
+		{"確認する: 読む", "確認してらっしゃる。", "読んでらっしゃる。"},
+		{"確認する: 読む", "それを確認しなさそうだ。", "それを読まなさそうだ。"},
+		{"食べる: 飲む", "食べざるを得ない。", "飲まざるを得ない。"},
+		{"見る: 確認する", "見ざるを得ない。", "確認せざるを得ない。"},
+		{"確認する: 見る", "確認すりゃ。", untouched},
+		{"急ぐ: 食べる", "急げます。", untouched},
+		{"用いる: 使う", "設定を用いよ。", untouched},
+		{"確認する: 行く", "確認した。", "行った。"},
+		{"変更する: 調査する", "変更すべきだ。", "調査すべきだ。"},
+		{"確認する: 愛する", "確認しない。", untouched},
+		{"渡す: くれる", "渡せ。", untouched},
+		{"頼む: 乞う", "頼んだ。", untouched},
+	} {
+		want := c.want
+		if want == untouched {
+			want = c.in
+		}
+		if got, _ := Apply(c.in, check(t, newEngine(t, c.rule), c.in)); got != want {
+			t.Errorf("%s: %s: got %s, want %s", c.rule, c.in, got, want)
+		}
+	}
+	for _, c := range []struct{ replace, want string }{{"確かめません", "確かめません"}, {"確かめるだろう", "確かめるだろう"}} {
+		found := check(t, newEngine(t, "確認する: "+c.replace), "確認した。")
+		if len(found) != 1 || !slices.Equal(found[0].Suggestions, []string{c.want}) {
+			t.Errorf("%s: got %+v", c.replace, found)
+		}
+	}
+}
+
 func TestUnknownWords(t *testing.T) {
 	for _, word := range []string{"サインイン", "ログイン", "デプロイ", "コミット", "プルダウン", "リファクタリング", "オンボーディング", "確認", "申請"} {
 		e := newEngine(t, word+"する: 直す", "<action>することができる: <action>できる")

@@ -36,7 +36,10 @@ func (t Token) IsNumber() bool { return t.Sub == "数詞" }
 
 // IsFormalNoun reports whether the noun only gives a clause a grammatical role, as こと does in することができる.
 func (t Token) IsFormalNoun() bool {
-	return t.IsNoun() && slices.Contains([]string{"事", "時", "為", "訳", "所", "物", "筈", "儘", "限り"}, t.Lemma)
+	return t.Sub == "助動詞語幹" || t.IsNoun() && slices.Contains([]string{
+		"こと", "事", "とき", "時", "ため", "為", "わけ", "訳", "ところ", "所", "もの", "物", "はず", "筈", "まま", "儘",
+		"うえ", "うち", "ほう", "とおり", "たび", "かわり", "つもり", "かぎり", "限り",
+	}, t.Surface)
 }
 
 // TakesSuru leaves out nouns made from verbs, such as 置き換え, whose verb reads better than 置き換えする.
@@ -60,6 +63,18 @@ func (t Token) IsPolite() bool {
 
 func (t Token) EndsSentence() bool {
 	return t.POS == "補助記号" || t.POS == "記号" || t.POS == "空白" || t.Sub == "終助詞"
+}
+
+// inflectingClass names words such as れる, てる and っぽい after the way they inflect.
+// UniDic calls them auxiliaries and suffixes.
+func inflectingClass(t Token) string {
+	switch {
+	case t.POS == "助動詞" && (t.Type == "助動詞-レル" || strings.HasPrefix(t.Type, "五段") || strings.Contains(t.Type, "一段")), t.Sub == "動詞的":
+		return "動詞"
+	case t.Sub == "形容詞的":
+		return "形容詞"
+	}
+	return t.POS
 }
 
 type Analyzer struct{ tagger mecab.MeCab }
@@ -97,9 +112,20 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 		if t.Base == "*" || t.Base == "" {
 			t.Base, t.Lemma = surface, surface
 		}
+		t.POS = inflectingClass(t)
+		if t.Type == "文語サ行変格" && t.Base == "す" {
+			t.Type, t.Base = "サ行変格", "する"
+		}
 		t.Start = pos + strings.Index(text[pos:], surface)
 		t.End = t.Start + len(surface)
 		pos = t.End
+		// An unknown word can join a full stop to the marks after it, as in 。".
+		if marks, joined := strings.CutPrefix(surface, "。"); joined && marks != "" {
+			stop := t
+			stop.Surface, stop.End = "。", t.Start+len("。")
+			t.Surface, t.Start = marks, stop.End
+			tokens = append(tokens, stop)
+		}
 		tokens = append(tokens, t)
 	}
 	return tokens, nil
