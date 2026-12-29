@@ -26,6 +26,10 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # read the report of main
+      pull-requests: write # comment the report
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,6 +41,48 @@ jobs:
       - run: go mod tidy -diff
       - run: make lint
       - run: make test
+      - uses: k1LoW/gh-setup@5fb38d34ea857e5a942b6fe10f1723e55055f6c0 # v1.11.9
+        with:
+          repo: k1LoW/octocov-go-test-bench
+          version: v1.7.12
+          checksum: c4923fefba953e42bd86f35f929e3efa64cd98541872de8da2c05bd6572d2693
+      - name: Run the benchmarks, and let allocations grow by up to 10%
+        shell: bash
+        run: |
+          make -s bench | octocov-go-test-bench |
+            jq 'map(.acceptables = ["current.AllocsPerOp <= prev.AllocsPerOp * 1.1"])' > bench.json
+      - uses: k1LoW/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278 # v1.5.2
+        with:
+          version: v0.83.5
+          checksum: 3aa6973a8e68036b640dac6ef0c5456dda12289c7abbdaf7b919a036555d8e9c
+        env:
+          OCTOCOV_CUSTOM_METRICS_BENCHMARK: bench.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: badge
+          path: coverage.svg
+
+  badge:
+    if: github.event_name == 'push'
+    needs: [test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push to the badges branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: badges
+          persist-credentials: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: badge
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.svg
+          git diff --cached --quiet || git commit --message "chore: update the coverage badge"
+          git push
 
   package:
     runs-on: ubuntu-latest

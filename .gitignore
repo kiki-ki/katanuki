@@ -1,3 +1,6 @@
 /bin/
 /dist/
 /internal/morph/ipadic/
+/coverage.out
+/coverage.svg
+/bench.json

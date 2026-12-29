@@ -23,8 +23,12 @@ build: $(DICT)/sys.dic ## build the binary
 .PHONY: test
 test: $(DICT)/sys.dic ## run all tests
 	go vet ./...
-	go test ./...
+	go test -coverpkg=./... -coverprofile=coverage.out ./...
 	go test -race ./internal/cli
+
+.PHONY: bench
+bench: $(DICT)/sys.dic ## run the benchmarks
+	@go test -run '^$$' -bench . -benchmem -cpu 1 ./...
 
 .PHONY: lint
 lint: $(DICT)/sys.dic ## run linter and vulnerability check

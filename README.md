@@ -2,6 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/kiki-ki/katanuki)](https://github.com/kiki-ki/katanuki/releases)
 [![CI](https://github.com/kiki-ki/katanuki/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kiki-ki/katanuki/actions/workflows/ci.yml)
+[![Coverage](https://raw.githubusercontent.com/kiki-ki/katanuki/badges/coverage.svg)](https://octocov.dev/kiki-ki/katanuki)
 
 A linter that proofreads Japanese text.
 
@@ -19,6 +20,7 @@ $ echo '調査を行えば、原因を特定することができます。' | ka
 - **活用に合わせて直す**: 基本形で書いた 1 つの規則が、活用した形にも効く
 - **安全な箇所だけを自動で直す**: 前後の語まで見て、迷う箇所は候補か、書き手への問いとして示す
 - **文章だけを調べる**: Markdown のコードや URL、かぎ括弧の中には触れない
+- **速い**: Kubernetes の日本語ページ 660 ファイルを、8 コアの Mac なら 1 秒以内に調べる
 - **1 つのバイナリで動く**: 辞書を内蔵していて、ほかに入れるものはない
 
 ## ユースケース

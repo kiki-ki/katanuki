@@ -9,7 +9,7 @@ import (
 )
 
 func BenchmarkCheck(b *testing.B) {
-	source, err := os.ReadFile("../../README.md")
+	source, err := os.ReadFile("testdata/benchmark.md")
 	if err != nil {
 		b.Fatal(err)
 	}
