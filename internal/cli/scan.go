@@ -88,11 +88,18 @@ func (a *app) scan(command string, args []string) (bool, error) {
 		return false, err
 	}
 
+	lines := slices.Repeat([]ranges{everyLine}, len(files))
+	if base != "" {
+		if lines, err = changedLines(files, base); err != nil {
+			return false, err
+		}
+	}
+
 	results, fixed := []result{}, 0
 	found, counts := make([][]result, len(files)), make([]int, len(files))
 	writes := command == "fix"
 	err = eachFile(files, first, !writes, func(w *worker, i int) (err error) {
-		found[i], counts[i], err = a.scanFile(w, files[i], writes, base)
+		found[i], counts[i], err = a.scanFile(w, files[i], writes, lines[i])
 		return err
 	})
 	if err != nil {
@@ -122,7 +129,7 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	return (len(results) > 0) != (command == "find"), nil
 }
 
-func (a *app) scanFile(w *worker, file string, fix bool, base string) (results []result, fixed int, err error) {
+func (a *app) scanFile(w *worker, file string, fix bool, lines ranges) (results []result, fixed int, err error) {
 	source, err := a.read(file)
 	if err != nil {
 		return nil, 0, err
@@ -134,12 +141,6 @@ func (a *app) scanFile(w *worker, file string, fix bool, base string) (results [
 	e, err := w.engineFor(dir)
 	if err != nil {
 		return nil, 0, err
-	}
-	lines := everyLine
-	if base != "" {
-		if lines, err = changedLines(file, base); err != nil {
-			return nil, 0, rule.Locate(err, rule.Place{File: file}, "")
-		}
 	}
 	check := func() ([]engine.Finding, error) {
 		found, err := e.Check(source, markdown)

@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
 type lineRange struct{ first, last int }
@@ -26,42 +28,85 @@ func (r ranges) overlap(first, last int) bool {
 	return false
 }
 
-var hunk = regexp.MustCompile(`(?m)^@@ -\S+ \+(\d+)(?:,(\d+))? @@`)
+type repository struct {
+	tracked map[string]bool
+	changed map[string]ranges
+}
 
-func changedLines(file, base string) (ranges, error) {
-	if file == "-" {
-		return nil, errors.New("--changed and --changed-since do not work with standard input")
-	}
-	git := func(args ...string) (string, error) {
-		out, err := exec.Command("git", append([]string{"-C", filepath.Dir(file)}, args...)...).Output()
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			err = fmt.Errorf("git: %s", strings.TrimSpace(string(exit.Stderr)))
+func changedLines(files []string, base string) ([]ranges, error) {
+	lines := make([]ranges, len(files))
+	repositories := map[string]*repository{}
+	locations := map[string][]string{}
+	for i, file := range files {
+		if file == "-" {
+			return nil, errors.New("--changed and --changed-since do not work with standard input")
 		}
-		return string(out), err
+		dir := filepath.Dir(file)
+		if locations[dir] == nil {
+			out, err := git(dir, "rev-parse", "--show-toplevel", "--show-prefix")
+			if err != nil {
+				return nil, rule.Locate(err, rule.Place{File: file}, "")
+			}
+			locations[dir] = strings.Split(out, "\n")
+		}
+		root, path := locations[dir][0], locations[dir][1]+filepath.Base(file)
+		if repositories[root] == nil {
+			r, err := openRepository(root, base)
+			if err != nil {
+				return nil, rule.Locate(err, rule.Place{File: file}, "")
+			}
+			repositories[root] = r
+		}
+		lines[i] = everyLine
+		if r := repositories[root]; r.tracked[path] {
+			lines[i] = r.changed[path]
+		}
 	}
-	path := "./" + filepath.Base(file)
-	tracked, err := git("ls-files", "--", path)
+	return lines, nil
+}
+
+var fileOrHunk = regexp.MustCompile(`(?m)^(?:\+\+\+ (.+?)\t?|@@ -\S+ \+(\d+)(?:,(\d+))? @@.*)$`)
+
+func openRepository(root, base string) (*repository, error) {
+	files, err := git(root, "ls-files", "-z")
 	if err != nil {
 		return nil, err
 	}
-	if tracked == "" {
-		return everyLine, nil
-	}
-	diff, err := git("diff", "--unified=0", "--no-color", "--no-ext-diff", "--merge-base", "--end-of-options", base, "--", path)
+	diff, err := git(root, "-c", "core.quotePath=false", "diff", "--unified=0", "--no-color", "--no-ext-diff",
+		"--find-renames", "--dst-prefix=", "--output-indicator-new=>", "--merge-base", "--end-of-options", base, "--")
 	if err != nil {
 		return nil, err
 	}
-	var r ranges
-	for _, m := range hunk.FindAllStringSubmatch(diff, -1) {
-		first, _ := strconv.Atoi(m[1])
+	r := &repository{tracked: map[string]bool{}, changed: map[string]ranges{}}
+	for file := range strings.SplitSeq(files, "\x00") {
+		r.tracked[file] = true
+	}
+	file := ""
+	for _, m := range fileOrHunk.FindAllStringSubmatch(diff, -1) {
+		if m[1] != "" {
+			file = m[1]
+			if unquoted, err := strconv.Unquote(file); err == nil {
+				file = unquoted
+			}
+			continue
+		}
+		first, _ := strconv.Atoi(m[2])
 		count := 1
-		if m[2] != "" {
-			count, _ = strconv.Atoi(m[2])
+		if m[3] != "" {
+			count, _ = strconv.Atoi(m[3])
 		}
 		if count > 0 {
-			r = append(r, lineRange{first, first + count - 1})
+			r.changed[file] = append(r.changed[file], lineRange{first, first + count - 1})
 		}
 	}
 	return r, nil
+}
+
+func git(dir string, args ...string) (string, error) {
+	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).Output()
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		err = fmt.Errorf("git: %s", strings.TrimSpace(string(exit.Stderr)))
+	}
+	return string(out), err
 }
