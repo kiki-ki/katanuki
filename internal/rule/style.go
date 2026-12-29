@@ -3,6 +3,7 @@ package rule
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"go.yaml.in/yaml/v3"
@@ -11,6 +12,7 @@ import (
 type Style struct {
 	Tone              Tone
 	MaxSentenceLength int
+	SingleTari        bool
 }
 
 type Tone string
@@ -35,6 +37,9 @@ func (s Style) String() string {
 	if s.Tone != "" {
 		return s.Tone.String()
 	}
+	if s.SingleTari {
+		return "たり on every item"
+	}
 	return fmt.Sprintf("up to %d characters", s.MaxSentenceLength)
 }
 
@@ -45,11 +50,13 @@ func readStyles(n *yaml.Node) (rules []Rule, err error) {
 	err = eachField(n, func(key, value *yaml.Node) (err error) {
 		r := Rule{ID: "style." + key.Value, Place: Place{Line: value.Line}, disabled: isFalse(value)}
 		switch {
-		case key.Value != "tone" && key.Value != "max-sentence-length":
-			return at(key, "unknown field %s in style; use tone or max-sentence-length", Quote(key.Value))
+		case !slices.Contains([]string{"tone", "max-sentence-length", "single-tari"}, key.Value):
+			return at(key, "unknown field %s in style; use tone, max-sentence-length or single-tari", Quote(key.Value))
 		case r.disabled:
 		case key.Value == "tone":
 			r.Style.Tone, err = readTone(value)
+		case key.Value == "single-tari":
+			r.Style.SingleTari, err = readOn(value)
 		default:
 			r.Style.MaxSentenceLength, err = readLimit(value)
 		}
@@ -65,6 +72,13 @@ func readTone(n *yaml.Node) (Tone, error) {
 		return t, nil
 	}
 	return "", errors.New("write auto, polite or plain, or false to turn the check off")
+}
+
+func readOn(n *yaml.Node) (bool, error) {
+	if n.Tag != "!!bool" || n.Value != "true" {
+		return false, errors.New("write true, or false to turn the check off")
+	}
+	return true, nil
 }
 
 func readLimit(n *yaml.Node) (int, error) {

@@ -16,6 +16,7 @@ type sentence struct {
 	start, end int
 	length     int
 	tone       rule.Tone
+	singleTari bool
 	paragraph  bool
 }
 
@@ -74,11 +75,12 @@ func split(b doc.Block, ts []morph.Token) (sentences []sentence) {
 				tone = toneOf(ts[first : i+1])
 			}
 			sentences = append(sentences, sentence{
-				start:     b.SourceOffsets[start],
-				end:       b.SourceOffsets[end-1] + 1,
-				length:    utf8.RuneCountInString(text),
-				tone:      tone,
-				paragraph: b.Paragraph,
+				start:      b.SourceOffsets[start],
+				end:        b.SourceOffsets[end-1] + 1,
+				length:     utf8.RuneCountInString(text),
+				tone:       tone,
+				singleTari: hasSingleTari(ts[first : i+1]),
+				paragraph:  b.Paragraph,
 			})
 		}
 		first = i + 1
@@ -104,6 +106,19 @@ func toneOf(ts []morph.Token) rule.Tone {
 		return rule.Plain
 	}
 	return ""
+}
+
+func hasSingleTari(ts []morph.Token) bool {
+	count, example := 0, false
+	for i, t := range ts {
+		if t.Sub != "並立助詞" || t.Surface != "たり" && t.Surface != "だり" {
+			continue
+		}
+		count++
+		next := ts[min(i+1, len(ts)-1)]
+		example = next.Base == "する" || next.POS == "助詞" || next.POS == "記号" && next.Surface != "、"
+	}
+	return count == 1 && !example
 }
 
 func unclosed(s string) (n int) {
@@ -141,6 +156,13 @@ func checkStyle(source string, sentences []sentence, r rule.Rule) (found []Findi
 		for _, s := range sentences {
 			if s.length > limit {
 				report(s, fmt.Sprintf("%d characters; split it to fit within %d", s.length, limit))
+			}
+		}
+	}
+	if r.Style.SingleTari {
+		for _, s := range sentences {
+			if s.singleTari {
+				report(s, "たり is used only once; add it to the last item too")
 			}
 		}
 	}

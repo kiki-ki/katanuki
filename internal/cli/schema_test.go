@@ -84,6 +84,8 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 		"version: 1\nstyle: {max-sentence-length: 1.5}":                                   false,
 		"version: 1\nstyle: {max-sentence-length: '80'}":                                  false,
 		"version: 1\nstyle: {max-sentence-length: true}":                                  false,
+		"version: 1\nstyle: {single-tari: true}":                                          true,
+		"version: 1\nextends: standard\nstyle: {single-tari: 1}":                          false,
 		"version: 1\nstyle: {length: 80}":                                                 false,
 		"version: 1\nrules:\n  style.tone: false":                                         false,
 	}

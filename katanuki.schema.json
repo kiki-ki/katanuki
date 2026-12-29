@@ -31,6 +31,10 @@
         "max-sentence-length": {
           "description": "1 文の字数の上限。コード、URL、かぎ括弧の中は、それぞれ 1 字と数える。句点などで終わらない文は調べない",
           "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": false }]
+        },
+        "single-tari": {
+          "description": "「読んだり書く」のように、1 文に 1 つだけの「たり」を示す。「調べたりする」のような例示は除く",
+          "type": "boolean"
         }
       }
     },
