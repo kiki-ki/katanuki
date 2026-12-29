@@ -113,8 +113,8 @@ rules:
 
 - [MeCab](https://taku910.github.io/mecab/): 文を単語に分け、品詞と活用形を調べる
 - [go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go): MeCab を Go だけで動かす
-- [IPA 辞書](https://pypi.org/project/ipadic/): MeCab が使う単語の辞書
+- [UniDic](https://pypi.org/project/unidic-lite/): MeCab が使う単語の辞書
 
 ## ライセンス
 
-[MIT](LICENSE)。同梱する MeCab や IPA 辞書などのライセンス文は、配布物の `licenses/` にある。
+[MIT](LICENSE)。同梱する MeCab や UniDic などのライセンス文は、配布物の `licenses/` にある。

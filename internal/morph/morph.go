@@ -2,17 +2,22 @@ package morph
 
 import (
 	"embed"
+	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	mecab "github.com/mattn/go-mecab-wasm2go"
+
+	"github.com/kiki-ki/katanuki/internal/morph/column"
 )
 
-//go:embed ipadic
+//go:embed unidic
 var dictionary embed.FS
 
 type Token struct {
-	Surface, POS, Sub, Type, Form, Base, Reading string
-	Start, End                                   int
+	Surface, POS, Sub, Detail, Type, Form, Lemma, Base string
+	Start, End                                         int
 }
 
 func (t Token) Inflects() bool {
@@ -23,20 +28,44 @@ func (t Token) InflectsAsAdjective() bool {
 	return t.POS == "形容詞" || t.POS == "助動詞" && t.Base == "ない"
 }
 
-func (t Token) IsNoun() bool { return t.POS == "名詞" }
+func (t Token) IsNoun() bool {
+	return t.POS == "名詞" || t.POS == "形状詞" || t.POS == "接尾辞" && (t.Sub == "名詞的" || t.Sub == "形状詞的")
+}
+
+func (t Token) IsNumber() bool { return t.Sub == "数詞" }
+
+// IsFormalNoun reports whether the noun only gives a clause a grammatical role, as こと does in することができる.
+func (t Token) IsFormalNoun() bool {
+	return t.IsNoun() && slices.Contains([]string{"事", "時", "為", "訳", "所", "物", "筈", "儘", "限り"}, t.Lemma)
+}
+
+// TakesSuru leaves out nouns made from verbs, such as 置き換え, whose verb reads better than 置き換えする.
+func (t Token) TakesSuru() bool {
+	last, _ := utf8.DecodeLastRuneInString(t.Surface)
+	return strings.HasPrefix(t.Detail, "サ変") && !unicode.Is(unicode.Hiragana, last)
+}
+
+func (t Token) IsAdverbial() bool { return t.Detail == "副詞可能" }
+
+func (t Token) IsPrefix() bool { return t.POS == "接頭辞" }
+
+// EndsClause reports whether the word is in the form that ends a sentence or modifies a noun.
+func (t Token) EndsClause() bool {
+	return strings.HasPrefix(t.Form, "終止形") || strings.HasPrefix(t.Form, "連体形")
+}
 
 func (t Token) IsPolite() bool {
 	return t.POS == "助動詞" && (t.Base == "です" || t.Base == "ます") || t.Surface == "ください" || t.Surface == "下さい"
 }
 
 func (t Token) EndsSentence() bool {
-	return t.POS == "記号" || t.POS == "助詞" && strings.Contains(t.Sub, "終助詞")
+	return t.POS == "補助記号" || t.POS == "記号" || t.POS == "空白" || t.Sub == "終助詞"
 }
 
 type Analyzer struct{ tagger mecab.MeCab }
 
 func New() (*Analyzer, error) {
-	tagger, err := mecab.NewFS(dictionary, map[string]string{"dicdir": "ipadic"})
+	tagger, err := mecab.NewFS(dictionary, map[string]string{"dicdir": "unidic"})
 	if err != nil {
 		return nil, err
 	}
@@ -57,16 +86,16 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 		if !ok {
 			continue
 		}
-		var f [9]string
+		var f [column.Count]string
 		for i := range f {
 			f[i], feature, _ = strings.Cut(feature, ",")
 		}
-		t := Token{Surface: surface, POS: f[0], Sub: f[1], Type: f[4], Form: f[5], Base: f[6], Reading: f[7]}
-		if t.Base == "*" || t.Base == "" {
-			t.Base = surface
+		t := Token{
+			Surface: surface, POS: f[column.POS], Sub: f[column.Sub], Detail: f[column.Detail],
+			Type: f[column.Type], Form: f[column.Form], Lemma: f[column.Lemma], Base: f[column.Base],
 		}
-		if isDearu := t.POS == "助動詞" && t.Base == "ある"; isDearu {
-			t.POS = "動詞"
+		if t.Base == "*" || t.Base == "" {
+			t.Base, t.Lemma = surface, surface
 		}
 		t.Start = pos + strings.Index(text[pos:], surface)
 		t.End = t.Start + len(surface)

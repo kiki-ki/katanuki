@@ -122,11 +122,7 @@ func same(pattern, text *morph.Token) bool {
 	if pattern.Surface == text.Surface {
 		return true
 	}
-	return spelledInKanaOrKanji(pattern) && pattern.POS == text.POS && pattern.Reading == text.Reading && pattern.Reading != ""
-}
-
-func spelledInKanaOrKanji(t *morph.Token) bool {
-	return t.Sub == "非自立" || t.Base == "できる" || t.Base == "出来る"
+	return pattern.POS == text.POS && pattern.Lemma == text.Lemma
 }
 
 type match struct {
@@ -157,7 +153,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			for ; end > i; end-- {
 				last := &ts[end-1]
 				verbalBySuru := last.IsNoun() && e+1 < len(p.from) && p.from[e+1].word.Base == "する"
-				if el.kind == action && last.Sub != "サ変接続" && !verbalBySuru || el.kind == noun && !last.IsNoun() {
+				if el.kind == action && !last.TakesSuru() && !verbalBySuru || el.kind == noun && !last.IsNoun() {
 					continue
 				}
 				if walk(e+1, end) {
@@ -171,7 +167,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			return false
 		}
 		if e == len(p.from)-1 && el.word.Inflects() {
-			if t.POS == el.word.POS && (t.Base == el.word.Base || same(&el.word, &morph.Token{POS: t.POS, Surface: t.Base, Reading: t.Reading})) ||
+			if t.POS == el.word.POS && (t.Base == el.word.Base || e > 0 && el.word.Lemma == t.Lemma) ||
 				el.word.Base == "できる" && t.Base == "出来る" ||
 				e > 0 && el.word.Base == "ない" && t.Base == "ない" {
 				return walk(e+1, i+1)
@@ -182,7 +178,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			}
 			return false
 		}
-		if same(&el.word, t) && walk(e+1, i+1) {
+		if (el.word.Surface == t.Surface || e > 0 && same(&el.word, t)) && walk(e+1, i+1) {
 			return true
 		}
 		// The dictionary may split an unknown word such as サインイン differently in
@@ -210,8 +206,8 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 func fits(kind string, t *morph.Token, first bool) bool {
 	switch kind {
 	case number:
-		return t.POS == "名詞" && t.Sub == "数"
+		return t.IsNumber()
 	default:
-		return t.IsNoun() && t.Sub != "非自立" && t.Sub != "代名詞" || first && t.POS == "接頭詞"
+		return t.IsNoun() && !t.IsFormalNoun() || first && t.IsPrefix()
 	}
 }

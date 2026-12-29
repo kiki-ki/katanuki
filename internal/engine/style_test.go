@@ -8,17 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
 func styleEngine(t *testing.T, s rule.Style) *Engine {
 	t.Helper()
-	a, err := morph.New()
+	a, err := analyzer()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(a.Close)
 	e, err := New(a, []rule.Rule{{ID: "style", Style: s}})
 	if err != nil {
 		t.Fatal(err)

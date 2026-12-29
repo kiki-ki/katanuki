@@ -3,11 +3,15 @@ package engine
 import (
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
+
+// Loading the dictionary takes most of the time of a test.
+var analyzer = sync.OnceValues(morph.New)
 
 const askMark = ": ？"
 
@@ -25,11 +29,10 @@ func newEngine(t *testing.T, inline ...string) *Engine {
 		}
 		rules = append(rules, r)
 	}
-	a, err := morph.New()
+	a, err := analyzer()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(a.Close)
 	e, err := New(a, rules)
 	if err != nil {
 		t.Fatal(err)
@@ -227,6 +230,7 @@ func TestSpecialRaRowVerbs(t *testing.T) {
 		{"する: なさる", "早くしなさい。"},
 		{"<action>する: <action>なさる", "調査できる。"},
 		{"来る: いらっしゃる", "来ながら話す。"},
+		{"言う: おっしゃる", "そう言います。"},
 		{"くださる: なさる", "見てください。教えてくださった。"},
 	} {
 		if got, _ := Apply(c.source, check(t, newEngine(t, c.rule), c.source)); got != c.source {

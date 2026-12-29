@@ -26,7 +26,7 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 		next = ts[m.end]
 	}
 	word := m.pattern.from[len(m.pattern.from)-1].word
-	plainNegative := word.POS == "助動詞" && last.Form == "基本形"
+	plainNegative := word.POS == "助動詞" && last.EndsClause() && next.Surface != "で"
 	inflects := word.Inflects() && !plainNegative
 	r := rewriting{end: last.End, inflected: true}
 	var tails []string
@@ -99,25 +99,25 @@ func risk(ts []morph.Token, m match, output string) string {
 	first, last := ts[i], ts[m.end-1]
 	noun := func(k int) bool { return k >= 0 && k < len(ts) && ts[k].IsNoun() }
 	nominal := takesAdnominal(ts[i:m.end])
-	if first.POS == "接頭詞" && (first.Surface == "ご" || first.Surface == "お") {
+	if first.IsPrefix() && (first.Surface == "ご" || first.Surface == "お") {
 		return "would break an honorific form"
 	}
 	if i > 0 {
 		prev := ts[i-1]
 		touching := prev.End == first.Start
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
-		joined := prev.Surface == "と" || prev.POS == "接続詞" && noun(i-2) || prev.Surface == "や" || prev.Sub == "並立助詞" ||
-			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && ts[i-2].Sub != "副詞可能"
+		joined := prev.Surface == "と" || prev.POS == "接続詞" && noun(i-2) || prev.Surface == "や" || prev.Surface == "とか" ||
+			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && !ts[i-2].IsAdverbial()
 		if first.POS == "名詞" {
-			if (touching && (prev.IsNoun() || prev.POS == "接頭詞") || listed || joined) && !strings.HasPrefix(output, first.Surface) {
+			if (touching && (prev.IsNoun() || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
 				return partOfPreceding
 			}
 			if nominal && joined {
 				return "may be listed together with the preceding word"
 			}
 		}
-		if nominal && (prev.Sub == "連体化" || prev.POS == "連体詞" || prev.POS == "助動詞" ||
-			prev.Inflects() && prev.Form == "基本形" || prev.Surface == "を" || prev.Surface == "という") {
+		if nominal && (prev.POS == "助詞" && prev.Surface == "の" || prev.POS == "連体詞" || prev.POS == "助動詞" ||
+			prev.Inflects() && prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という") {
 			return "the preceding words may modify the noun"
 		}
 	}

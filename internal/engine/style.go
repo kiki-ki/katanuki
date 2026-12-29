@@ -100,7 +100,7 @@ func toneOf(ts []morph.Token) rule.Tone {
 			break
 		}
 	}
-	if last.Form == "基本形" {
+	if last.EndsClause() || last.Form == "意志推量形" {
 		return rule.Plain
 	}
 	return ""
