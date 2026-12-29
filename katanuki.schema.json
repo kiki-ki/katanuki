@@ -21,8 +21,13 @@
       "additionalProperties": false,
       "properties": {
         "tone": {
-          "description": "本文の文体。polite は「です・ます」、plain は「だ・である」、auto は文書の中で多いほう。見出し、箇条書き、引用、表と、「。」で終わらない文は調べない",
-          "enum": ["auto", "polite", "plain", false]
+          "description": "本文の文体。見出し、箇条書き、引用、表と、「。」で終わらない文は調べない",
+          "oneOf": [
+            { "const": "auto", "description": "文書の中で多いほう" },
+            { "const": "polite", "description": "「です・ます」" },
+            { "const": "plain", "description": "「だ・である」" },
+            { "const": false }
+          ]
         },
         "max-sentence-length": {
           "description": "1 文の字数の上限。コード、URL、かぎ括弧の中は、それぞれ 1 字と数える。句点などで終わらない文は調べない",
