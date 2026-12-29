@@ -38,13 +38,11 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	expr := flags.String("e", "", "")
 	a.asJSON = slices.Contains(args, "--json") || slices.Contains(args, "-json")
 	flags.BoolVar(&a.asJSON, "json", a.asJSON, "")
+	changed := flags.Bool("changed", false, "")
 	var base string
-	flags.BoolFunc("changed", "", func(value string) error {
-		switch value {
-		case "":
+	flags.Func("changed-since", "", func(value string) error {
+		if value == "" {
 			return errors.New("no commit to compare with")
-		case "true":
-			value = "HEAD"
 		}
 		base = value
 		return nil
@@ -55,6 +53,9 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	paths, err := parseFlags(flags, args)
 	if err != nil {
 		return false, err
+	}
+	if *changed && base == "" {
+		base = "HEAD"
 	}
 	var only *rule.Rule
 	switch {

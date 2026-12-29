@@ -254,22 +254,22 @@ func TestChangedSinceBase(t *testing.T) {
 	git("switch", "-q", "topic")
 
 	for _, x := range []struct {
-		base string
+		args []string
 		code int
 		out  string
 	}{
-		{"--changed", 0, ""},
-		{"--changed=main", 1, "a.md:3:1: fix: \"右\" -> \"左\" [a]\n"},
-		{"--changed=", 2, ""},
-		{"--changed=missing", 2, ""},
-		{"--changed=--output=a.md", 2, ""},
+		{[]string{"--changed"}, 0, ""},
+		{[]string{"--changed-since", "main"}, 1, "a.md:3:1: fix: \"右\" -> \"左\" [a]\n"},
+		{[]string{"--changed-since", ""}, 2, ""},
+		{[]string{"--changed-since", "missing"}, 2, ""},
+		{[]string{"--changed-since", "--output=a.md"}, 2, ""},
 	} {
-		if code, out, errOut := run(t, "", "check", x.base, "a.md"); code != x.code || out != x.out {
-			t.Errorf("%s: exit %d: %s%s", x.base, code, out, errOut)
+		if code, out, errOut := run(t, "", append([]string{"check", "a.md"}, x.args...)...); code != x.code || out != x.out {
+			t.Errorf("%q: exit %d: %s%s", x.args, code, out, errOut)
 		}
 	}
 	git("merge", "-q", "-m", "d", "main")
-	if _, out, _ := run(t, "", "check", "--changed=main", "a.md"); out != "a.md:5:1: fix: \"右\" -> \"左\" [a]\n" {
+	if _, out, _ := run(t, "", "check", "--changed-since", "main", "a.md"); out != "a.md:5:1: fix: \"右\" -> \"左\" [a]\n" {
 		t.Errorf("merged: %s", out)
 	}
 }

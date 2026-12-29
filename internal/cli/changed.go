@@ -30,7 +30,7 @@ var hunk = regexp.MustCompile(`(?m)^@@ -\S+ \+(\d+)(?:,(\d+))? @@`)
 
 func changedLines(file, base string) (ranges, error) {
 	if file == "-" {
-		return nil, errors.New("--changed does not work with standard input")
+		return nil, errors.New("--changed and --changed-since do not work with standard input")
 	}
 	git := func(args ...string) (string, error) {
 		out, err := exec.Command("git", append([]string{"-C", filepath.Dir(file)}, args...)...).Output()
