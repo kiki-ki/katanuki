@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../katanuki.schema.json
+version: 1
+
+# 文化審議会建議「公用文作成の考え方」（令和 4 年）をもとに、同じ形の言い方を足している。
+# https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf
+
+rules:
+  vague-soon: # Ⅱ-5 イ
+    match: [早めに, 早急に]
+    ask: いつまでか
+
+  vague-someday: # Ⅱ-5 イ
+    match: [後日, 近日中]
+    ask: 具体的にいつか
+    except: 後日談
+
+  vague-wait: # Ⅱ-5 イ
+    match: しばらく待つ
+    ask: どのくらい待つか。何を確かめれば先へ進めるか
+
+  vague-amount: # Ⅱ-5 イ
+    match: [多めに, 少なめに]
+    ask: どのくらいか

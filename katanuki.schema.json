@@ -10,9 +10,8 @@
   "properties": {
     "version": { "const": 1, "description": "ファイルの形式の版" },
     "extends": {
-      "description": "重ねる規則。standard か、同じ形式のファイルへの相対パス。後に書いたものを優先する",
-      "examples": ["standard"],
-      "$ref": "#/$defs/texts"
+      "description": "重ねる規則。後に書いたものを優先する",
+      "oneOf": [{ "$ref": "#/$defs/base" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/base" } }]
     },
     "style": {
       "description": "文書全体の書き方。どの項目も、false で外せる",
@@ -21,8 +20,13 @@
       "additionalProperties": false,
       "properties": {
         "tone": {
-          "description": "本文の文体。polite は「です・ます」、plain は「だ・である」、auto は文書の中で多いほう。見出し、箇条書き、引用、表と、「。」で終わらない文は調べない",
-          "enum": ["auto", "polite", "plain", false]
+          "description": "本文の文体。見出し、箇条書き、引用、表と、「。」で終わらない文は調べない",
+          "oneOf": [
+            { "const": "auto", "description": "文書の中で多いほう" },
+            { "const": "polite", "description": "「です・ます」" },
+            { "const": "plain", "description": "「だ・である」" },
+            { "const": false }
+          ]
         },
         "max-sentence-length": {
           "description": "1 文の字数の上限。コード、URL、かぎ括弧の中は、それぞれ 1 字と数える。句点などで終わらない文は調べない",
@@ -40,6 +44,13 @@
     }
   },
   "$defs": {
+    "base": {
+      "anyOf": [
+        { "const": "standard", "description": "標準の規則。分野を問わない" },
+        { "const": "vague", "description": "曖昧な言葉の規則。手順書や依頼文に向く" },
+        { "$ref": "#/$defs/text", "description": "同じ形式のファイルへの相対パス" }
+      ]
+    },
     "text": { "type": "string", "pattern": "\\S" },
     "texts": {
       "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }]

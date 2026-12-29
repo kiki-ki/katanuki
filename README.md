@@ -28,7 +28,7 @@ $ echo '調査を行えば、原因を特定することができます。' | ka
 - **用語をそろえる**: 「サインイン」と「ログイン」のような揺れを、文書全体でまとめて直す
 - **くどい言い回しを減らす**: 「調査を実施する」を「調査する」にする。標準の規則だけで始められる
 - **読みにくい文に気づく**: 長すぎる文、二重否定、「です・ます」と「だ・である」の混在を示す
-- **曖昧な言葉に気づく**: 「早めに」と書いたら、「いつまでか」と問い返す
+- **曖昧な言葉に気づく**: 規則を加えておけば、「早めに」と書いたときに「いつまでか」と問い返す
 - **エージェントの文章をそろえる**: 書く前に規則を読ませ、書いた後に検査させる
 
 誤字は、まだ調べない。
@@ -59,6 +59,8 @@ katanuki find '確認する' docs/             # 活用も含めて探す
 
 デフォルトでは、分野を問わない[標準の規則](presets/standard.yaml)を使う。カスタマイズするときは、プロジェクトのルートに `katanuki.yaml` を置く。
 
+手順書や依頼文では、[曖昧な言葉の規則](presets/vague.yaml)も `extends: [standard, vague]` で加えられる。
+
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
 version: 1
@@ -77,9 +79,9 @@ rules:
     match: 進捗する
     replace: [はかどる, 順調に進む]
 
-  vague-soon: # 書き手に問う
-    match: 早めに
-    ask: いつまでか
+  vague-tekigi: # 書き手に問う
+    match: 適宜
+    ask: どんなときか
 
   verbose-jisshi: false # 標準の規則を外す
 ```

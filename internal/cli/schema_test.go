@@ -21,8 +21,7 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 		t.Fatal(err)
 	}
 	const rules = "version: 1\nrules:\n  a: "
-	for text, valid := range map[string]bool{
-		string(presets.Standard):    true,
+	texts := map[string]bool{
 		yamlExample(string(readme)): true,
 
 		"version: 1\nextends: standard":                    true,
@@ -87,7 +86,11 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 		"version: 1\nstyle: {max-sentence-length: true}":                                  false,
 		"version: 1\nstyle: {length: 80}":                                                 false,
 		"version: 1\nrules:\n  style.tone: false":                                         false,
-	} {
+	}
+	for _, source := range presets.Sources {
+		texts[string(source)] = true
+	}
+	for text, valid := range texts {
 		var value any
 		if err := yaml.Unmarshal([]byte(text), &value); err != nil {
 			t.Fatalf("%q: %v", text, err)

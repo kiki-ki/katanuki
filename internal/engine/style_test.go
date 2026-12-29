@@ -86,6 +86,7 @@ func TestStyleOfLines(t *testing.T) {
 		{"sentences in parentheses", "使います。（例を見る。確かめる。）⟦次に進む。⟧"},
 		{"parentheses at the end", "使います（例を見る。）。⟦確かめる。⟧"},
 		{"unclosed parentheses", "これは（閉じます。⟦確かめる。⟧"},
+		{"a quotation at the start of parentheses", "使います。（「例」）"},
 		{"parentheses do not split a sentence", "⟦一二三四五六七八九十（一二。三四五六七八）で。⟧"},
 		{"half-width marks before a space", "一二三四五六七八九十で? 一二三四五六七八九十で! 次です。"},
 		{"half-width marks before Japanese", "一二三四五六七八九十で?一二三四五六七八九十で!次です。"},
