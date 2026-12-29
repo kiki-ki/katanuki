@@ -93,11 +93,11 @@ rules:
 - 「来る」のような不規則な動詞には、自動では直さない
 - 内蔵の辞書は差し替えられない
 
-## 使っている技術
+## 仕組み
 
-- [MeCab](https://taku910.github.io/mecab/): 文を単語に分け、品詞と活用形を調べる
-- [go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go): MeCab を Go のコードに変換したもの。cgo なしで動く
-- [IPA 辞書](https://pypi.org/project/ipadic/): MeCab が使う単語の辞書
+文を [MeCab](https://taku910.github.io/mecab/) で単語に分け、品詞と活用形をもとに規則と照らし合わせる。
+
+MeCab には、Go のコードに変換した [go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go) を使う。辞書は [IPA 辞書](https://pypi.org/project/ipadic/)で、どちらもバイナリに入っている。
 
 ## 開発
 
