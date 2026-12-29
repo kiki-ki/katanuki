@@ -62,6 +62,13 @@ func (a *app) scan(command string, args []string) (bool, error) {
 		}
 		only = &r
 	}
+	first := &worker{only: only}
+	defer first.close()
+	if only != nil {
+		if _, err := first.engineFor(""); err != nil {
+			return false, err
+		}
+	}
 	if len(paths) == 0 {
 		return false, errors.New("no files; use - for standard input")
 	}
@@ -73,7 +80,7 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	results, fixed := []result{}, 0
 	found, counts := make([][]result, len(files)), make([]int, len(files))
 	writes := command == "fix"
-	err = eachFile(files, only, !writes, func(w *worker, i int) (err error) {
+	err = eachFile(files, first, !writes, func(w *worker, i int) (err error) {
 		found[i], counts[i], err = a.scanFile(w, files[i], writes, *changed)
 		return err
 	})

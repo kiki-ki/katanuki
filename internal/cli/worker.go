@@ -65,7 +65,7 @@ func (w *worker) engineFor(dir string) (e *engine.Engine, err error) {
 	return e, nil
 }
 
-func eachFile(files []string, only *rule.Rule, parallel bool, do func(w *worker, i int) error) error {
+func eachFile(files []string, first *worker, parallel bool, do func(w *worker, i int) error) error {
 	defer debug.SetGCPercent(debug.SetGCPercent(garbagePercent))
 	workers := 1
 	if parallel {
@@ -75,16 +75,19 @@ func eachFile(files []string, only *rule.Rule, parallel bool, do func(w *worker,
 	var next atomic.Int64
 	var failed atomic.Bool
 	var group sync.WaitGroup
-	for range workers {
+	for n := range workers {
 		group.Go(func() {
-			w := worker{only: only}
-			defer w.close()
+			w := first
+			if n > 0 {
+				w = &worker{only: first.only}
+				defer w.close()
+			}
 			for !failed.Load() {
 				i := int(next.Add(1)) - 1
 				if i >= len(files) {
 					return
 				}
-				if errs[i] = do(&w, i); errs[i] != nil {
+				if errs[i] = do(w, i); errs[i] != nil {
 					failed.Store(true)
 				}
 			}
