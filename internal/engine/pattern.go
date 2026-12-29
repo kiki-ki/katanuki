@@ -70,6 +70,9 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	if err != nil {
 		return p, err
 	}
+	if last := &words[len(words)-1]; last.InflectsAsAdjective() && last.Form == "連用形-一般" {
+		last.POS = "副詞"
+	}
 	seen := 0
 	for _, w := range words {
 		el := element{word: w}
@@ -131,7 +134,11 @@ func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
 	if mine != "" && theirs != "" {
 		return mine == theirs
 	}
-	afterTe := e > 0 && slices.Contains([]string{"て", "で"}, p.from[e-1].word.Surface)
+	helped := p.from[:e]
+	if e > 0 && helped[e-1].word.Surface == "も" {
+		helped = helped[:e-1]
+	}
+	afterTe := len(helped) > 0 && slices.Contains([]string{"て", "で"}, helped[len(helped)-1].word.Surface)
 	return afterTe || w.Lemma == "出来る" || w.IsFormalNoun() && t.IsFormalNoun()
 }
 

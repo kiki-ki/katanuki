@@ -121,15 +121,15 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 		t.Start = pos + strings.Index(text[pos:], surface)
 		t.End = t.Start + len(surface)
 		pos = t.End
-		// An unknown word can join a full stop to the marks after it, as in 。".
-		if before, marks, joined := strings.Cut(surface, "。"); joined && marks != "" {
+		// An unknown word can join the end of a sentence to the marks after it, as in 。".
+		if at := strings.IndexAny(surface, "。！？"); at >= 0 && at+len("。") < len(surface) {
 			stop := t
-			stop.Surface = before + "。"
+			stop.Surface, t.Surface = surface[:at+len("。")], surface[at+len("。"):]
 			stop.End = t.Start + len(stop.Surface)
-			t.Surface, t.Start = marks, stop.End
+			t.Start = stop.End
 			tokens = append(tokens, stop)
 		}
 		tokens = append(tokens, t)
 	}
-	return tokens, nil
+	return joinPhrases(text, tokens), nil
 }

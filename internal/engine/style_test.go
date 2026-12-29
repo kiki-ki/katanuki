@@ -53,7 +53,7 @@ func TestToneOfSentence(t *testing.T) {
 }
 
 func TestFullStopBeforeStraightQuote(t *testing.T) {
-	for _, source := range []string{"使う。\"これも使う。", "（これを使う）。\"これも使う。"} {
+	for _, source := range []string{"使う。\"これも使う。", "（これを使う）。\"これも使う。", "使う！\"これも使う。"} {
 		if found := check(t, styleEngine(t, rule.Style{MaxSentenceLength: 9}), source); len(found) != 0 {
 			t.Errorf("%s: got %+v, want two short sentences", source, found)
 		}

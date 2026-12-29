@@ -25,10 +25,12 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 	if m.end < len(ts) && ts[m.end].Start == last.End {
 		next = ts[m.end]
 	}
-	word := m.pattern.from[len(m.pattern.from)-1].word
+	final := m.pattern.from[len(m.pattern.from)-1]
+	word := final.word
 	plainNegative := word.POS == "助動詞" && last.EndsClause() && next.Surface != "で"
 	inflects := word.Inflects() && !plainNegative
-	r := rewriting{end: last.End, inflected: true}
+	sameClass := final.kind != "" || word.Inflects() == last.Inflects() || word.Form == last.Form
+	r := rewriting{end: last.End, inflected: sameClass}
 	var tails []string
 	for _, to := range m.pattern.to {
 		output := variable.ReplaceAllStringFunc(to.template, func(s string) string {
@@ -38,7 +40,7 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 		tail := next.Surface
 		if inflects {
 			output = strings.TrimSuffix(output, to.last.Surface)
-			word, ok := to.last, to.last.Inflects()
+			word, ok := to.last, to.last.Inflects() && to.last.Form != "意志推量形"
 			if ok && m.potential {
 				word, ok = potential(word)
 			}
@@ -107,9 +109,11 @@ func risk(ts []morph.Token, m match, output string) string {
 		countsTimes := slices.Contains([]string{"度", "回", "再度", "毎回"}, prev.Surface)
 		touching := prev.End == first.Start && !countsTimes
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
-		joined := slices.Contains([]string{"と", "や", "たり", "だり", "なり", "やら"}, prev.Surface) || prev.POS == "接続詞" && noun(i-2) ||
-			i > 1 && slices.Contains([]string{"とか", "または", "又は", "ならびに", "並びに"}, ts[i-2].Surface+prev.Surface) && noun(i-3) ||
+		joined := slices.Contains([]string{"と", "や", "とか", "たり", "だり", "なり", "やら"}, prev.Surface) || prev.POS == "接続詞" && noun(i-2) ||
 			(prev.Surface == "、" || prev.Surface == "，") && noun(i-2) && !ts[i-2].IsAdverbial()
+		if first.POS == "接尾辞" && touching {
+			return partOfPreceding
+		}
 		if first.IsNoun() {
 			if (touching && (noun(i-1) || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
 				return partOfPreceding
@@ -119,7 +123,7 @@ func risk(ts []morph.Token, m match, output string) string {
 			}
 		}
 		if nominal && (prev.POS == "助詞" && prev.Surface == "の" || prev.POS == "連体詞" || prev.Surface == "あの" || prev.POS == "助動詞" && prev.Form != "連用形-ニ" ||
-			prev.Inflects() && prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という") {
+			prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という") {
 			return "the preceding words may modify the noun"
 		}
 	}

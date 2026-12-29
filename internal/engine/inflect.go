@@ -95,8 +95,6 @@ func slotOf(from, next morph.Token) (slot, bool) {
 		return mizenReru, true
 	case next.Surface == "まい":
 		return shushiMai, true
-	case next.Base == "ます":
-		return renyoMasu, true
 	case isNegative(next):
 		return mizenNai, true
 	case next.Lemma == "ず":
@@ -114,9 +112,10 @@ func slotOf(from, next morph.Token) (slot, bool) {
 	return mizenNai, true
 }
 
-// formsNoun reports whether the word turns the verb before it into a noun, as in 使い方.
+// formsNoun reports whether the word turns the verb before it into a noun, as in 使い方 and 呼び出し元.
 func formsNoun(t morph.Token) bool {
-	return t.Sub == "名詞的" && t.Surface != "次第" || t.Surface == "勝手"
+	oneKanji := t.POS == "名詞" && utf8.RuneCountInString(t.Surface) == 1 && kanji(t.Surface) != ""
+	return t.Sub == "名詞的" && t.Surface != "次第" || t.Surface == "勝手" || oneKanji
 }
 
 func followsTa(t morph.Token) bool {
@@ -165,7 +164,7 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 	case from.Surface == "す" && word.Base == "する":
 		return "す", nextSurface, true
 	case from.EndsClause():
-		return word.Base, nextSurface, true
+		return word.Base, nextSurface, from.Surface == from.Base || from.Surface == "す"
 	case word.InflectsAsAdjective():
 		ending, known := adjective[from.Form]
 		return strings.TrimSuffix(word.Base, "い") + ending, nextSurface, known
