@@ -107,4 +107,4 @@ Go が必要。`make help` でコマンドの一覧が出る。
 
 ## ライセンス
 
-[MIT](LICENSE)。バイナリに入る MeCab や IPA 辞書などのライセンス文は、配布するアーカイブの `licenses/` にある。自分でビルドして配るときは、`make licenses` で集めて添える。
+[MIT](LICENSE)。同梱する MeCab や IPA 辞書などのライセンス文は、配布物の `licenses/` にある。
