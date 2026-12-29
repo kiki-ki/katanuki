@@ -26,3 +26,10 @@
 <b>⟦注意</b>: 直す。⟧
 
 <https://example.com> ⟦を直す。⟧
+
+<table>
+<tr>
+      <td>一二三四五六七八九十一二三四</td>
+      <td>五六七八九で。</td>
+</tr>
+</table>

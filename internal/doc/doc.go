@@ -4,6 +4,13 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/extension"
+	east "github.com/yuin/goldmark/extension/ast"
+	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 )
 
 type Block struct {
@@ -21,29 +28,17 @@ const (
 	indent   = `^[\s\x{3000}]*`
 	bullet   = `(?:[-*+]|\d+[.)])\s+`
 	symbol   = `[・※` + captions + `]`
-	heading  = `#{1,6}\s+`
 	footnote = `\[\^[^\]]+\]:`
 )
 
-var blockTags = strings.Fields(`
-	address article aside blockquote center dd details div dl dt figcaption figure footer form
-	h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section summary table tbody td tfoot th thead tr ul
-`)
-
 var (
-	layout  = regexp.MustCompile(indent + `(?:` + bullet + `|` + symbol + `\s*)?`)
-	marker  = regexp.MustCompile(indent + `(?:>\s*)*(?:` + heading + `|` + footnote + `\s*|` + bullet + `(?:\[[ xX]\]\s+)?|` + symbol + `\s*)?`)
-	item    = regexp.MustCompile(indent + `(?:` + bullet + `|` + symbol + `)`)
-	caption = regexp.MustCompile(indent + `[` + captions + `]`)
-	starts  = regexp.MustCompile(indent + `(?:>|` + heading + `|` + footnote + `)`)
-
-	element  = regexp.MustCompile(`(?i)^ {0,3}</?(?:` + strings.Join(blockTags, `|`) + `)\b`)
-	loneTag  = regexp.MustCompile(`^ {0,3}</?[A-Za-z][\w-]*(?:\s[^>]*)?>\s*$`)
+	layout   = regexp.MustCompile(indent + `(?:` + bullet + `|(?:` + symbol + `|` + footnote + `)\s*)?(?:\[[ xX]\]\s+)?`)
+	item     = regexp.MustCompile(indent + `(?:` + bullet + `|` + symbol + `|` + footnote + `)`)
+	caption  = regexp.MustCompile(indent + `[` + captions + `]`)
 	indented = regexp.MustCompile(`^[ \t]`)
-	divider  = regexp.MustCompile(`^\s*\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?\s*)?$`)
-	underbar = regexp.MustCompile(`^\s*(?:=+|-+)\s*$`)
-	setext   = regexp.MustCompile(`^\s*(?:=+|-{2,}|[-*_](?:\s*[-*_]){2,})\s*$`)
-	fence    = regexp.MustCompile("^\\s*(?:>\\s*|[-*+]\\s+|\\d+[.)]\\s+)*(?:(`{3,})[^`]*|(~{3,}).*)$")
+	rule     = regexp.MustCompile(`^\s*(?:=+|-{2,}|[-*_](?:\s*[-*_]){2,})\s*$`)
+	tag      = regexp.MustCompile(`^\s*</?[A-Za-z]`)
+	front    = regexp.MustCompile(`^(?:\x{feff})?(?:---\r?\n(?s:.*?\n)??---(?:\r?\n|$))?`)
 
 	hardStop = regexp.MustCompile(`^(?:<br\s*/?>|(?:  +|\\)$)`)
 	opaque   = regexp.MustCompile("^(?:`+[^`]+`+|https?://[^\\s)>」）。、]+)")
@@ -73,19 +68,19 @@ func (b *builder) add(s string, at int) {
 	b.text.WriteString(s)
 }
 
-func (b *builder) begin(line string, markdown, row bool) {
+func (b *builder) begin(line string, markdown bool) {
 	if b.caption && !indented.MatchString(line) {
 		b.flush()
 	}
 	b.caption = caption.MatchString(line)
-	if row || item.MatchString(line) || markdown && starts.MatchString(line) {
+	if item.MatchString(line) {
 		b.flush()
 		b.aside = true
 	} else if listed := b.aside && b.text.Len() > 0; !markdown && !listed && strings.HasPrefix(line, "\u3000") {
 		b.flush()
 		b.aside = false
 	} else if b.text.Len() == 0 {
-		b.aside = markdown && indented.MatchString(line)
+		b.aside = false
 	}
 }
 
@@ -97,7 +92,11 @@ func (b *builder) flush() {
 	b.pos, b.breaks, b.quotes = nil, nil, 0
 }
 
-func (b *builder) line(s string, at int, markdown, row bool) {
+func (b *builder) line(raw string, at int, markdown bool) {
+	s := strings.TrimRight(raw, "\r\n")
+	b.begin(s, markdown)
+	skip := len(layout.FindString(s))
+	s, at = s[skip:], at+skip
 	for i := 0; i < len(s); {
 		rest := s[i:]
 		_, size := utf8.DecodeRuneInString(rest)
@@ -123,8 +122,6 @@ func (b *builder) line(s string, at int, markdown, row bool) {
 			size = len(hardStop.FindString(rest))
 		case markdown && dropped.MatchString(rest):
 			size = len(dropped.FindString(rest))
-		case row && char == "|":
-			b.flush()
 		default:
 			b.add(char, at+i)
 		}
@@ -133,83 +130,63 @@ func (b *builder) line(s string, at int, markdown, row bool) {
 }
 
 func Blocks(source string, markdown bool) []Block {
-	const bom = "\ufeff"
-	var b builder
-	at, fenced, comment := 0, "", false
-	if strings.HasPrefix(source, bom) {
-		at, source = len(bom), source[len(bom):]
+	if !markdown {
+		return plainBlocks(source)
 	}
-	front, table, markup := false, false, false
-	lines := strings.SplitAfter(source, "\n")
-	for n, raw := range lines {
-		line, start := strings.TrimRight(raw, "\r\n"), at
-		at += len(raw)
-		if !markdown {
-			if strings.TrimSpace(line) == "" || setext.MatchString(line) {
+	start := len(front.FindString(source))
+	source = source[start:]
+	root := blockParser.Parse(text.NewReader([]byte(source)))
+	var blocks []Block
+	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering || !isProse(n) {
+			return ast.WalkContinue, nil
+		}
+		var b builder
+		linkTarget := n.Kind() == ast.KindHeading
+		for _, l := range n.Lines().Sliced(0, n.Lines().Len()) {
+			line := source[l.Start:l.Stop]
+			if n.Kind() == ast.KindHTMLBlock && tag.MatchString(line) {
 				b.flush()
-			} else {
-				b.begin(line, false, false)
-				skip := len(layout.FindString(line))
-				b.line(line[skip:], start+skip, false, false)
 			}
-			continue
+			linkTarget = linkTarget && !strings.Contains(line, "{#")
+			b.line(line, start+l.Start, true)
 		}
-		if n == 0 && line == "---" {
-			front = true
-			continue
+		b.flush()
+		for _, block := range b.blocks {
+			block.LinkTarget = linkTarget
+			block.Paragraph = block.Paragraph && n.Kind() == ast.KindParagraph && n.Parent() == root
+			blocks = append(blocks, block)
 		}
-		if front {
-			front = line != "---"
-			continue
-		}
-		if m := fence.FindStringSubmatch(line); m != nil && (fenced == "" || strings.HasPrefix(m[1]+m[2], fenced)) {
-			if fenced == "" {
-				fenced = m[1] + m[2]
-			} else {
-				fenced = ""
-			}
+		return ast.WalkSkipChildren, nil
+	})
+	return blocks
+}
+
+func isProse(n ast.Node) bool {
+	switch n.Kind() {
+	case ast.KindParagraph, ast.KindTextBlock, ast.KindHeading, east.KindTableCell:
+		return true
+	case ast.KindHTMLBlock:
+		return n.(*ast.HTMLBlock).HTMLBlockType >= ast.HTMLBlockType6
+	}
+	return false
+}
+
+var blockParser = parser.NewParser(
+	parser.WithBlockParsers(parser.DefaultBlockParsers()...),
+	parser.WithParagraphTransformers(util.Prioritized(extension.NewTableParagraphTransformer(), 0)),
+)
+
+func plainBlocks(source string) []Block {
+	var b builder
+	at := 0
+	for raw := range strings.SplitAfterSeq(source, "\n") {
+		if s := strings.TrimPrefix(raw, "\ufeff"); strings.TrimSpace(s) == "" || rule.MatchString(s) {
 			b.flush()
-			table = false
-			continue
+		} else {
+			b.line(s, at+len(raw)-len(s), false)
 		}
-		if fenced != "" {
-			continue
-		}
-		if !comment && strings.HasPrefix(strings.TrimSpace(line), "<!--") {
-			comment = true
-		}
-		if comment {
-			comment = !strings.Contains(line, "-->")
-			continue
-		}
-		if strings.TrimSpace(line) == "" || setext.MatchString(line) {
-			b.aside = b.aside || underbar.MatchString(line)
-			b.flush()
-			table, markup = false, false
-			continue
-		}
-		if table && divider.MatchString(line) {
-			continue
-		}
-		table = table && !item.MatchString(line) && !starts.MatchString(line)
-		table = table || n+1 < len(lines) && strings.Contains(line, "|") && divider.MatchString(strings.TrimRight(lines[n+1], "\r\n"))
-		row := table || strings.HasPrefix(strings.TrimSpace(line), "|")
-		if element.MatchString(line) {
-			b.flush()
-			markup = true
-		}
-		markup = markup || b.text.Len() == 0 && loneTag.MatchString(line)
-		b.begin(line, true, row)
-		b.aside = b.aside || markup
-		skip := len(marker.FindString(line))
-		b.line(line[skip:], start+skip, true, row)
-		if strings.HasPrefix(strings.TrimSpace(line), "#") {
-			before := len(b.blocks)
-			b.flush()
-			if len(b.blocks) > before {
-				b.blocks[before].LinkTarget = !strings.Contains(line, "{#")
-			}
-		}
+		at += len(raw)
 	}
 	b.flush()
 	return b.blocks
