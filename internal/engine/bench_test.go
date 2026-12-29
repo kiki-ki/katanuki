@@ -1,18 +1,28 @@
 package engine
 
 import (
-	"os"
+	"strings"
 	"testing"
 
 	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
+const document = `# 設定を変更する
+
+設定を変更することができます。変更を反映するには、保存してから再起動してください。
+
+- 使わないわけではない
+- 約20名くらいで確認する
+
+| 項目 | 説明 |
+|---|---|
+| 名前 | [一覧](https://example.com)を参照する |
+
+`
+
 func BenchmarkCheck(b *testing.B) {
-	source, err := os.ReadFile("testdata/benchmark.md")
-	if err != nil {
-		b.Fatal(err)
-	}
+	source := strings.Repeat(document, 20)
 	analyzer, err := morph.New()
 	if err != nil {
 		b.Fatal(err)
@@ -29,7 +39,7 @@ func BenchmarkCheck(b *testing.B) {
 	b.SetBytes(int64(len(source)))
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := e.Check(string(source), true); err != nil {
+		if _, err := e.Check(source, true); err != nil {
 			b.Fatal(err)
 		}
 	}
