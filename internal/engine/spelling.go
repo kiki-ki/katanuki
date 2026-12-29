@@ -29,13 +29,14 @@ func changesOnlySpelling(r rule.Rule, wording string) bool {
 		!strings.ContainsFunc(letters, func(c rune) bool { return !isKatakana(c) })
 }
 
-func spellingRisk(text string, start, end int) string {
+func spellingRisk(text string, start, end int, output string) string {
+	mayJoinItems := strings.Count(text[start:end], string(separator)) != strings.Count(output, string(separator))
 	before, _ := utf8.DecodeLastRuneInString(text[:start])
 	after, _ := utf8.DecodeRuneInString(text[end:])
 	switch {
-	case before == separator:
+	case mayJoinItems && before == separator:
 		return partOfPreceding
-	case after == separator || isKatakana(after):
+	case mayJoinItems && after == separator || isKatakana(after):
 		return partOfFollowing
 	}
 	return ""

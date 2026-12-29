@@ -83,7 +83,7 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 	case b.LinkTarget:
 		return "links to this heading may break", nil
 	case m.pattern.spellingOnly:
-		return spellingRisk(b.Text, start, ts[m.end-1].End), nil
+		return spellingRisk(b.Text, start, ts[m.end-1].End, output), nil
 	}
 	if reason := risk(ts, m, output); reason != "" {
 		return reason, nil
