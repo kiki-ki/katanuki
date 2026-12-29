@@ -39,12 +39,23 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	a.asJSON = slices.Contains(args, "--json") || slices.Contains(args, "-json")
 	flags.BoolVar(&a.asJSON, "json", a.asJSON, "")
 	changed := flags.Bool("changed", false, "")
+	var base string
+	flags.Func("changed-since", "", func(value string) error {
+		if value == "" {
+			return errors.New("no commit to compare with")
+		}
+		base = value
+		return nil
+	})
 	if textOnStdout := command == "fix" && slices.Contains(args, "-"); textOnStdout {
 		a.report = a.err
 	}
 	paths, err := parseFlags(flags, args)
 	if err != nil {
 		return false, err
+	}
+	if *changed && base == "" {
+		base = "HEAD"
 	}
 	var only *rule.Rule
 	switch {
@@ -81,7 +92,7 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	found, counts := make([][]result, len(files)), make([]int, len(files))
 	writes := command == "fix"
 	err = eachFile(files, first, !writes, func(w *worker, i int) (err error) {
-		found[i], counts[i], err = a.scanFile(w, files[i], writes, *changed)
+		found[i], counts[i], err = a.scanFile(w, files[i], writes, base)
 		return err
 	})
 	if err != nil {
@@ -96,6 +107,13 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	if command == "fix" {
 		fmt.Fprintf(a.err, "fixed %d, %d left\n", fixed, len(results))
 	}
+	if command == "check" && len(results) == 0 {
+		unit := "files"
+		if len(files) == 1 {
+			unit = "file"
+		}
+		fmt.Fprintf(a.err, "🍬 Clean cut! No findings in %d %s.\n", len(files), unit)
+	}
 	for _, next := range nextSteps {
 		if slices.ContainsFunc(results, func(r result) bool { return r.Action == next.action }) {
 			fmt.Fprintf(a.err, "%s: %s\n", next.action, next.step)
@@ -104,7 +122,7 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	return (len(results) > 0) != (command == "find"), nil
 }
 
-func (a *app) scanFile(w *worker, file string, fix, changed bool) (results []result, fixed int, err error) {
+func (a *app) scanFile(w *worker, file string, fix bool, base string) (results []result, fixed int, err error) {
 	source, err := a.read(file)
 	if err != nil {
 		return nil, 0, err
@@ -118,8 +136,8 @@ func (a *app) scanFile(w *worker, file string, fix, changed bool) (results []res
 		return nil, 0, err
 	}
 	lines := everyLine
-	if changed {
-		if lines, err = changedLines(file); err != nil {
+	if base != "" {
+		if lines, err = changedLines(file, base); err != nil {
 			return nil, 0, rule.Locate(err, rule.Place{File: file}, "")
 		}
 	}

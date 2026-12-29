@@ -162,6 +162,13 @@ func TestStyle(t *testing.T) {
 	}
 }
 
+func TestCleanCut(t *testing.T) {
+	code, out, errOut := run(t, "確認できた。", "check", "-")
+	if code != 0 || out != "" || errOut != "🍬 Clean cut! No findings in 1 file.\n" {
+		t.Errorf("exit %d: %q %q", code, out, errOut)
+	}
+}
+
 func TestStdin(t *testing.T) {
 	if code, out, _ := run(t, "調査を行った。\n", "fix", "-"); code != 0 || out != "調査した。\n" {
 		t.Errorf("fix: exit %d: %q", code, out)
@@ -208,19 +215,7 @@ rules:
 
 func TestChanged(t *testing.T) {
 	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
-	git := func(args ...string) {
-		t.Helper()
-		args = append([]string{"-c", "user.name=a", "-c", "user.email=a@example.com", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"}, args...)
-		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
-			t.Fatalf("%v: %s", err, out)
-		}
-	}
-	write := func(file, text string) {
-		t.Helper()
-		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	git, write := repository(t)
 	write("a.md", "右の一。\n\n右の二。\n\n右の三。\n")
 	if code, _, errOut := run(t, "", "check", "--changed", "."); code != 2 || !strings.HasPrefix(errOut, "katanuki: a.md: git: ") {
 		t.Errorf("outside git: exit %d: %s", code, errOut)
@@ -241,6 +236,59 @@ func TestChanged(t *testing.T) {
 	if want := "右の一。\n\n左の新しい二。\n\n右の三。\n"; string(got) != want || string(fresh) != "左。\n" {
 		t.Errorf("got %q and %q", got, fresh)
 	}
+}
+
+func TestChangedSinceBase(t *testing.T) {
+	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	git, write := repository(t)
+	write("a.md", "右の一。\n\n二。\n\n三。\n")
+	git("init", "-qb", "main")
+	git("add", "a.md")
+	git("commit", "-qm", "a")
+	git("switch", "-qc", "topic")
+	write("a.md", "右の一。\n\n右の二。\n\n三。\n")
+	git("commit", "-qam", "b")
+	git("switch", "-q", "main")
+	write("a.md", "前。\n\n右の一。\n\n二。\n\n右の三。\n")
+	git("commit", "-qam", "c")
+	git("switch", "-q", "topic")
+
+	for _, x := range []struct {
+		args []string
+		code int
+		out  string
+	}{
+		{[]string{"--changed"}, 0, ""},
+		{[]string{"--changed-since", "main"}, 1, "a.md:3:1: fix: \"右\" -> \"左\" [a]\n"},
+		{[]string{"--changed-since", ""}, 2, ""},
+		{[]string{"--changed-since", "missing"}, 2, ""},
+		{[]string{"--changed-since", "--output=a.md"}, 2, ""},
+	} {
+		if code, out, errOut := run(t, "", append([]string{"check", "a.md"}, x.args...)...); code != x.code || out != x.out {
+			t.Errorf("%q: exit %d: %s%s", x.args, code, out, errOut)
+		}
+	}
+	git("merge", "-q", "-m", "d", "main")
+	if _, out, _ := run(t, "", "check", "--changed-since", "main", "a.md"); out != "a.md:5:1: fix: \"右\" -> \"左\" [a]\n" {
+		t.Errorf("merged: %s", out)
+	}
+}
+
+func repository(t *testing.T) (git func(...string), write func(file, text string)) {
+	git = func(args ...string) {
+		t.Helper()
+		args = append([]string{"-c", "user.name=a", "-c", "user.email=a@example.com", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"}, args...)
+		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+	}
+	write = func(file, text string) {
+		t.Helper()
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return git, write
 }
 
 func TestFindingsAreQuoted(t *testing.T) {
