@@ -87,31 +87,28 @@ rules:
 
 ## CI で使う
 
-[reviewdog](https://github.com/reviewdog/reviewdog) につなぐと、プルリクエストで変えた行の指摘だけが、その行に表示される。前からある指摘では失敗しない。
+プルリクエストで変えた行の指摘だけを、その行に表示する。前からある指摘では失敗しない。
+
+<!-- x-release-please-start-version -->
 
 ```yaml
 on: pull_request
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   katanuki:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@v7
-      - uses: reviewdog/action-setup@v1
-      - uses: k1LoW/gh-setup@v1
+      - uses: kiki-ki/katanuki@v0.3.0
         with:
-          repo: kiki-ki/katanuki
-      - env:
-          REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
-        run: |
-          katanuki check docs/ > "$RUNNER_TEMP/katanuki.txt" || [ $? -eq 1 ]
-          reviewdog -efm='%f:%l:%c: %m' -name=katanuki -reporter=github-pr-annotations -fail-level=any < "$RUNNER_TEMP/katanuki.txt"
+          paths: docs/
 ```
 
-2 行に分けているのは、`katanuki.yaml` の誤りで CI を失敗させるため。パイプで直接つなぐと、誤りがあっても成功になる。
+<!-- x-release-please-end -->
 
 ## 制約
 
