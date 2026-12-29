@@ -100,6 +100,8 @@ rules:
     paths: docs/
 ```
 
+変えた行だけでなく、文書全体を調べるときは `changed: false` を足す。`push` で動くジョブでも使える。
+
 規則は、手元と同じ `katanuki.yaml` で変えられる。
 
 ## 制約

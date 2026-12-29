@@ -1,5 +1,5 @@
 name: katanuki
-description: Proofread Japanese text on the lines a pull request changes
+description: Proofread Japanese text in pull requests or whole documents
 branding:
   icon: map-pin
   color: red
@@ -8,6 +8,9 @@ inputs:
   paths:
     description: Files and directories to check, separated by spaces
     default: .
+  changed:
+    description: Check only the lines a pull request changes. Set to false to check every line
+    default: true
 
 runs:
   using: composite
@@ -24,15 +27,20 @@ runs:
         archive=$(ls "katanuki_${version}_$PLATFORM".tar.*)
         gh attestation verify "$archive" --repo kiki-ki/katanuki --signer-workflow kiki-ki/katanuki/.github/workflows/release.yml
         tar -xf "$archive" katanuki
-    - name: Check the changed lines
+    - name: Check the text
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
         PATHS: ${{ inputs.paths }}
+        CHANGED: ${{ inputs.changed }}
       run: |
-        # GitHub checks out a merge commit, whose first parent is the base branch.
-        base="$GITHUB_SHA^1"
-        git rev-parse --quiet --verify "$base" > /dev/null ||
-          git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=2 origin "$GITHUB_SHA"
+        lines=()
+        if [ "$CHANGED" = true ]; then
+          # GitHub checks out a merge commit, whose first parent is the base branch.
+          base="$GITHUB_SHA^1"
+          git rev-parse --quiet --verify "$base" > /dev/null ||
+            git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=2 origin "$GITHUB_SHA"
+          lines=(--changed-since "$base")
+        fi
         echo "::add-matcher::$GITHUB_ACTION_PATH/.github/problem-matcher.json"
-        "$RUNNER_TEMP/katanuki" check --changed-since "$base" $PATHS
+        "$RUNNER_TEMP/katanuki" check "${lines[@]}" $PATHS
