@@ -4,6 +4,7 @@
   "include-component-in-tag": false,
   "initial-version": "0.1.0",
   "bump-minor-pre-major": true,
+  "changelog-type": "github",
   "draft": true,
   "force-tag-creation": true,
   "packages": {
