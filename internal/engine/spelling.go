@@ -6,88 +6,67 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/kiki-ki/katanuki/internal/doc"
 	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
-const longVowel = "ー"
+const (
+	longVowel = 'ー'
 
-func isKatakana(r rune) bool { return unicode.Is(unicode.Katakana, r) || string(r) == longVowel }
+	// Shorter ones also turn up by chance, as ビル does in デビル and キー does in ウィスキー.
+	shortestSafeWord = 3
+)
+
+func isKatakana(r rune) bool { return unicode.Is(unicode.Katakana, r) || r == longVowel }
 
 func spelling(word string) string {
-	return strings.NewReplacer(longVowel, "", "・", "").Replace(word)
+	return strings.Map(func(r rune) rune {
+		if r == longVowel || r == '・' {
+			return -1
+		}
+		return r
+	}, word)
 }
 
 func changesOnlySpelling(r rule.Rule, wording string) bool {
-	return len(r.Replace) == 1 && spelling(wording) == spelling(r.Replace[0]) &&
-		!strings.ContainsFunc(spelling(wording), func(c rune) bool { return !isKatakana(c) })
+	return len(r.Replace) == 1 && spelling(wording) == spelling(r.Replace[0])
 }
 
 // The dictionary reads a compound that it does not know, such as クラウドスケジューラ, as one word.
-func (e *Engine) splitCompounds(ts []morph.Token) ([]morph.Token, error) {
+func (e *Engine) appendCompounds(found []Finding, source string, b doc.Block, ts []morph.Token) (_ []Finding, err error) {
 	for _, p := range e.patterns {
 		if p.spelling == "" {
 			continue
 		}
-		for i := 0; i < len(ts); i++ {
-			parts, err := e.splitAt(ts[i], p.spelling)
-			if err != nil {
-				return nil, err
+		for i, t := range ts {
+			before, ok := strings.CutSuffix(t.Surface, p.spelling)
+			if !ok || before == "" || t.IsKnown() {
+				continue
 			}
-			if parts != nil {
-				ts = slices.Replace(ts, i, i+1, parts...)
-				i += len(parts) - 1
+			head, word := t, t
+			head.Surface, head.End = before, t.Start+len(before)
+			word.Surface, word.Base, word.Start = p.spelling, p.spelling, head.End
+			around := slices.Concat(ts[:i], []morph.Token{head, word}, ts[i+1:])
+			if m, ok := p.match(around, i+1); ok {
+				if found, err = e.appendFinding(found, source, b, around, m); err != nil {
+					return nil, err
+				}
 			}
 		}
 	}
-	return ts, nil
+	return found, nil
 }
 
-func (e *Engine) splitAt(t morph.Token, word string) ([]morph.Token, error) {
-	before, after, found := strings.Cut(t.Surface, word)
-	if !found || t.IsKnown() || before+after == "" || strings.HasPrefix(after, longVowel) {
-		return nil, nil
+func spellingRisk(text string, start, end int) string {
+	before := text[:start]
+	before = before[len(strings.TrimRightFunc(before, isKatakana)):]
+	isShort := func(s string) bool { return utf8.RuneCountInString(s) < shortestSafeWord }
+	if before != "" && (isShort(before) || isShort(text[start:end])) {
+		return partOfPreceding
 	}
-	head, err := e.knownWords(before, t.Start)
-	if err != nil || head == nil && before != "" {
-		return nil, err
-	}
-	start := t.Start + len(before)
-	tail, err := e.knownWords(after, start+len(word))
-	if err != nil || tail == nil && after != "" {
-		return nil, err
-	}
-	middle := t
-	middle.Surface, middle.Base, middle.Start, middle.End = word, word, start, start+len(word)
-	return slices.Concat(head, []morph.Token{middle}, tail), nil
-}
-
-func (e *Engine) knownWords(text string, at int) ([]morph.Token, error) {
-	ts, err := e.analyzer.Analyze(text)
-	if err != nil || slices.ContainsFunc(ts, func(t morph.Token) bool { return !t.IsKnown() }) {
-		return nil, err
-	}
-	for i := range ts {
-		ts[i].Start, ts[i].End = ts[i].Start+at, ts[i].End+at
-	}
-	return ts, nil
-}
-
-func spellingRisk(ts []morph.Token, m match) string {
-	first, last := ts[m.start], ts[m.end-1]
-	if m.start > 0 {
-		prev := ts[m.start-1]
-		end, _ := utf8.DecodeLastRuneInString(prev.Surface)
-		if prev.End == first.Start && isKatakana(end) && !prev.IsKnown() {
-			return partOfPreceding
-		}
-	}
-	if m.end < len(ts) {
-		next := ts[m.end]
-		start, _ := utf8.DecodeRuneInString(next.Surface)
-		if next.Start == last.End && isKatakana(start) {
-			return partOfFollowing
-		}
+	if next, _ := utf8.DecodeRuneInString(text[end:]); isKatakana(next) {
+		return partOfFollowing
 	}
 	return ""
 }

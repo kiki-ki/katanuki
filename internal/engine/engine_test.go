@@ -183,39 +183,81 @@ func TestUnknownWords(t *testing.T) {
 }
 
 func TestSpellingInCompounds(t *testing.T) {
-	e := newEngine(t, "サーバ: サーバー", "スケジューラ: スケジューラー", "セレクタ: セレクター", "メモリー: メモリ")
-	for _, c := range []struct{ in, out, left string }{
-		{"サーバ管理と、メールサーバの設定。", "サーバー管理と、メールサーバーの設定。", ""},
-		{"クラウドスケジューラが動く。", "クラウドスケジューラーが動く。", ""},
-		{"共有メモリー領域を使う。", "共有メモリ領域を使う。", ""},
-		{"サーバー管理とクラウドスケジューラー。", "サーバー管理とクラウドスケジューラー。", ""},
-		{"サーバントを呼ぶ。", "サーバントを呼ぶ。", ""},
-		{"セレクタブルな項目。", "セレクタブルな項目。", partOfFollowing},
-		{"サーバサイドで動かす。", "サーバサイドで動かす。", partOfFollowing},
+	const fixed = ""
+	for _, c := range []struct{ rule, in, out, note string }{
+		{"サーバ: サーバー", "サーバ管理と、メールサーバの設定。", "サーバー管理と、メールサーバーの設定。", fixed},
+		{"サーバ: サーバー", "サーバー管理とクラウドサーバー。", "サーバー管理とクラウドサーバー。", fixed},
+		{"サーバ: サーバー", "サーバントを呼ぶ。", "サーバントを呼ぶ。", fixed},
+		{"サーバ: サーバー", "サーバサイドで動かす。", "サーバサイドで動かす。", partOfFollowing},
+		{"サーバ: サーバー", "オブサーバを使う。", "オブサーバを使う。", partOfPreceding},
+		{"スケジューラ: スケジューラー", "クラウドスケジューラが動く。", "クラウドスケジューラーが動く。", fixed},
+		{"セレクタ: セレクター", "セレクタブルな項目。", "セレクタブルな項目。", partOfFollowing},
+		{"メモリー: メモリ", "共有メモリー領域を使う。", "共有メモリ領域を使う。", fixed},
+		{"サービス・アカウント: サービスアカウント", "サービス・アカウント管理。", "サービスアカウント管理。", fixed},
+		{"ビル: ビール", "デビルを見る。", "デビルを見る。", partOfPreceding},
+		{"キー: キ", "ウィスキーを飲む。", "ウィスキーを飲む。", fixed},
+		{"サーバ: ホスト", "サーバ管理。", "サーバ管理。", partOfFollowing},
+		{"スケジューラ: 予定表", "クラウドスケジューラが動く。", "クラウドスケジューラが動く。", fixed},
 	} {
+		e := newEngine(t, c.rule)
 		found := check(t, e, c.in)
 		if got, _ := Apply(c.in, found); got != c.out {
-			t.Errorf("%s: got %s, want %s", c.in, got, c.out)
+			t.Errorf("%s: %s: got %s, want %s", c.rule, c.in, got, c.out)
 		}
-		left := ""
+		note := ""
 		for _, f := range found {
-			left += f.Note
+			note += f.Note
 		}
-		if left != c.left {
-			t.Errorf("%s: got note %q, want %q", c.in, left, c.left)
+		if note != c.note {
+			t.Errorf("%s: %s: got note %q, want %q", c.rule, c.in, note, c.note)
 		}
 	}
-	wording := newEngine(t, "サーバ: ホスト")
-	if found := check(t, wording, "サーバ管理。"); len(found) != 1 || found[0].Action != Suggest {
-		t.Errorf("a change of wording in a compound: got %+v, want a suggestion", found)
+}
+
+func TestSpellingRulesLeaveOtherRulesAlone(t *testing.T) {
+	for _, c := range []struct {
+		wording, in, out string
+	}{
+		{"確認する: 確かめる", "クラウドスケジューラを確認する。", "クラウドスケジューラーを確かめる。"},
+		{"<noun>を利用する: <noun>を使う", "速いので、クラウドスケジューラを利用する。", "速いので、クラウドスケジューラーを使う。"},
+	} {
+		e := newEngine(t, "スケジューラ: スケジューラー", c.wording)
+		got := c.in
+		for range 2 {
+			got, _ = Apply(got, check(t, e, got))
+		}
+		if got != c.out {
+			t.Errorf("%s: got %s, want %s", c.wording, got, c.out)
+		}
 	}
 }
 
 func TestSpecialRaRowVerbs(t *testing.T) {
-	e := newEngine(t, "下さる: くださる")
-	in := "見て下さい。見て下さいませ。貸して下さった。貸して下さらない。貸して下されば。"
-	want := strings.ReplaceAll(in, "下さ", "くださ")
-	if got, _ := Apply(in, check(t, e, in)); got != want {
-		t.Errorf("got %s, want %s", got, want)
+	for _, c := range []struct{ rule, in, out string }{
+		{"下さい: ください", "見て下さい。見て下さいませ。貸して下さった。貸して下さらない。貸して下されば。", "見てください。見てくださいませ。貸してくださった。貸してくださらない。貸してくだされば。"},
+		{"来る: いらっしゃる", "来ます。来ながら話す。", "いらっしゃいます。いらっしゃりながら話す。"},
+		{"くれる: くださる", "教えてくれそうだ。", "教えてくださりそうだ。"},
+	} {
+		if got, _ := Apply(c.in, check(t, newEngine(t, c.rule), c.in)); got != c.out {
+			t.Errorf("%s: got %s, want %s", c.rule, got, c.out)
+		}
+	}
+	for _, f := range check(t, newEngine(t, "下さる: くださる"), "お許し下され。") {
+		if !slices.Equal(f.Suggestions, []string{"くだされ"}) {
+			t.Errorf("got %v, want くだされ", f.Suggestions)
+		}
+	}
+}
+
+func TestNothingToReportOnceFixed(t *testing.T) {
+	for _, c := range []struct{ rule, source string }{
+		{"下さい: ください", "見てください。"},
+		{"出来る: できる", "変更できる。"},
+		{"て頂く: ていただく", "見ていただく。"},
+		{"サーバ: サーバー", "サーバー管理とクラウドサーバー。"},
+	} {
+		if found := check(t, newEngine(t, c.rule), c.source); len(found) > 0 {
+			t.Errorf("%s: %s: got %+v, want no findings", c.rule, c.source, found)
+		}
 	}
 }

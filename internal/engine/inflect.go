@@ -7,6 +7,9 @@ import (
 	"github.com/kiki-ki/katanuki/internal/morph"
 )
 
+// The verbs くださる, なさる, いらっしゃる, おっしゃる and ござる.
+const specialRaRow = "五段・ラ行特殊"
+
 type slot int
 
 const (
@@ -61,14 +64,10 @@ func conjugate(verb morph.Token) (stem string, ends endings, ok bool) {
 	}
 	kana := strings.Split(row.kana, "")
 	a, i, u, e, o := kana[0], kana[1], end, kana[3], kana[4]
-	ends = endings{
+	return stem, endings{
 		mizenNai: a, mizenZu: a, mizenReru: a, mizenU: o, shushiMai: u,
 		renyoMasu: i, renyoTa: row.beforeTa, katei: e, meirei: e,
-	}
-	if verb.Type == "五段・ラ行特殊" {
-		ends[renyoMasu], ends[meirei] = "い", "い"
-	}
-	return stem, ends, true
+	}, true
 }
 
 func slotOf(form string, next morph.Token) (slot, bool) {
@@ -152,6 +151,12 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 	at, readable := slotOf(from.Form, next)
 	if !known || !readable {
 		return "", "", false
+	}
+	if word.Type == specialRaRow {
+		archaic := from.Type == specialRaRow && from.Form == "命令ｅ"
+		if at == meirei && !archaic || at == renyoMasu && next.Base == "ます" {
+			ends[at] = "い"
+		}
 	}
 	isGodan := strings.HasPrefix(word.Type, "五段")
 	switch at {
