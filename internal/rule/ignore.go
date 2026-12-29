@@ -3,8 +3,8 @@ package rule
 import (
 	"path"
 	"path/filepath"
-	"strings"
 
+	"github.com/bmatcuk/doublestar/v4"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -17,10 +17,7 @@ func readIgnore(n *yaml.Node) ([]ignored, error) {
 	}
 	list := make([]ignored, len(patterns))
 	for i, p := range patterns {
-		if strings.Contains(p, "**") {
-			return nil, at(n, "write each folder instead of ** in %s", Quote(p))
-		}
-		if _, err := path.Match(p, ""); err != nil {
+		if !doublestar.ValidatePattern(p) {
 			return nil, at(n, "cannot read the pattern %s", Quote(p))
 		}
 		list[i].pattern = path.Clean(p)
@@ -39,7 +36,7 @@ func (c Config) Ignores(file string) (bool, error) {
 			return false, err
 		}
 		for p := filepath.ToSlash(rel); p != "." && p != ".."; p = path.Dir(p) {
-			if ok, _ := path.Match(x.pattern, p); ok {
+			if doublestar.MatchUnvalidated(x.pattern, p) {
 				return true, nil
 			}
 		}

@@ -91,7 +91,7 @@ rules:
 検査しないファイルやフォルダーは、`ignore` に書く。
 
 ```yaml
-ignore: [CHANGELOG.md, docs/generated]
+ignore: ["**/CHANGELOG.md", docs/generated]
 ```
 
 ## CI で使う

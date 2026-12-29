@@ -7,7 +7,7 @@ import (
 
 func TestIgnores(t *testing.T) {
 	docs := project(t,
-		File, "version: 1\nextends: [standard, docs/shared.yaml]\nignore: [CHANGELOG.md, ./docs/deep/old/, 'api/*.md']\n",
+		File, "version: 1\nextends: [standard, docs/shared.yaml]\nignore: [CHANGELOG.md, ./docs/deep/old/, 'api/*.md', '**/NOTES.md']\n",
 		"docs/shared.yaml", "version: 1\nignore: generated\nrules: {a: {match: A, ask: B}}\n",
 	)
 	root := filepath.Dir(filepath.Dir(docs))
@@ -24,6 +24,9 @@ func TestIgnores(t *testing.T) {
 		"api/a.md":                  true,
 		"api/v1/a.md":               false,
 		"docs/generated/a.md":       true,
+		"NOTES.md":                  true,
+		"docs/a/NOTES.md":           true,
+		"docs/a/OLD-NOTES.md":       false,
 		"generated/a.md":            false,
 	} {
 		if got, err := config.Ignores(filepath.Join(root, file)); err != nil || got != want {
