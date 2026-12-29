@@ -28,7 +28,7 @@ const guide = `# katanuki
 
 var released = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
-const usage = `katanuki は、日本語の文章を校正するリンター。活用に合わせて自動で直す。
+const usage = `katanuki は、日本語の文章を校正するリンター。
 
 使い方:
   katanuki check ファイル...      規則から外れた箇所を示す
