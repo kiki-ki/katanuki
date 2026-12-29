@@ -131,6 +131,7 @@ func TestErrors(t *testing.T) {
 		"version: 1\nstyle: auto":                      {Place: Place{Line: 2}, Message: "write style as"},
 		"version: 1\nstyle:\n  length: 80":             {Place: Place{Line: 3}, Message: `unknown field "length" in style`},
 		"version: 1\nstyle:\n  tone: other":            {Place: Place{Line: 3}, Rule: "style.tone", Message: "write auto, polite or plain"},
+		"version: 1\nstyle:\n  single-tari: False":     {Place: Place{Line: 3}, Rule: "style.single-tari", Message: "write true"},
 		"version: 1\nstyle:\n  max-sentence-length: 0": {Place: Place{Line: 3}, Rule: "style.max-sentence-length", Message: "write an integer"},
 		"version: 1\nrules:\n  用語: {match: A, replace: B}": {Place: Place{Line: 3}, Rule: "用語", Message: "write the ID"},
 

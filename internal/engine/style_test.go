@@ -101,6 +101,24 @@ func TestStyleOfLines(t *testing.T) {
 	t.Run("a plain text list after a byte order mark", func(t *testing.T) { checkExpectedFindings(t, e, "\ufeff- 直す。", false) })
 }
 
+func TestSingleTari(t *testing.T) {
+	e := styleEngine(t, rule.Style{SingleTari: true})
+	for _, line := range []string{
+		"⟦本を読んだり書く。⟧",
+		"⟦保存したり、共有することができます。⟧",
+		"⟦無効だったり古い値を消す。⟧調べたりする。",
+		"読んだり書いたりする。",
+		"読んだり、書いたり、話したりする。",
+		"調べたりする。調べたりします。",
+		"通知したりもします。",
+		"起動時に割り当てたりなど、使い方はさまざまだ。",
+		"「読んだり書く」と書く。",
+		"一人たりとも欠けない。",
+	} {
+		t.Run(line, func(t *testing.T) { checkExpectedFindings(t, e, line, true) })
+	}
+}
+
 func TestStyleOfDocuments(t *testing.T) {
 	e := politeWithin20(t)
 	files, err := filepath.Glob("testdata/style/*")
