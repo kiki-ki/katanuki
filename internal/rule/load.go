@@ -17,10 +17,7 @@ import (
 
 const File = "katanuki.yaml"
 
-const (
-	standard = "standard"
-	version  = 1
-)
+const version = 1
 
 func Load(dir string) ([]Rule, error) {
 	path, err := find(dir)
@@ -50,7 +47,7 @@ func find(dir string) (string, error) {
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return standard, nil
+			return presets.Standard, nil
 		}
 		dir = parent
 	}
@@ -60,12 +57,12 @@ func load(path string, parents []string) ([]Rule, error) {
 	if slices.Contains(parents, path) {
 		return nil, &Error{Place: Place{File: path}, Message: "extends refers back to this file"}
 	}
-	source, err := presets.Standard, error(nil)
-	if path != standard {
-		source, err = os.ReadFile(path)
-	}
-	if err != nil {
-		return nil, err
+	source, preset := presets.Sources[path]
+	if !preset {
+		var err error
+		if source, err = os.ReadFile(path); err != nil {
+			return nil, err
+		}
 	}
 	f, err := parse(source)
 	if err != nil {
@@ -73,7 +70,7 @@ func load(path string, parents []string) ([]Rule, error) {
 	}
 	var rules []Rule
 	for _, name := range f.extends {
-		if name != standard {
+		if _, preset := presets.Sources[name]; !preset {
 			name = filepath.Join(filepath.Dir(path), name)
 		}
 		base, err := load(name, append(slices.Clone(parents), path))

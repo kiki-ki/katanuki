@@ -10,8 +10,8 @@
   "properties": {
     "version": { "const": 1, "description": "ファイルの形式の版" },
     "extends": {
-      "description": "重ねる規則。standard か、同じ形式のファイルへの相対パス。後に書いたものを優先する",
-      "examples": ["standard"],
+      "description": "重ねる規則。standard（標準の規則）、vague（曖昧な言葉の規則）、または同じ形式のファイルへの相対パス。後に書いたものを優先する",
+      "examples": ["standard", "vague"],
       "$ref": "#/$defs/texts"
     },
     "style": {

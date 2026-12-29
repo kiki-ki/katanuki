@@ -77,6 +77,18 @@ rules:
 	}
 }
 
+func TestLoadPresetsTogether(t *testing.T) {
+	rules, err := Load(project(t, File, "version: 1\nextends: [standard, vague]\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"verbose-dekiru", "vague-soon"} {
+		if lookup(rules, id) == nil {
+			t.Errorf("%s is missing", id)
+		}
+	}
+}
+
 func TestLoadStyle(t *testing.T) {
 	rules, err := Load(project(t,
 		File, "version: 1\nextends: [standard, shared.yaml]\nstyle:\n  tone: false\n",
