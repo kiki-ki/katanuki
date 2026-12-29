@@ -11,7 +11,8 @@ rules:
 
   vague-someday: # Ⅱ-5 イ
     match: [後日, 近日中]
-    ask: いつか
+    ask: 具体的にいつか
+    except: 後日談
 
   vague-wait: # Ⅱ-5 イ
     match: しばらく待つ
