@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -8,21 +9,12 @@ import (
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
-const document = `# 設定を変更する
-
-設定を変更することができます。変更を反映するには、保存してから再起動してください。
-
-- 使わないわけではない
-- 約20名くらいで確認する
-
-| 項目 | 説明 |
-|---|---|
-| 名前 | [一覧](https://example.com)を参照する |
-
-`
-
 func BenchmarkCheck(b *testing.B) {
-	source := strings.Repeat(document, 20)
+	document, err := os.ReadFile("testdata/benchmark.md")
+	if err != nil {
+		b.Fatal(err)
+	}
+	source := strings.Repeat(string(document), 4)
 	analyzer, err := morph.New()
 	if err != nil {
 		b.Fatal(err)
