@@ -13,7 +13,6 @@ import (
 
 const (
 	action = "action"
-	stem   = "ichidan"
 	noun   = "noun"
 	number = "number"
 )
@@ -38,7 +37,7 @@ type pattern struct {
 
 var (
 	variable = regexp.MustCompile(`<(([^<>]*?)\d*)>`)
-	samples  = map[string][]string{action: {"調査", "検討"}, stem: {"食べ", "決め"}, noun: {"部署", "都市"}, number: {"20", "30"}}
+	samples  = map[string][]string{action: {"調査", "検討"}, noun: {"部署", "都市"}, number: {"20", "30"}}
 )
 
 func kinds() []string { return slices.Sorted(maps.Keys(samples)) }
@@ -211,8 +210,6 @@ func fits(kind string, t *morph.Token, first bool) bool {
 	switch kind {
 	case number:
 		return t.POS == "名詞" && t.Sub == "数"
-	case stem:
-		return first && t.POS == "動詞" && t.Sub == "自立" && t.Type == "一段" && t.Form == "未然形"
 	default:
 		return t.IsNoun() && t.Sub != "非自立" && t.Sub != "代名詞" || first && t.POS == "接頭詞"
 	}

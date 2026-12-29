@@ -54,26 +54,6 @@ rules:
     examples:
       - {from: 調査を実施した, to: 調査した}
 
-  ra-nuki: # 国語審議会「新しい時代に応じた国語施策について（審議経過報告）」Ⅰ-4 (1) ア https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/20/tosin03/09.html
-    match: <ichidan>れる
-    replace: <ichidan>られる
-    examples:
-      - {from: 食べれない, to: 食べられない}
-      - {from: 決めれます, to: 決められます}
-      - {from: 名付けれた機能, to: 名付けられた機能}
-
-  ra-nuki-miru: # ra-nuki と同じ
-    match: 見れる
-    replace: 見られる
-    examples:
-      - {from: 見れません, to: 見られません}
-
-  ra-nuki-kuru: # ra-nuki と同じ
-    match: 来れる
-    replace: 来られる
-    examples:
-      - {from: 来れなかった, to: 来られなかった}
-
   duplicate-approximation: # Ⅱ-5 ウ
     match: 約<number>名くらい
     replace: [約<number>名, <number>名くらい]
