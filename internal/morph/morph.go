@@ -50,14 +50,17 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 	if err != nil {
 		return nil, err
 	}
-	var tokens []Token
+	tokens := make([]Token, 0, strings.Count(out, "\n"))
 	pos := 0
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		surface, feature, ok := strings.Cut(line, "\t")
 		if !ok {
 			continue
 		}
-		f := append(strings.Split(feature, ","), make([]string, 9)...)
+		var f [9]string
+		for i := range f {
+			f[i], feature, _ = strings.Cut(feature, ",")
+		}
 		t := Token{Surface: surface, POS: f[0], Sub: f[1], Type: f[4], Form: f[5], Base: f[6], Reading: f[7]}
 		if t.Base == "*" || t.Base == "" {
 			t.Base = surface

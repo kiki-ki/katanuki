@@ -114,14 +114,14 @@ func (e *Engine) target(text string, used map[string]string) (target, error) {
 	return target{text, words[len(words)-1]}, nil
 }
 
-func same(pattern, text morph.Token) bool {
+func same(pattern, text *morph.Token) bool {
 	if pattern.Surface == text.Surface {
 		return true
 	}
 	return spelledInKanaOrKanji(pattern) && pattern.POS == text.POS && pattern.Reading == text.Reading && pattern.Reading != ""
 }
 
-func spelledInKanaOrKanji(t morph.Token) bool {
+func spelledInKanaOrKanji(t *morph.Token) bool {
 	return t.Sub == "非自立" || t.Base == "できる" || t.Base == "出来る"
 }
 
@@ -144,14 +144,14 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 		if i >= len(ts) {
 			return false
 		}
-		el, t := p.from[e], ts[i]
+		el, t := &p.from[e], &ts[i]
 		if el.kind != "" {
 			end := i
-			for end < len(ts) && fits(el.kind, ts[end], end == i) {
+			for end < len(ts) && fits(el.kind, &ts[end], end == i) {
 				end++
 			}
 			for ; end > i; end-- {
-				last := ts[end-1]
+				last := &ts[end-1]
 				verbalBySuru := last.IsNoun() && e+1 < len(p.from) && p.from[e+1].word.Base == "する"
 				if el.kind == action && last.Sub != "サ変接続" && !verbalBySuru || el.kind == noun && !last.IsNoun() {
 					continue
@@ -167,7 +167,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			return false
 		}
 		if e == len(p.from)-1 && el.word.Inflects() {
-			if t.POS == el.word.POS && (t.Base == el.word.Base || same(el.word, morph.Token{POS: t.POS, Surface: t.Base, Reading: t.Reading})) ||
+			if t.POS == el.word.POS && (t.Base == el.word.Base || same(&el.word, &morph.Token{POS: t.POS, Surface: t.Base, Reading: t.Reading})) ||
 				el.word.Base == "できる" && t.Base == "出来る" ||
 				e > 0 && el.word.Base == "ない" && t.Base == "ない" {
 				return walk(e+1, i+1)
@@ -178,7 +178,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			}
 			return false
 		}
-		if same(el.word, t) && walk(e+1, i+1) {
+		if same(&el.word, t) && walk(e+1, i+1) {
 			return true
 		}
 		// The dictionary may split an unknown word such as サインイン differently in
@@ -203,7 +203,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 	return m, ok
 }
 
-func fits(kind string, t morph.Token, first bool) bool {
+func fits(kind string, t *morph.Token, first bool) bool {
 	switch kind {
 	case number:
 		return t.POS == "名詞" && t.Sub == "数"

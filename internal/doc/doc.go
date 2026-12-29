@@ -113,6 +113,8 @@ func (b *builder) line(raw string, at int, markdown bool) {
 				b.add(char, at+i)
 			}
 		case b.quotes > 0:
+		case size > 1:
+			b.add(char, at+i)
 		case opaque.MatchString(rest):
 			b.add(string(nonProse), at+i)
 			size = len(opaque.FindString(rest))
