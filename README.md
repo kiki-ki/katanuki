@@ -7,7 +7,8 @@
 **日本語の文章を校正するリンター。**<br>
 *A linter that proofreads Japanese text.*
 
-冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所では候補や質問を示す。名前は、板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
+冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所では候補や質問を示す。<br>
+名前は、板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
 
 ```console
 $ cat guide.md
@@ -58,13 +59,12 @@ go install github.com/kiki-ki/katanuki/cmd/katanuki@latest
 
 バイナリは [Releases](https://github.com/kiki-ki/katanuki/releases) でも配布している。
 
-### Claude Code のプラグイン
+### エージェントのスキル
 
 `katanuki` コマンドの導入後に追加する。「校正して」と頼むと、エージェントが katanuki で文章を校正する。
 
-```
-/plugin marketplace add kiki-ki/katanuki
-/plugin install katanuki@katanuki
+```sh
+npx skills add kiki-ki/katanuki -g
 ```
 
 ## 使い方
