@@ -18,7 +18,7 @@
       "$ref": "#/$defs/texts"
     },
     "style": {
-      "description": "文や文書の全体を対象とする検査。継承した設定は false で無効にする",
+      "description": "文章全般に適用する規則",
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,

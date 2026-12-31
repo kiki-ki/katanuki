@@ -131,7 +131,7 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 			found = append(found, e.checkSpellings(source, b, ts, found[inRules:])...)
 		}
 		if e.keepRa != nil {
-			dropped, err := e.checkRa(source, b, ts)
+			dropped, err := e.checkRa(source, b, ts, found[inRules:])
 			if err != nil {
 				return nil, err
 			}
@@ -206,6 +206,10 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 		f.Action = Fix
 	}
 	return f, err
+}
+
+func overlaps(found []Finding, start, end int) bool {
+	return slices.ContainsFunc(found, func(f Finding) bool { return f.Start < end && f.End > start })
 }
 
 func overlapsFix(found []Finding, start, end int) bool {

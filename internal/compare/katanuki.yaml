@@ -6,7 +6,6 @@ style:
   tone: auto
   max-sentence-length: 60
   repeat-tari: true
-  keep-ra: true
   spacing: auto
   spelling: auto
 

@@ -146,7 +146,7 @@ func (e *Engine) checkSpellings(source string, b doc.Block, ts []morph.Token, in
 			continue
 		}
 		start, end := b.Source(t.Start, t.End)
-		if slices.ContainsFunc(inRules, func(f Finding) bool { return start < f.End && f.Start < end }) {
+		if overlaps(inRules, start, end) {
 			continue
 		}
 		f := Finding{Start: start, End: end, Text: source[start:end], Action: Suggest, Suggestions: []string{output}, Rule: *e.spelling}

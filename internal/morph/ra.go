@@ -9,7 +9,7 @@ import (
 // The verb starts at start, and ら belongs at missing.
 func (a *Analyzer) DropsRa(ts []Token, i int) (start, missing int, ok bool, err error) {
 	verb, start, missing, err := a.verbBeforeReru(ts, i)
-	if err != nil || !strings.Contains(verb.Conjugation, "一段") && !verb.IsKuru() || isPotential(verb) {
+	if err != nil || !strings.Contains(verb.Conjugation, "一段") && !verb.IsKuru() || isPotential(verb) || slices.Contains(stativeVerbs, verb.Lemma) {
 		return 0, 0, false, err
 	}
 	godan, err := a.alsoGodan(verb)
@@ -47,8 +47,11 @@ func isPotential(verb Token) bool {
 	return !strings.HasSuffix(verb.Lemma, "る") || strings.HasSuffix(verb.Base, "れる") && !strings.HasSuffix(verb.Lemma, "れる")
 }
 
-// 振りかえる is both 振り替える and 振り返る, and 振りかえれる is right for the second.
+// UniDic also lists 寝る as a rare spelling of 静まる, unlike 居る, which is the headword of both いる and おる.
 func (a *Analyzer) alsoGodan(verb Token) (bool, error) {
 	ts, err := a.Analyze(withoutLast(verb.Base) + "らない")
-	return err == nil && len(ts) == 2 && isGodan(ts[0]) && ts[0].Base == verb.Base && ts[0].Reading == verb.Reading, err
+	if err != nil || len(ts) != 2 || !isGodan(ts[0]) || ts[0].Base != verb.Base {
+		return false, err
+	}
+	return ts[0].Reading == verb.Reading || ts[0].Lemma == ts[0].Base, nil
 }
