@@ -84,13 +84,9 @@ pbpaste | katanuki fix - | pbcopy
 
 `katanuki --skill` が、エージェント向けの手順と、プロジェクトで有効な規則を出力する。
 
-### GitHub Actions
-
-プルリクエストで変更した行に指摘を表示する。設定方法は [CI で使う](docs/ci.md)を参照。
-
 ## 規則
 
-既定では、公用文の指針に基づく[標準の規則](presets/standard.yaml)で検査する。独自の規則は、プロジェクトのルートに置く `katanuki.yaml` に記述する。
+既定では、公用文の指針に基づく標準の規則で検査する。独自の規則は、プロジェクトのルートに置く `katanuki.yaml` に記述する。
 
 ```yaml
 version: 2
@@ -102,7 +98,13 @@ rules:
     replace: ログインする
 ```
 
-詳細は[規則の書き方](docs/rules.md)を参照。
+## ドキュメント
+
+| 文書 | 内容 |
+|---|---|
+| [規則の書き方](docs/rules.md) | `katanuki.yaml` の設定例と制約 |
+| [標準の規則](presets/standard.yaml) | 既定で有効な規則の一覧 |
+| [CI での利用](docs/ci.md) | GitHub Actions による自動検査 |
 
 ## 制約
 
