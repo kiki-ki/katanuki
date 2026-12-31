@@ -40,6 +40,9 @@ type Token struct {
 	Conjugation                   string
 	sub, detail                   string
 	Start, End                    int
+
+	// Guessed tells that the border before the token does not come from the dictionary.
+	Guessed bool
 }
 
 func (t Token) Inflects() bool {

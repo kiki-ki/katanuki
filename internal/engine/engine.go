@@ -35,6 +35,7 @@ type Engine struct {
 	analyzer *morph.Analyzer
 	patterns []pattern
 	excepts  map[string][]pattern
+	katakana []string
 	styles   []rule.Rule
 
 	// Spellings counts the files checked together. Fill it before Check.
@@ -44,7 +45,7 @@ type Engine struct {
 }
 
 func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
-	e := &Engine{analyzer: a, excepts: map[string][]pattern{}}
+	e := &Engine{analyzer: a, excepts: map[string][]pattern{}, katakana: katakanaWords(rules)}
 	for _, r := range rules {
 		switch {
 		case r.Style.Spelling:
@@ -140,6 +141,9 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 func (e *Engine) analyze(text string) ([]morph.Token, error) {
 	const noun = "Ｘ"
 	ts, err := e.analyzer.Analyze(strings.ReplaceAll(text, doc.Object, noun))
+	if err == nil {
+		ts, err = e.splitCompounds(ts)
+	}
 	for i, t := range ts {
 		if s := text[t.Start:t.End]; s != t.Surface {
 			ts[i].Surface, ts[i].Base, ts[i].Lemma, ts[i].Reading = s, s, s, ""

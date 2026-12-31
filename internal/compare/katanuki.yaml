@@ -17,3 +17,4 @@ rules:
   adjective-irregular: {match: 良い, replace: いい}
   noun: {match: 場合, replace: とき, except: <noun>の場合}
   choice: {match: 等, suggest: [など, といった]}
+  katakana: {match: スケジューラー, replace: スケジューラ}
