@@ -66,11 +66,11 @@ func FuzzCheck(f *testing.F) {
 				t.Fatal(err)
 			}
 			checkRanges(t, source, found)
-			fixed, n := Apply(source, found)
+			fixed, applied := Apply(source, found)
 			if before, after := mentioned(source, markdown), mentioned(fixed, markdown); !slices.Equal(before, after) {
 				t.Fatalf("%q: %q becomes %q", source, before, after)
 			}
-			if n == 0 {
+			if len(applied) == 0 {
 				return
 			}
 			if !utf8.ValidString(fixed) {

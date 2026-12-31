@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/kiki-ki/katanuki/internal/engine"
@@ -23,14 +24,52 @@ type result struct {
 	Rule        string        `json:"rule,omitempty"`
 }
 
-func print(w io.Writer, results []result, asJSON bool) error {
-	if asJSON {
-		return printJSON(w, map[string][]result{"findings": results})
+type outcome struct{ fixed, left []result }
+
+func merge(outcomes []outcome) outcome {
+	total := outcome{left: []result{}}
+	for _, o := range outcomes {
+		total.fixed = append(total.fixed, o.fixed...)
+		total.left = append(total.left, o.left...)
 	}
-	for _, r := range results {
-		fmt.Fprintln(w, r)
+	return total
+}
+
+func (a *app) show(command string, o outcome, files int) error {
+	if a.asJSON {
+		return printJSON(a.report, map[string][]result{"findings": o.left})
+	}
+	for _, r := range o.fixed {
+		fmt.Fprintln(a.err, r)
+	}
+	for _, r := range o.left {
+		fmt.Fprintln(a.report, r)
+	}
+	if command != "find" {
+		fmt.Fprintln(a.err, o.summary(files))
 	}
 	return nil
+}
+
+func (o outcome) summary(files int) string {
+	counts := map[engine.Action]int{}
+	for _, r := range slices.Concat(o.fixed, o.left) {
+		counts[r.Action]++
+	}
+	if len(counts) == 0 {
+		unit := "files"
+		if files == 1 {
+			unit = "file"
+		}
+		return fmt.Sprintf("🍬 Clean cut! No findings in %d %s.", files, unit)
+	}
+	line := "summary:"
+	for _, action := range []engine.Action{engine.Fixed, engine.Fix, engine.Suggest, engine.Revise, engine.Ask} {
+		if n := counts[action]; n > 0 {
+			line += fmt.Sprintf(" %s=%d", action, n)
+		}
+	}
+	return line
 }
 
 func printJSON(w io.Writer, value any) error {
@@ -82,20 +121,4 @@ func shorten(r result) string {
 		return string(text[:shownLength]) + "..."
 	}
 	return r.Text
-}
-
-const fixed engine.Action = "fixed"
-
-func summarize(results []result, always engine.Action) string {
-	counts := map[engine.Action]int{}
-	for _, r := range results {
-		counts[r.Action]++
-	}
-	line := "summary:"
-	for _, action := range []engine.Action{fixed, engine.Fix, engine.Suggest, engine.Revise, engine.Ask} {
-		if counts[action] > 0 || action == always {
-			line += fmt.Sprintf(" %s=%d", action, counts[action])
-		}
-	}
-	return line
 }

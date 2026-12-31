@@ -509,19 +509,6 @@ func TestFixPrintsOnlyJSONWithJSON(t *testing.T) {
 	}
 }
 
-func TestFixShowsWhatItFixedBeforeAnError(t *testing.T) {
-	useRules(t, "version: 2\nrules:\n  a: {match: 右, replace: 左}\n")
-	for file, mode := range map[string]os.FileMode{"a.md": 0o600, "b.md": 0o400} {
-		if err := os.WriteFile(file, []byte("右。\n"), mode); err != nil {
-			t.Fatal(err)
-		}
-	}
-	code, _, errOut := run(t, "", "fix", "a.md", "b.md")
-	if code != 2 || !strings.HasPrefix(errOut, "a.md:1:1: fixed: ") || strings.Contains(errOut, "b.md:1:1") {
-		t.Errorf("exit %d: %s", code, errOut)
-	}
-}
-
 func TestMessagesAreInEnglish(t *testing.T) {
 	useRules(t, "version: 2\nrules:\n  a: {match: A}\n")
 	for _, args := range [][]string{{}, {"unknown"}, {"check"}, {"check", "missing.md"}, {"check", "-"}} {

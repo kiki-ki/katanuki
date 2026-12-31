@@ -107,50 +107,31 @@ func (a *app) scan(command string, args []string) (bool, error) {
 		return false, err
 	}
 
-	found, fixes := make([][]result, len(files)), make([][]result, len(files))
+	outcomes := make([]outcome, len(files))
 	writes := command == "fix"
 	err = eachFile(files, first, !writes, func(w *worker, i int) (err error) {
-		found[i], fixes[i], err = a.scanFile(w, files[i], writes, lines[i])
+		outcomes[i], err = a.scanFile(w, files[i], writes, lines[i])
 		return err
 	})
-	done := slices.Concat(fixes...)
-	if !a.asJSON {
-		for _, r := range done {
-			fmt.Fprintln(a.err, r)
-		}
-	}
 	if err != nil {
 		return false, err
 	}
-	results := append([]result{}, slices.Concat(found...)...)
-	if err := print(a.report, results, a.asJSON); err != nil {
+	total := merge(outcomes)
+	if err := a.show(command, total, len(files)); err != nil {
 		return false, err
 	}
-	switch {
-	case a.asJSON:
-	case writes:
-		fmt.Fprintln(a.err, summarize(slices.Concat(done, results), fixed))
-	case command == "check" && len(results) > 0:
-		fmt.Fprintln(a.err, summarize(results, ""))
-	case command == "check":
-		unit := "files"
-		if len(files) == 1 {
-			unit = "file"
-		}
-		fmt.Fprintf(a.err, "🍬 Clean cut! No findings in %d %s.\n", len(files), unit)
-	}
-	return (len(results) > 0) != (command == "find"), nil
+	return (len(total.left) > 0) != (command == "find"), nil
 }
 
-func (a *app) scanFile(w *worker, file string, fix bool, lines ranges) (left, done []result, err error) {
+func (a *app) scanFile(w *worker, file string, fix bool, lines ranges) (o outcome, err error) {
 	source, err := a.read(file)
 	if err != nil {
-		return nil, nil, err
+		return o, err
 	}
 	markdown := filepath.Ext(file) != ".txt"
 	e, err := w.engineFor(filepath.Dir(file))
 	if err != nil {
-		return nil, nil, err
+		return o, err
 	}
 	check := func() ([]engine.Finding, error) {
 		found, err := e.Check(source, markdown)
@@ -165,40 +146,36 @@ func (a *app) scanFile(w *worker, file string, fix bool, lines ranges) (left, do
 	}
 	found, err := check()
 	if err != nil {
-		return nil, nil, err
+		return o, err
 	}
 	if fix {
 		for range maxPasses {
-			after, n := engine.Apply(source, found)
-			if n == 0 {
+			after, applied := engine.Apply(source, found)
+			if len(applied) == 0 {
 				break
 			}
-			for _, f := range found {
-				if f.Action == engine.Fix {
-					f.Action = fixed
-					done = append(done, locate(file, source, f))
-				}
-			}
+			o.fixed = append(o.fixed, locate(file, source, applied)...)
 			source = after
 			if found, err = check(); err != nil {
-				return nil, nil, err
+				return o, err
 			}
 		}
-		if len(done) > 0 || file == "-" {
+		if len(o.fixed) > 0 || file == "-" {
 			if err := a.write(file, source); err != nil {
-				return nil, nil, err
+				return o, err
 			}
 		}
 	}
-	for _, f := range found {
-		left = append(left, locate(file, source, f))
-	}
-	return left, done, nil
+	o.left = locate(file, source, found)
+	return o, nil
 }
 
-func locate(file, source string, f engine.Finding) result {
-	line, column := engine.Position(source, f.Start)
-	return result{file, line, column, f.Action, f.Text, f.Suggestions, f.Reason, f.Message, f.Rule.ID}
+func locate(file, source string, found []engine.Finding) (results []result) {
+	for _, f := range found {
+		line, column := engine.Position(source, f.Start)
+		results = append(results, result{file, line, column, f.Action, f.Text, f.Suggestions, f.Reason, f.Message, f.Rule.ID})
+	}
+	return results
 }
 
 func (a *app) countSpellings(first *worker, files []string) error {
