@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/kiki-ki/katanuki/compare/v0.8.0...v0.9.0) (2026-12-31)
+
+
+### Features
+
+* **cli:** show each fix, and end with one summary line ([#88](https://github.com/kiki-ki/katanuki/issues/88)) ([@kiki-ki](https://github.com/kiki-ki)) ([55bf49b](https://github.com/kiki-ki/katanuki/commit/55bf49b4adef811c0846eb4e1f300245f2a04167))
+
 ## [0.8.0](https://github.com/kiki-ki/katanuki/compare/v0.7.0...v0.8.0) (2026-12-31)
 
 
