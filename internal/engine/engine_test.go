@@ -28,6 +28,11 @@ func newEngine(t *testing.T, inline ...string) *Engine {
 		}
 		rules = append(rules, r)
 	}
+	return ruleEngine(t, rules...)
+}
+
+func ruleEngine(t *testing.T, rules ...rule.Rule) *Engine {
+	t.Helper()
 	a, err := analyzer()
 	if err != nil {
 		t.Fatal(err)
@@ -193,17 +198,10 @@ func TestMentionedText(t *testing.T) {
 }
 
 func TestExcept(t *testing.T) {
-	a, err := analyzer()
-	if err != nil {
-		t.Fatal(err)
-	}
-	e, err := New(a, []rule.Rule{
-		{ID: "long", Match: []string{"<action>を行う", "確認"}, Ask: "long", Except: []string{"動作"}},
-		{ID: "short", Match: []string{"確認"}, Ask: "short"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	e := ruleEngine(t,
+		rule.Rule{ID: "long", Match: []string{"<action>を行う", "確認"}, Ask: "long", Except: []string{"動作"}},
+		rule.Rule{ID: "short", Match: []string{"確認"}, Ask: "short"},
+	)
 	for source, want := range map[string][]string{
 		"調査を行う。":         {"調査を行う long"},
 		"動作確認を行う。":       {"確認 short"},
@@ -216,6 +214,44 @@ func TestExcept(t *testing.T) {
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: got %q, want %q", source, got, want)
+		}
+	}
+}
+
+func TestExceptMatchesLikeMatch(t *testing.T) {
+	for _, tt := range []struct{ match, except, source, want string }{
+		{"確認する", "再確認する", "再確認した。値を確認した。", "確認した。"},
+		{"確認する", "動作を確認する", "動作を確認し、値を確認する。", "確認する。"},
+		{"場合", "<noun>の場合", "雨の場合と`a`の場合と、その場合。", "場合。"},
+		{"<noun>を見る", "部署を見る", "部署を見た。都市を見た。", "都市を見た。"},
+		{"後日", "後日談", "後日談を後日話す。", "後日話す。"},
+	} {
+		e := ruleEngine(t, rule.Rule{ID: "a", Match: []string{tt.match}, Ask: "a", Except: []string{tt.except}})
+		found := check(t, e, tt.source)
+		if len(found) != 1 || tt.source[found[0].Start:] != tt.want {
+			t.Errorf("%s except %s: %s: got %q, want only the one in %s", tt.match, tt.except, tt.source, texts(found), tt.want)
+		}
+	}
+}
+
+func TestExceptThatCoversMatch(t *testing.T) {
+	a, err := analyzer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		match, except string
+		covers        bool
+	}{
+		{"利用する", "利用し", true},
+		{"利用する", "利用", true},
+		{"<action>を行う", "<action>", true},
+		{"利用する", "再利用する", false},
+		{"<noun>を見る", "部署を見る", false},
+	} {
+		_, err := New(a, []rule.Rule{{ID: "a", Match: []string{tt.match}, Ask: "a", Except: []string{tt.except}}})
+		if (err != nil) != tt.covers {
+			t.Errorf("%s except %s: got %v", tt.match, tt.except, err)
 		}
 	}
 }

@@ -11,11 +11,11 @@ style:
 
 rules:
   verb-godan: {match: 利用する, replace: 使う}
-  verb-ichidan: {match: 確認する, replace: 確かめる}
+  verb-ichidan: {match: 確認する, replace: 確かめる, except: 動作を確認する}
   verb-suru: {match: 使用する, replace: 利用する}
   verb-irregular: {match: 存在する, replace: ある}
   adjective-irregular: {match: 良い, replace: いい}
-  noun: {match: 場合, replace: とき}
+  noun: {match: 場合, replace: とき, except: <noun>の場合}
   kana-dekiru: {match: 出来る, replace: できる}
   kana-kudasai: {match: 下さい, replace: ください}
   choice: {match: 等, replace: [など, といった]}

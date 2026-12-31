@@ -41,8 +41,8 @@ func (r Rule) validate() error {
 		return errors.New("match is missing")
 	case (len(r.Replace) == 0) == (r.Ask == ""):
 		return errors.New("write either replace or ask")
-	case strings.Contains(strings.Join(slices.Concat(r.Match, r.Replace), ""), "\n"):
-		return errors.New("match and replace cannot contain a line break")
+	case strings.Contains(strings.Join(slices.Concat(r.Match, r.Replace, r.Except), ""), "\n"):
+		return errors.New("match, replace and except cannot contain a line break")
 	}
 	return nil
 }

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/kiki-ki/katanuki/internal/doc"
 	"github.com/kiki-ki/katanuki/internal/morph"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
@@ -80,6 +81,8 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	for _, w := range words {
 		el := element{word: w}
 		if h, ok := variables[w.Start]; ok && slices.Contains(samples[h.kind], w.Surface) {
+			w.Surface, w.Base, w.Lemma = doc.Object, doc.Object, doc.Object
+			h.word = w
 			el = h
 			seen++
 		}
@@ -104,6 +107,13 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 		p.to = append(p.to, t)
 	}
 	return p, nil
+}
+
+func (p *pattern) words() (ts []morph.Token) {
+	for _, el := range p.from {
+		ts = append(ts, el.word)
+	}
+	return ts
 }
 
 func (e *Engine) target(text string, used map[string]string) (target, error) {

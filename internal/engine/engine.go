@@ -2,6 +2,7 @@ package engine
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -32,6 +33,7 @@ type Finding struct {
 type Engine struct {
 	analyzer *morph.Analyzer
 	patterns []pattern
+	excepts  map[string][]pattern
 	styles   []rule.Rule
 
 	// Spellings counts the files checked together. Fill it before Check.
@@ -41,7 +43,7 @@ type Engine struct {
 }
 
 func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
-	e := &Engine{analyzer: a}
+	e := &Engine{analyzer: a, excepts: map[string][]pattern{}}
 	for _, r := range rules {
 		switch {
 		case r.Style.Spelling:
@@ -49,8 +51,18 @@ func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 		case r.Style != (rule.Style{}):
 			e.styles = append(e.styles, r)
 		}
+		for _, wording := range r.Except {
+			p, err := e.compile(rule.Rule{ID: r.ID}, wording)
+			if err != nil {
+				return nil, rule.Locate(err, r.Place, r.ID)
+			}
+			e.excepts[r.ID] = append(e.excepts[r.ID], p)
+		}
 		for _, wording := range r.Match {
 			p, err := e.compile(r, wording)
+			if err == nil && len(ranges(e.excepts[r.ID], p.words())) > 0 {
+				err = fmt.Errorf("except covers all of match %s", rule.Quote(wording))
+			}
 			if err != nil {
 				return nil, rule.Locate(err, r.Place, r.ID)
 			}
@@ -78,6 +90,10 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 			spaces = append(spaces, gaps(b)...)
 		}
 		inRules := len(found)
+		exceptions := map[string][][2]int{}
+		for id, ps := range e.excepts {
+			exceptions[id] = ranges(ps, ts)
+		}
 		exceptedTo := map[string]int{}
 		for i := 0; i < len(ts); {
 			var best match
@@ -93,8 +109,8 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 				i++
 				continue
 			}
-			if r := best.pattern.rule; excepted(r.Except, b.Text, ts[i].Start, ts[best.end-1].End) {
-				exceptedTo[r.ID] = best.end
+			if id := best.pattern.rule.ID; slices.ContainsFunc(exceptions[id], func(x [2]int) bool { return x[0] < best.end && i < x[1] }) {
+				exceptedTo[id] = best.end
 				continue
 			}
 			f, err := e.report(source, b, ts, best)
@@ -131,15 +147,15 @@ func (e *Engine) analyze(text string) ([]morph.Token, error) {
 	return ts, err
 }
 
-func excepted(except []string, text string, start, end int) bool {
-	for _, x := range except {
-		for from := max(0, start-len(x)); from < end; from++ {
-			if strings.HasPrefix(text[from:], x) && from+len(x) > start {
-				return true
+func ranges(patterns []pattern, ts []morph.Token) (found [][2]int) {
+	for k := range patterns {
+		for i := range ts {
+			if m, ok := patterns[k].match(ts, i); ok {
+				found = append(found, [2]int{m.start, m.end})
 			}
 		}
 	}
-	return false
+	return found
 }
 
 func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (f Finding, err error) {

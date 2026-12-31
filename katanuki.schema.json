@@ -99,7 +99,7 @@
           "$ref": "#/$defs/wordings"
         },
         "ask": { "description": "書き手への質問。文章は直さず、「いつまでか」のような質問を表示する。replace の代わりに書く", "$ref": "#/$defs/text" },
-        "except": { "description": "match を含んでいても指摘しない語。「後日」に対する「後日談」など", "$ref": "#/$defs/texts" },
+        "except": { "description": "match と重なっていたら指摘しない表現。「後日」に対する「後日談」など。match と同じように基本形で書けば、活用形にも効く。変数も書ける。語の途中で切ると効かない", "$ref": "#/$defs/wordings" },
         "examples": {
           "description": "replace で直す例。from は直す前、to は直した後。katanuki test で確かめる",
           "type": "array",

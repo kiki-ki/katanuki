@@ -144,7 +144,7 @@ func TestErrors(t *testing.T) {
 		a + "{match: A, replace: B, ask: C}":  {Place: Place{Line: 3}, Rule: "a", Message: "write either replace or ask"},
 		a + "\n    match: A\n    replace: ''": {Place: Place{Line: 5}, Rule: "a", Message: "write a string"},
 		a + "\n    match: A\n    exept: C":    {Place: Place{Line: 5}, Rule: "a", Message: `unknown field "exept"`},
-		a + "{match: A, replace: \"B\\nC\"}":  {Place: Place{Line: 3}, Rule: "a", Message: "match and replace cannot"},
+		a + "{match: A, replace: \"B\\nC\"}":  {Place: Place{Line: 3}, Rule: "a", Message: "match, replace and except cannot"},
 		a + "{match: A, replace: B, examples: [{form: A, to: B}]}": {Place: Place{Line: 3}, Rule: "a", Message: `unknown field "form"`},
 		a + "{match: A, replace: B}\n  a: {match: C, replace: D}":  {Place: Place{Line: 4}, Rule: "a", Message: "another rule has the same ID"},
 	} {

@@ -57,6 +57,8 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 		rules + "{match: 20, replace: A}":                                    false,
 		rules + "{match: A, replace: \"B\\nC\"}":                             false,
 		rules + "{match: \"A\\nB\", replace: C}":                             false,
+		rules + "{match: A, ask: B, except: \"C\\nD\"}":                      false,
+		rules + "{match: A, ask: B, except: <verb>}":                         false,
 		rules + "{match: A, ask: 20}":                                        false,
 		rules + "{match: A, ask: ' '}":                                       false,
 		rules + "{match: A, replace: B, exept: C}":                           false,
