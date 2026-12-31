@@ -104,7 +104,7 @@ func wordAt(t morph.Token) (w word, ok bool) {
 func (e *Engine) CountSpellings(source string, markdown bool) (Spellings, error) {
 	s := Spellings{}
 	for _, b := range doc.Blocks(source, markdown) {
-		ts, err := e.analyzer.Analyze(b.Text)
+		ts, err := e.analyze(b.Text)
 		if err != nil {
 			return nil, err
 		}
@@ -147,7 +147,7 @@ func (e *Engine) checkSpellings(source string, b doc.Block, ts []morph.Token, in
 		if !ok {
 			continue
 		}
-		start, end := b.SourceOffsets[t.Start], b.SourceOffsets[t.End-1]+1
+		start, end := b.Source(t.Start, t.End)
 		if slices.ContainsFunc(inRules, func(f Finding) bool { return start < f.End && f.Start < end }) {
 			continue
 		}

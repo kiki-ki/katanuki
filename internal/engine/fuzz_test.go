@@ -3,9 +3,12 @@ package engine
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"unicode/utf8"
 
+	"github.com/kiki-ki/katanuki/internal/doc"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
@@ -61,6 +64,9 @@ func FuzzCheck(f *testing.F) {
 			}
 			checkRanges(t, source, found)
 			fixed, n := Apply(source, found)
+			if before, after := mentioned(source, markdown), mentioned(fixed, markdown); !slices.Equal(before, after) {
+				t.Fatalf("%q: %q becomes %q", source, before, after)
+			}
 			if n == 0 {
 				return
 			}
@@ -71,6 +77,17 @@ func FuzzCheck(f *testing.F) {
 		}
 		t.Errorf("still not settled after %d passes: %q", passes, source)
 	})
+}
+
+func mentioned(source string, markdown bool) (objects []string) {
+	for _, b := range doc.Blocks(source, markdown) {
+		for at := range b.Text {
+			if strings.HasPrefix(b.Text[at:], doc.Object) {
+				objects = append(objects, b.Restore(at, at+len(doc.Object)))
+			}
+		}
+	}
+	return objects
 }
 
 func checkRanges(t *testing.T, source string, found []Finding) {

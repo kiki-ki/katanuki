@@ -26,6 +26,10 @@ type inflectedWord struct {
 }
 
 func (m match) rewrite(text string, ts []morph.Token) rewriting {
+	return m.rewriteWith(func(start, end int) string { return text[start:end] }, ts)
+}
+
+func (m match) rewriteWith(captured func(start, end int) string, ts []morph.Token) rewriting {
 	last := ts[m.end-1]
 	var next morph.Token
 	if m.end < len(ts) && ts[m.end].Start == last.End {
@@ -43,7 +47,7 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 	for _, to := range m.pattern.to {
 		output := variable.ReplaceAllStringFunc(to.template, func(s string) string {
 			c := m.captures[variable.FindStringSubmatch(s)[1]]
-			return text[ts[c[0]].Start:ts[c[1]-1].End]
+			return captured(ts[c[0]].Start, ts[c[1]-1].End)
 		})
 		tail := next.Surface
 		if inflects {
@@ -99,7 +103,7 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 	if reason := risk(ts, m, output); reason != "" {
 		return reason, nil
 	}
-	after, err := e.analyzer.Analyze(b.Text[:start] + output + b.Text[r.end:])
+	after, err := e.analyze(b.Text[:start] + output + b.Text[r.end:])
 	switch {
 	case err != nil:
 		return "", err

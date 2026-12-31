@@ -38,9 +38,9 @@ func Prose(source string, markdown bool) string {
 	shown := []byte(hide(source))
 	if !markdown {
 		for _, b := range plainBlocks(source) {
-			for i, at := range b.SourceOffsets {
-				if b.Paragraph && b.Text[i] == source[at] {
-					shown[at] = source[at]
+			for _, p := range b.pieces {
+				if b.Paragraph && p.copied {
+					copy(shown[p.start:], source[p.start:p.end])
 				}
 			}
 		}

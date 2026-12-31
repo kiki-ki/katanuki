@@ -168,6 +168,30 @@ func TestActions(t *testing.T) {
 	}
 }
 
+func TestMentionedText(t *testing.T) {
+	for _, c := range []struct {
+		rule, in, text string
+		want           []string
+	}{
+		{"各<noun>ごとに: [各<noun>で, <noun>ごとに]", "各`Node`ごとに設定する。", "各`Node`ごとに", []string{"各`Node`で", "`Node`ごとに"}},
+		{"<noun>を<noun2>とする: <noun2>が<noun>だ", "`a`を`b`とする。", "`a`を`b`とする", []string{"`b`が`a`だ"}},
+		{"「<noun>」という: 「<noun>」との", "「長い引用」という名前。", "「長い引用」という", []string{"「長い引用」との"}},
+		{"X: エックス", "Xを使う。", "X", []string{"エックス"}},
+		{"X: エックス", "`foo`と「引用」とhttps://example.com/aを使う。", "", nil},
+	} {
+		found := check(t, newEngine(t, c.rule), c.in)
+		if c.want == nil {
+			if len(found) > 0 {
+				t.Errorf("%s: %s: got %+v, want nothing", c.rule, c.in, found)
+			}
+			continue
+		}
+		if len(found) != 1 || found[0].Text != c.text || !slices.Equal(found[0].Suggestions, c.want) {
+			t.Errorf("%s: %s: got %+v, want %s -> %q", c.rule, c.in, found, c.text, c.want)
+		}
+	}
+}
+
 func TestSafeFixes(t *testing.T) {
 	const (
 		can       = "<action>が可能です: <action>できます"

@@ -22,7 +22,7 @@ type sentence struct {
 
 var (
 	kana      = regexp.MustCompile(`\p{Hiragana}`)
-	latinName = regexp.MustCompile(`[A-Za-z][!?]+$`)
+	latinName = regexp.MustCompile(`[A-Za-z\x{FFFC}][!?]+$`)
 	resumed   = regexp.MustCompile(`^(?:$|[\s\p{Hiragana}\p{Katakana}\p{Han}「『（(])`)
 
 	formsOfSuru = []string{"為る", "出来る", "為さる", "致す"}
@@ -72,13 +72,14 @@ func split(b doc.Block, ts []morph.Token) (sentences []sentence) {
 		}
 		text := b.Text[start:end]
 		if kana.MatchString(text) {
+			from, to := b.Source(start, end)
 			var tone rule.Tone
 			if strings.HasSuffix(text, "。") && !slices.ContainsFunc(asides, within) {
 				tone = toneOf(ts[first : i+1])
 			}
 			sentences = append(sentences, sentence{
-				start:      b.SourceOffsets[start],
-				end:        b.SourceOffsets[end-1] + 1,
+				start:      from,
+				end:        to,
 				length:     utf8.RuneCountInString(text),
 				tone:       tone,
 				singleTari: hasSingleTari(ts[first : i+1]),

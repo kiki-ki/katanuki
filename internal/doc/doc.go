@@ -13,16 +13,7 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
-type Block struct {
-	Text          string
-	SourceOffsets []int
-	Breaks        []int
-	LinkTarget    bool
-	Paragraph     bool
-}
-
 const (
-	nonProse = 'X'
 	captions = `●○■□◆◇`
 
 	indent   = `^[\s\x{3000}]*`
@@ -52,20 +43,28 @@ var (
 )
 
 type builder struct {
+	source  string
 	blocks  []Block
 	text    strings.Builder
-	pos     []int
+	pieces  []piece
 	breaks  []int
 	quotes  int
 	aside   bool
 	caption bool
 }
 
-func (b *builder) add(s string, at int) {
-	for i := range len(s) {
-		b.pos = append(b.pos, at+i)
+func (b *builder) copy(start, end int) {
+	if last := len(b.pieces) - 1; last >= 0 && b.pieces[last].copied && b.pieces[last].end == start {
+		b.pieces[last].end = end
+	} else {
+		b.pieces = append(b.pieces, piece{b.text.Len(), start, end, true})
 	}
-	b.text.WriteString(s)
+	b.text.WriteString(b.source[start:end])
+}
+
+func (b *builder) replace(start, end int, by string) {
+	b.pieces = append(b.pieces, piece{b.text.Len(), start, end, false})
+	b.text.WriteString(by)
 }
 
 func (b *builder) begin(line string, markdown bool) {
@@ -86,10 +85,10 @@ func (b *builder) begin(line string, markdown bool) {
 
 func (b *builder) flush() {
 	if strings.TrimSpace(b.text.String()) != "" {
-		b.blocks = append(b.blocks, Block{Text: b.text.String(), SourceOffsets: b.pos, Breaks: b.breaks, Paragraph: !b.aside})
+		b.blocks = append(b.blocks, Block{Text: b.text.String(), Breaks: b.breaks, Paragraph: !b.aside, source: b.source, pieces: b.pieces})
 	}
 	b.text.Reset()
-	b.pos, b.breaks, b.quotes = nil, nil, 0
+	b.pieces, b.breaks, b.quotes = nil, nil, 0
 }
 
 func (b *builder) line(raw string, at int, markdown bool) {
@@ -102,31 +101,35 @@ func (b *builder) line(raw string, at int, markdown bool) {
 		_, size := utf8.DecodeRuneInString(rest)
 		char := rest[:size]
 		switch {
-		case char == "「" || char == "『":
-			if b.quotes == 0 {
-				b.add(char, at+i)
-				b.add(string(nonProse), at+i+size-1)
-			}
-			b.quotes++
-		case (char == "」" || char == "』") && b.quotes > 0:
-			b.quotes--
-			if b.quotes == 0 {
-				b.add(char, at+i)
-			}
 		case b.quotes > 0:
+			switch char {
+			case "「", "『":
+				b.quotes++
+			case "」", "』":
+				b.quotes--
+			}
+			if b.quotes == 0 {
+				b.copy(at+i, at+i+size)
+			} else {
+				b.pieces[len(b.pieces)-1].end = at + i + size
+			}
+		case char == "「" || char == "『":
+			b.quotes++
+			b.copy(at+i, at+i+size)
+			b.replace(at+i+size, at+i+size, Object)
 		case size > 1:
-			b.add(char, at+i)
+			b.copy(at+i, at+i+size)
 		case opaque.MatchString(rest):
-			b.add(string(nonProse), at+i)
 			size = len(opaque.FindString(rest))
+			b.replace(at+i, at+i+size, Object)
 		case markdown && hardStop.MatchString(rest):
-			b.add(" ", at+i)
-			b.breaks = append(b.breaks, b.text.Len())
 			size = len(hardStop.FindString(rest))
+			b.replace(at+i, at+i+size, " ")
+			b.breaks = append(b.breaks, b.text.Len())
 		case markdown && dropped.MatchString(rest):
 			size = len(dropped.FindString(rest))
 		default:
-			b.add(char, at+i)
+			b.copy(at+i, at+i+size)
 		}
 		i += size
 	}
@@ -137,17 +140,17 @@ func Blocks(source string, markdown bool) []Block {
 		return plainBlocks(source)
 	}
 	start := len(front.FindString(source))
-	source = source[start:]
-	root := blockParser.Parse(text.NewReader([]byte(source)))
+	body := source[start:]
+	root := blockParser.Parse(text.NewReader([]byte(body)))
 	var blocks []Block
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering || !isProse(n) {
 			return ast.WalkContinue, nil
 		}
-		var b builder
+		b := builder{source: source}
 		linkTarget := n.Kind() == ast.KindHeading
 		for _, l := range n.Lines().Sliced(0, n.Lines().Len()) {
-			line := source[l.Start:l.Stop]
+			line := body[l.Start:l.Stop]
 			if n.Kind() == ast.KindHTMLBlock && tag.MatchString(line) {
 				b.flush()
 			}
@@ -181,7 +184,7 @@ var blockParser = parser.NewParser(
 )
 
 func plainBlocks(source string) []Block {
-	var b builder
+	b := builder{source: source}
 	at := 0
 	for raw := range strings.SplitAfterSeq(source, "\n") {
 		if s := strings.TrimPrefix(raw, "\ufeff"); strings.TrimSpace(s) == "" || rule.MatchString(s) {

@@ -68,7 +68,7 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	var found []Finding
 	var sentences []sentence
 	for _, b := range doc.Blocks(source, markdown) {
-		ts, err := e.analyzer.Analyze(b.Text)
+		ts, err := e.analyze(b.Text)
 		if err != nil {
 			return nil, err
 		}
@@ -109,6 +109,18 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	return found, nil
 }
 
+// analyze reads what the writer only mentions as a noun, and leaves it in the tokens as doc.Object, which no rule matches.
+func (e *Engine) analyze(text string) ([]morph.Token, error) {
+	const noun = "Ｘ"
+	ts, err := e.analyzer.Analyze(strings.ReplaceAll(text, doc.Object, noun))
+	for i, t := range ts {
+		if s := text[t.Start:t.End]; s != t.Surface {
+			ts[i].Surface, ts[i].Base, ts[i].Lemma, ts[i].Reading = s, s, s, ""
+		}
+	}
+	return ts, err
+}
+
 func excepted(except []string, text string, start, end int) bool {
 	for _, x := range except {
 		for from := max(0, start-len(x)); from < end; from++ {
@@ -122,7 +134,7 @@ func excepted(except []string, text string, start, end int) bool {
 
 func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (f Finding, err error) {
 	place := func(end int) {
-		f.Start, f.End = b.SourceOffsets[ts[m.start].Start], b.SourceOffsets[end-1]+1
+		f.Start, f.End = b.Source(ts[m.start].Start, end)
 		f.Text = source[f.Start:f.End]
 	}
 	f.Rule = m.pattern.rule
@@ -138,7 +150,7 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 
 	f.Action = Suggest
 	r := m.rewrite(b.Text, ts)
-	f.Suggestions = r.candidates
+	f.Suggestions = m.rewriteWith(b.Restore, ts).candidates
 	place(r.end)
 	if len(r.candidates) > 1 {
 		return f, nil
