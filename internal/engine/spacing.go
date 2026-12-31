@@ -4,17 +4,16 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
-	"github.com/kiki-ki/katanuki/internal/doc"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
-const (
-	japanese = `[\p{Hiragana}\p{Katakana}\p{Han}ー]`
-	latin    = `[A-Za-z]`
+var (
+	run       = regexp.MustCompile(`[!-~]+`)
+	latinWord = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9.&_+#-]*[A-Za-z0-9+#]$`)
 )
-
-var border = regexp.MustCompile(`^(?:(` + japanese + `)( ?)(` + latin + `)|(` + latin + `)( ?)(` + japanese + `))`)
 
 type gap struct {
 	start, end    int
@@ -22,29 +21,31 @@ type gap struct {
 	spacing       rule.Spacing
 }
 
-func isInside(before, open, closing string) bool {
-	return strings.LastIndex(before, open) > strings.LastIndex(before, closing)
+func newGap(prose string, start, end int) (g gap, ok bool) {
+	before, first := utf8.DecodeLastRuneInString(prose[:start])
+	after, last := utf8.DecodeRuneInString(prose[end:])
+	g = gap{start - first, end + last, string(before), string(after), rule.Never}
+	if start < end {
+		g.spacing = rule.Always
+	}
+	return g, isJapanese(before) || isJapanese(after)
 }
 
-func gaps(source string, b doc.Block) (found []gap) {
-	if !b.Paragraph {
-		return nil
-	}
-	for i := range b.Text {
-		m := border.FindStringSubmatch(b.Text[i:])
-		if m == nil {
+func isJapanese(r rune) bool {
+	return unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han) || r == longVowel
+}
+
+func gaps(prose string) (found []gap) {
+	for _, at := range run.FindAllStringIndex(prose, -1) {
+		if !latinWord.MatchString(prose[at[0]:at[1]]) {
 			continue
 		}
-		start, end := b.SourceOffsets[i], b.SourceOffsets[i+len(m[0])-1]+1
-		line := source[strings.LastIndex(source[:start], "\n")+1 : start]
-		if source[start:end] != m[0] || isInside(line, "[", "]") || isInside(line, "{{", "}}") {
-			continue
+		if g, ok := newGap(prose, len(strings.TrimSuffix(prose[:at[0]], " ")), at[0]); ok {
+			found = append(found, g)
 		}
-		g := gap{start: start, end: end, before: m[1] + m[4], after: m[3] + m[6], spacing: rule.Never}
-		if m[2]+m[5] != "" {
-			g.spacing = rule.Always
+		if g, ok := newGap(prose, at[1], len(prose)-len(strings.TrimPrefix(prose[at[1]:], " "))); ok {
+			found = append(found, g)
 		}
-		found = append(found, g)
 	}
 	return found
 }
