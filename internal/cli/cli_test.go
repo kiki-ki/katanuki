@@ -389,6 +389,28 @@ rules:
 	}
 }
 
+func TestRulesShowWhatHappens(t *testing.T) {
+	useRules(t, `
+version: 2
+rules:
+  a: {match: 確認する, replace: 確かめる}
+  b: {match: [参照する, 閲覧する], suggest: 見る}
+  c: {match: 進捗する, suggest: [はかどる, 順調に進む]}
+  d: {match: 早めに, ask: いつまでか}
+`)
+	_, out, _ := run(t, "", "rules")
+	for _, want := range []string{
+		"a: 確認する -> 確かめる\n",
+		"b: 参照する / 閲覧する -> suggest: 見る\n",
+		"c: 進捗する -> suggest: はかどる / 順調に進む\n",
+		"d: 早めに -> ask: いつまでか\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("got %s, want %s", out, want)
+		}
+	}
+}
+
 func TestErrorAsJSON(t *testing.T) {
 	useRules(t, "version: 2\nrules:\n  a: {match: A}\n")
 	for _, command := range []string{"check", "fix"} {
