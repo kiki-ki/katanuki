@@ -38,6 +38,17 @@ func TestSpacing(t *testing.T) {
 	}
 }
 
+func TestSpacingWithUnclosedQuotation(t *testing.T) {
+	e := styleEngine(t, rule.Style{Spacing: rule.AutoSpacing})
+	for _, source := range []string{"メモ「", "メモ『", "「", "「XのAPIを"} {
+		for _, markdown := range []bool{true, false} {
+			if found, err := e.Check(source, markdown); err != nil || len(found) > 0 {
+				t.Errorf("%s: got %v, %v", source, found, err)
+			}
+		}
+	}
+}
+
 func TestSpacingNextToAnotherFix(t *testing.T) {
 	e, err := New(newEngine(t).analyzer, []rule.Rule{
 		{ID: "api", Match: []string{"APIを"}, Replace: []string{"CLIを"}},

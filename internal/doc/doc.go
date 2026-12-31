@@ -104,7 +104,8 @@ func (b *builder) line(raw string, at int, markdown bool) {
 		switch {
 		case char == "「" || char == "『":
 			if b.quotes == 0 {
-				b.add(char+string(nonProse), at+i)
+				b.add(char, at+i)
+				b.add(string(nonProse), at+i+size-1)
 			}
 			b.quotes++
 		case (char == "」" || char == "』") && b.quotes > 0:
