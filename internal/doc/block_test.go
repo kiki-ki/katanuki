@@ -38,10 +38,11 @@ func TestMarkdown(t *testing.T) {
 		want         []string
 	}{
 		{"code over two lines", "型は `a\nb` です。", []string{"型は ◇ です。"}},
+		{"a bullet in code", "型は `a\n・b` です。", []string{"型は ◇ です。"}},
 		{"code with backticks", "``a`b`` と ` ` を使う。", []string{"◇ と ◇ を使う。"}},
 		{"an unclosed backtick", "型は `a です。", []string{"型は `a です。"}},
 		{"escaped backticks", "型は \\`a\\` です。", []string{"型は \\`a\\` です。"}},
-		{"code in HTML", "型は <code>a <b>b</b></code> です。<code>c です。", []string{"型は ◇ です。c です。"}},
+		{"code in HTML", "型は <CODE>a <b>b</b> c</CODE> です。<code>d です。", []string{"型は ◇ です。d です。"}},
 		{"a block of code in HTML", "<div>\n<pre>\n直す。\n・直す。\n</pre>\n使う。\n</div>", []string{"◇", "使う。"}},
 		{"a link", "[手順](a.md)と![図](b.png)と[a][]と<https://example.com>です。", []string{"手順と図と[a][]と◇です。"}},
 		{"a definition of a link", "[手順][]を見る。\n\n[手順]: a.md", []string{"手順を見る。"}},
@@ -49,8 +50,10 @@ func TestMarkdown(t *testing.T) {
 		{"emphasis next to Japanese", "**「使う」**とは__直す__こと。", []string{"「◇」とは直すこと。"}},
 		{"brackets", "[保存] を押す。", []string{"[保存] を押す。"}},
 		{"a template", "図{{< ref \"a}b\" >}}と{% raw %}を見る。", []string{"図◇と◇を見る。"}},
-		{"a template over two lines", "図は{{< figure\ntitle=\"新しい図\" >}}です。", []string{"図は◇です。"}},
+		{"a template over two lines", "図は{{< figure\ntitle=\"新しい図\" >}}です。", []string{"図は◇◇です。"}},
 		{"a template in a link", "[図](a/{{< param \"b\" >}}/)を見る。", []string{"図を見る。"}},
+		{"a template in a URL", "https://{{host}}/{{ a }}/b を見る。", []string{"◇ を見る。"}},
+		{"a template in quotation marks", "「a{{< x \"」\" >}}b」を見る。", []string{"「◇」を見る。"}},
 		{"a template in a cell", "|a|b|\n|---|---|\n|{{< x \"c|d\" >}}を見る|e|", []string{"a", "b", "◇を見る", "e"}},
 		{"a template on its own line", "{{< note >}}\n使う。\n{{< /note >}}", []string{"使う。"}},
 		{"braces in code", "`{{` で始まり、`}}` で終わる。", []string{"◇ で始まり、◇ で終わる。"}},
@@ -62,6 +65,21 @@ func TestMarkdown(t *testing.T) {
 		}
 		if !slices.Equal(got, tt.want) {
 			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestRestore(t *testing.T) {
+	for _, source := range []string{
+		"`` a`b `` を使う。",
+		"<https://example.com> を使う。",
+		"<code>a <b>b</b> c</code> を使う。",
+		"「<https://example.com>」と「a `b`」を使う。",
+		"https://{{host}}/{{< a >}} を使う。",
+	} {
+		b := Blocks(source, true)[0]
+		if got := b.Restore(0, len(b.Text)); got != source {
+			t.Errorf("got %q, want %q", got, source)
 		}
 	}
 }

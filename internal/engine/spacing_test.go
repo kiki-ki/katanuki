@@ -19,6 +19,7 @@ func TestSpacing(t *testing.T) {
 		{rule.Always, "2つの`x`を使い、https://example.com/xを見る。", "2つの`x`を使い、https://example.com/xを見る。"},
 		{rule.Always, "**API**を使う。「APIを使う」と書く。", "**API**を使う。「APIを使う」と書く。"},
 		{rule.Always, "[APIの使い方](a.md)を見る。APIを使う。", "[APIの使い方](a.md)を見る。API を使う。"},
+		{rule.Always, "[![図](a.png) APIの使い方](a.md)を見る。APIを使う。", "[![図](a.png) APIの使い方](a.md)を見る。API を使う。"},
 		{rule.Always, "{{link(\"APIの一覧\")}}を見る。APIを使う。", "{{link(\"APIの一覧\")}}を見る。API を使う。"},
 		{rule.Always, "[長い題の\nAPIの一覧][]を見る。\n\n[長い題の\nAPIの一覧]: ./APIの一覧.md", "[長い題の\nAPIの一覧][]を見る。\n\n[長い題の\nAPIの一覧]: ./APIの一覧.md"},
 		{rule.Always, "{{< note\ntitle=\"新しいAPIの一覧\" >}}と{% link 新しいAPIの一覧 %}を見る。", "{{< note\ntitle=\"新しいAPIの一覧\" >}}と{% link 新しいAPIの一覧 %}を見る。"},

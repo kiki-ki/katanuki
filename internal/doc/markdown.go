@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/yuin/goldmark/ast"
@@ -14,6 +13,9 @@ import (
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 )
+
+// hidden takes the place of each byte of a template. No text has it, as it is not valid in UTF-8.
+const hidden = "\xff"
 
 const inTag = "(?:[^`\\n]|\\n[^\\S\\n]*[^\\s`])*?"
 
@@ -58,18 +60,15 @@ func (linkReferences) Transform(n *ast.Paragraph, reader text.Reader, pc parser.
 
 func markdownBlocks(source string) []Block {
 	start := len(front.FindString(source))
-	templates := template.FindAllStringIndex(source[start:], -1)
-	body := []byte(source[start:])
-	for _, t := range templates {
-		hide(body[t[0]:t[1]])
-	}
+	visible := source[:start] + hideTemplates(source[start:])
+	body := []byte(visible[start:])
 	root := documentParser.Parse(text.NewReader(body))
 	var blocks []Block
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering || !isProse(n) {
 			return ast.WalkContinue, nil
 		}
-		b := builder{source: source, markdown: true}
+		b := builder{source: visible, markdown: true}
 		var spans []span
 		if n.Kind() == ast.KindHTMLBlock {
 			lines := n.Lines()
@@ -79,17 +78,14 @@ func markdownBlocks(source string) []Block {
 		} else {
 			spans = spansIn(n, body, start)
 		}
-		if len(templates) > 0 {
-			spans = splitAt(templates, start, spans)
-		}
 		linkTarget := n.Kind() == ast.KindHeading
 		for _, l := range n.Lines().Sliced(0, n.Lines().Len()) {
-			line := source[start+l.Start : start+l.Stop]
+			line := visible[start+l.Start : start+l.Stop]
 			if n.Kind() == ast.KindHTMLBlock && tag.MatchString(line) {
 				b.flush()
 			}
 			linkTarget = linkTarget && !strings.Contains(line, "{#")
-			if len(templates) > 0 && strings.TrimSpace(template.ReplaceAllString(line, "")) == "" {
+			if strings.TrimSpace(strings.ReplaceAll(line, hidden, "")) == "" {
 				b.flush()
 				continue
 			}
@@ -97,6 +93,7 @@ func markdownBlocks(source string) []Block {
 		}
 		b.flush()
 		for _, block := range b.blocks {
+			block.source = source
 			block.linkTarget = linkTarget
 			block.Paragraph = block.Paragraph && n.Kind() == ast.KindParagraph && n.Parent() == root
 			blocks = append(blocks, block)
@@ -118,10 +115,10 @@ func isProse(n ast.Node) bool {
 
 // spansIn returns the text of a node and what it mentions. The rest is markup.
 func spansIn(root ast.Node, body []byte, offset int) (spans []span) {
-	link := none
+	links := []link{none}
 	opened, name := -1, ""
 	add := func(start, end int, kind spanKind) {
-		s := span{offset + start, offset + end, kind, link}
+		s := span{offset + start, offset + end, kind, links[len(links)-1]}
 		if last := len(spans) - 1; kind == words && last >= 0 && spans[last].continues(s) {
 			spans[last].end = s.end
 		} else {
@@ -131,15 +128,15 @@ func spansIn(root ast.Node, body []byte, offset int) (spans []span) {
 	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			if n.Kind() == ast.KindLink || n.Kind() == ast.KindImage {
-				link = none
+				links = links[:len(links)-1]
 			}
 			return ast.WalkContinue, nil
 		}
 		switch n := n.(type) {
 		case *ast.Link:
-			link = linkOf(n.Reference)
+			links = append(links, max(links[len(links)-1], linkOf(n.Reference)))
 		case *ast.Image:
-			link = linkOf(n.Reference)
+			links = append(links, max(links[len(links)-1], linkOf(n.Reference)))
 		case *ast.Text:
 			add(n.Segment.Start, n.Segment.Stop, words)
 			if n.HardLineBreak() {
@@ -183,30 +180,12 @@ func linkOf(r *ast.ReferenceLink) link {
 	return linked
 }
 
-func hide(b []byte) {
-	for i := range b {
-		if b[i] != '\n' {
-			b[i] = 'x'
+func hideTemplates(source string) string {
+	return template.ReplaceAllStringFunc(source, func(tag string) string {
+		lines := strings.Split(tag, "\n")
+		for i, line := range lines {
+			lines[i] = strings.Repeat(hidden, len(line))
 		}
-	}
-}
-
-func splitAt(templates [][]int, offset int, spans []span) (split []span) {
-	for _, s := range spans {
-		first := sort.Search(len(templates), func(i int) bool { return offset+templates[i][1] > s.start })
-		for _, t := range templates[first:] {
-			t := span{offset + t[0], offset + t[1], object, s.link}
-			if s.kind != words || t.start >= s.end {
-				break
-			}
-			if s.start <= t.start {
-				split = append(split, span{s.start, t.start, words, s.link}, t)
-			}
-			s.start = t.end
-		}
-		if s.start < s.end {
-			split = append(split, s)
-		}
-	}
-	return split
+		return strings.Join(lines, "\n")
+	})
 }

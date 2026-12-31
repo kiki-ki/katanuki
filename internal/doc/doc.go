@@ -53,7 +53,7 @@ type span struct {
 }
 
 func (s span) continues(next span) bool {
-	return s.end == next.start && s.kind == next.kind && s.link == next.link
+	return s.end == next.start && s.kind == next.kind
 }
 
 func Blocks(source string, markdown bool) []Block {
@@ -99,7 +99,7 @@ type builder struct {
 }
 
 func (b *builder) copy(start, end int, link link) {
-	if last := len(b.pieces) - 1; last >= 0 && b.pieces[last].kind == words && b.pieces[last].continues(span{start: start, link: link}) {
+	if last := len(b.pieces) - 1; last >= 0 && b.pieces[last].continues(span{start: start}) {
 		b.pieces[last].end = end
 	} else {
 		b.pieces = append(b.pieces, piece{b.text.Len(), span{start, end, words, link}})
@@ -185,6 +185,11 @@ func (b *builder) words(start, end int, link link) {
 			b.replace(span{at + size, at + size, object, link}, Object)
 		case char == "h" && url.MatchString(rest):
 			size = len(url.FindString(rest))
+			b.replace(span{at, at + size, object, link}, Object)
+		case char == hidden:
+			for size < len(rest) && rest[size:size+1] == hidden {
+				size++
+			}
 			b.replace(span{at, at + size, object, link}, Object)
 		case b.markdown && mark.MatchString(rest):
 			size = len(mark.FindString(rest))
