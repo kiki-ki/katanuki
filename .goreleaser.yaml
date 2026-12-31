@@ -45,7 +45,7 @@ homebrew_casks:
   - repository:
       owner: kiki-ki
       name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+      token: "{{ .Env.PACKAGES_GITHUB_TOKEN }}"
     directory: Casks
     homepage: https://github.com/kiki-ki/katanuki
     description: "A linter that proofreads Japanese text"
@@ -55,3 +55,12 @@ homebrew_casks:
           on_macos do
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/katanuki"]
           end
+
+nix:
+  - repository:
+      owner: kiki-ki
+      name: nur
+      token: "{{ .Env.PACKAGES_GITHUB_TOKEN }}"
+    homepage: https://github.com/kiki-ki/katanuki
+    description: "A linter that proofreads Japanese text"
+    license: mit

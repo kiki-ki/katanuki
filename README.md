@@ -53,6 +53,9 @@ brew install --cask kiki-ki/tap/katanuki
 # mise
 mise use -g github:kiki-ki/katanuki
 
+# Nix
+nix profile install github:kiki-ki/nur#katanuki
+
 # Go
 go install github.com/kiki-ki/katanuki/cmd/katanuki@latest
 ```
