@@ -4,9 +4,9 @@
 [![CI](https://github.com/kiki-ki/katanuki/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kiki-ki/katanuki/actions/workflows/ci.yml)
 [![Coverage](https://raw.githubusercontent.com/kiki-ki/katanuki/badges/coverage.svg)](https://octocov.dev/kiki-ki/katanuki)
 
-**日本語の文章を、決めた型に整えるリンター。**
+**日本語の文章を校正するリンター。**
 
-くどい言い回しや用語の揺れを見つけ、確実な箇所は直し、迷う箇所は書き手に委ねる。
+冗長な表現、用語の揺れ、長すぎる文を検出。確実な箇所は自動修正、判断が必要な箇所は候補や質問を提示。
 
 *A linter that proofreads Japanese text.*
 
@@ -25,25 +25,25 @@ $ cat guide.md
 まず最初に、設定を確認してください。
 ```
 
-見つけた箇所への応え方は、直し方がどこまで決まるかで変わる。自動で直すのは `fix` だけ。
+指摘は 4 種類。自動修正の対象は `fix` のみ。
 
-| 応え方 | 直し方 | 例 |
+| 指摘 | 対象 | 動作 |
 |---|---|---|
-| `fix` | 1 つに決まる | 「調査を行えば」を「調査すれば」に直す |
-| `suggest` | 候補から選べる | 「まず最初に」に、「まず」と「最初に」を示す |
-| `ask` | 書き手にしか分からない | 「なくはない」に、肯定の形で言えないかを尋ねる |
-| `revise` | 文ごと書き直す | 長すぎる文や、混在した文体を知らせる |
+| `fix` | 修正が一意に決まる箇所 | 自動修正 |
+| `suggest` | 複数の言い換えがありうる箇所 | 候補の提示 |
+| `ask` | 書き手にしか判断できない箇所 | 質問の提示 |
+| `revise` | 長すぎる文、文体の混在 | 書き直しの提案 |
 
 ## 特徴
 
-- **活用に対応**: 規則を基本形で 1 つ書けば、活用した形も見つける
-- **文章だけが対象**: Markdown のコードや URL、かぎ括弧の中には触れない
-- **速い**: 660 ファイルの日本語文書を、8 コアの Mac なら 2 秒以内に調べる
-- **すぐ使える**: 辞書も標準の規則も、1 つのバイナリに入っている
+- **活用形に対応**: 基本形で書いた 1 つの規則で、活用形も検出
+- **本文だけを検査**: Markdown のコード、URL、かぎ括弧の中は対象外
+- **高速**: 日本語文書 660 ファイルを 2 秒以内に検査（8 コアの Mac）
+- **単一バイナリ**: 辞書と標準の規則を内蔵。追加の導入は不要
 
 ## インストール
 
-macOS と Linux に対応する。
+対応 OS は macOS と Linux。
 
 ```sh
 # Homebrew
@@ -56,28 +56,38 @@ mise use -g github:kiki-ki/katanuki
 go install github.com/kiki-ki/katanuki/cmd/katanuki@latest
 ```
 
-バイナリは [Releases](https://github.com/kiki-ki/katanuki/releases) にもある。
+バイナリは [Releases](https://github.com/kiki-ki/katanuki/releases) で配布。
 
 ## 使い方
 
 ```sh
-katanuki check docs/            # 調べる
-katanuki check --changed docs/  # git で変えた行だけを調べる
-katanuki fix docs/              # 直す
-katanuki find '確認する' docs/  # 活用した形も含めて探す
+katanuki check docs/            # 検査
+katanuki check --changed docs/  # git の変更行だけを検査
+katanuki fix docs/              # 自動修正
+katanuki find '確認する' docs/  # 活用形を含む検索
 ```
 
-Slack やメールの文面は、コピーして次を実行すれば、直した文を貼り付けられる（macOS）。
+オプションの一覧は `katanuki --help` を参照。
+
+### Slack やメールの文面
+
+クリップボードの文章を修正し、結果をコピー（macOS）。
 
 ```sh
 pbpaste | katanuki fix - | pbcopy
 ```
 
-すべてのオプションは `katanuki --help` にある。
+### エージェント
+
+エージェント向けの案内を `katanuki --skill` で出力。内容は、使い方とプロジェクトで有効な規則。
+
+### GitHub Actions
+
+プルリクエストの変更行に指摘を表示。設定は [CI での利用](docs/ci.md)を参照。
 
 ## 規則
 
-はじめから、公用文の指針をもとにした[標準の規則](presets/standard.yaml)で調べる。規則を足すには、プロジェクトのルートに `katanuki.yaml` を置く。
+既定は、公用文の指針に基づく[標準の規則](presets/standard.yaml)。独自の規則は、プロジェクトのルートの `katanuki.yaml` に記述。
 
 ```yaml
 version: 2
@@ -89,27 +99,22 @@ rules:
     replace: ログインする
 ```
 
-詳しくは[規則の書き方](docs/rules.md)にある。
-
-## エージェントと CI
-
-- **エージェント**: `katanuki --skill` を実行させる。使い方と、そのプロジェクトで有効な規則が分かる
-- **GitHub Actions**: プルリクエストで変えた行に、指摘を表示する。設定は [CI で使う](docs/ci.md)にある
+詳細は[規則の書き方](docs/rules.md)を参照。
 
 ## 制約
 
-- 誤字は調べない
-- 単語の区切りを誤ることがあるので、`fix` の後は差分を確かめる
+- 誤字の検出には非対応
+- 単語の区切りを誤る可能性あり。`fix` の実行後は差分の確認を推奨
 
 ## 利用技術
 
-- [MeCab](https://taku910.github.io/mecab/): 文を単語に分ける。[go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go) で、Go から動かす
-- [UniDic](https://clrd.ninjal.ac.jp/unidic/): 単語の辞書。[mecab-dict-slim](https://github.com/kiki-ki/mecab-dict-slim) で小さくして内蔵する
+- [MeCab](https://taku910.github.io/mecab/): 形態素解析。[go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go) により Go だけで動作
+- [UniDic](https://clrd.ninjal.ac.jp/unidic/): 解析用の辞書。[mecab-dict-slim](https://github.com/kiki-ki/mecab-dict-slim) で軽量化して内蔵
 
 ## 名前の由来
 
-板菓子を針でくり抜く縁日の遊び、「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」から。
+板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」。
 
 ## ライセンス
 
-[MIT](LICENSE)。同梱するソフトウェアと辞書のライセンスは、配布物の `licenses/` にある。
+[MIT](LICENSE)。同梱するソフトウェアと辞書のライセンスは、配布物の `licenses/` に収録。
