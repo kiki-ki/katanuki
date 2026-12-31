@@ -99,6 +99,10 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 		}
 	}
 	for _, r := range e.styles {
+		if r.Style.Spacing != "" {
+			found = append(found, checkSpacing(source, gaps(doc.Prose(source, markdown)), r, found)...)
+			continue
+		}
 		found = append(found, checkStyle(source, sentences, r)...)
 	}
 	slices.SortStableFunc(found, func(a, b Finding) int { return cmp.Compare(a.Start, b.Start) })

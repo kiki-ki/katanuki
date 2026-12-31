@@ -38,7 +38,7 @@ var (
 	indented = regexp.MustCompile(`^[ \t]`)
 	rule     = regexp.MustCompile(`^\s*(?:=+|-{2,}|[-*_](?:\s*[-*_]){2,})\s*$`)
 	tag      = regexp.MustCompile(`^\s*</?[A-Za-z]`)
-	front    = regexp.MustCompile(`^(?:\x{feff})?(?:---\r?\n(?s:.*?\n)??---(?:\r?\n|$))?`)
+	front    = regexp.MustCompile(`^(?:\x{feff})?(?:(?:---\r?\n(?s:.*?\n)??---|\+{3}\r?\n(?s:.*?\n)??\+{3})(?:\r?\n|$))?`)
 
 	hardStop = regexp.MustCompile(`^(?:<br\s*/?>|(?:  +|\\)$)`)
 	opaque   = regexp.MustCompile("^(?:`+[^`]+`+|https?://[^\\s)>」）。、]+)")
