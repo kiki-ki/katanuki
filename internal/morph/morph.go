@@ -16,29 +16,63 @@ import (
 //go:embed unidic
 var dictionary embed.FS
 
+type Class string
+
+const (
+	Verb        Class = "動詞"
+	Adjective   Class = "形容詞"
+	Auxiliary   Class = "助動詞"
+	Particle    Class = "助詞"
+	Conjunction Class = "接続詞"
+	Adverb      Class = "副詞"
+	Adnominal   Class = "連体詞"
+	Pronoun     Class = "代名詞"
+	Suffix      Class = "接尾辞"
+)
+
+type Form string
+
+const (
+	Continuative   Form = "連用形-一般"
+	ContinuativeNi Form = "連用形-ニ"
+	Volitional     Form = "意志推量形"
+)
+
 type Token struct {
-	Surface, POS, Sub, Detail, Type, Form, Lemma, Base, Reading string
-	Start, End                                                  int
+	Surface, Base, Lemma, Reading string
+	Class                         Class
+	Form                          Form
+	Conjugation                   string
+	sub, detail                   string
+	Start, End                    int
 }
 
 func (t Token) Inflects() bool {
-	return t.POS == "動詞" || t.InflectsAsAdjective()
+	return t.Class == Verb || t.InflectsAsAdjective()
 }
 
 func (t Token) InflectsAsAdjective() bool {
-	return t.POS == "形容詞" || t.POS == "助動詞" && t.Base == "ない"
+	return t.Class == Adjective || t.Class == Auxiliary && t.Base == "ない"
 }
 
 func (t Token) IsNoun() bool {
-	return t.POS == "名詞" || t.POS == "形状詞" || t.POS == "接尾辞" && (t.Sub == "名詞的" || t.Sub == "形状詞的")
+	return t.Class == "名詞" || t.Class == "形状詞" || t.Class == Suffix && (t.sub == "名詞的" || t.sub == "形状詞的")
 }
 
-func (t Token) IsNumber() bool {
-	return t.Sub == "数詞" && t.Lemma != "幾"
-}
+func (t Token) IsNumeral() bool { return t.sub == "数詞" }
+
+func (t Token) IsCounter() bool { return t.detail == "助数詞" }
+
+func (t Token) MayBeCounter() bool { return strings.HasPrefix(t.detail, "助数詞") }
+
+func (t Token) IsProperNoun() bool { return t.sub == "固有名詞" }
+
+func (t Token) IsConjunctiveParticle() bool { return t.sub == "接続助詞" }
+
+func (t Token) IsKuru() bool { return t.Conjugation == "カ行変格" }
 
 func (t Token) IsFormalNoun() bool {
-	return t.Sub == "助動詞語幹" || t.IsNoun() && slices.Contains([]string{
+	return t.sub == "助動詞語幹" || t.IsNoun() && slices.Contains([]string{
 		"こと", "事", "とき", "時", "ため", "為", "わけ", "ところ", "所", "もの", "物", "はず", "筈", "まま", "儘",
 		"うえ", "うち", "ほう", "とおり", "たび", "かわり", "つもり", "かぎり", "限り",
 	}, t.Surface)
@@ -48,39 +82,42 @@ func (t Token) TakesSuru() bool {
 	return t.IsActionNoun() && !t.madeFromVerb()
 }
 
-func (t Token) IsActionNoun() bool { return strings.HasPrefix(t.Detail, "サ変") }
+func (t Token) IsActionNoun() bool { return strings.HasPrefix(t.detail, "サ変") }
 
 func (t Token) madeFromVerb() bool {
 	last, _ := utf8.DecodeLastRuneInString(t.Surface)
 	return unicode.Is(unicode.Hiragana, last)
 }
 
-func (t Token) IsAdverbial() bool { return t.Detail == "副詞可能" }
+func (t Token) IsAdverbial() bool { return t.detail == "副詞可能" }
 
-func (t Token) IsPrefix() bool { return t.POS == "接頭辞" }
+func (t Token) IsPrefix() bool { return t.Class == "接頭辞" }
 
 func (t Token) EndsClause() bool {
-	return strings.HasPrefix(t.Form, "終止形") || strings.HasPrefix(t.Form, "連体形")
+	return strings.HasPrefix(string(t.Form), "終止形") || strings.HasPrefix(string(t.Form), "連体形")
 }
 
 func (t Token) IsPolite() bool {
-	return t.POS == "助動詞" && (t.Base == "です" || t.Base == "ます") || t.Surface == "ください" || t.Surface == "下さい"
+	return t.Class == Auxiliary && (t.Base == "です" || t.Base == "ます") || t.Surface == "ください" || t.Surface == "下さい"
 }
 
 func (t Token) EndsSentence() bool {
-	return t.POS == "補助記号" || t.POS == "記号" || t.POS == "空白" || t.Sub == "終助詞"
+	return t.Class == "補助記号" || t.Class == "記号" || t.Class == "空白" || t.sub == "終助詞"
 }
 
 // UniDic calls words such as れる, てる and っぽい auxiliaries and suffixes, though they inflect as verbs and adjectives.
-func inflectingClass(t Token) string {
+func inflectingClass(t Token) Class {
 	switch {
-	case t.POS == "助動詞" && (t.Type == "助動詞-レル" || strings.HasPrefix(t.Type, "五段") || strings.Contains(t.Type, "一段")), t.Sub == "動詞的":
-		return "動詞"
-	case t.Sub == "形容詞的":
-		return "形容詞"
+	case t.Class == Auxiliary && (isIchidan(t) || isGodan(t)), t.sub == "動詞的":
+		return Verb
+	case t.sub == "形容詞的":
+		return Adjective
 	}
-	return t.POS
+	return t.Class
 }
+
+// The dictionary writes the origin of a loanword after a hyphen, as in ドラマ-drama.
+func IsLoanword(lemma string) bool { return strings.Contains(lemma, "-") }
 
 type Analyzer struct{ tagger mecab.MeCab }
 
@@ -117,22 +154,22 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 			f[i], feature, _ = strings.Cut(feature, ",")
 		}
 		t := Token{
-			Surface: surface, POS: f[column.POS], Sub: f[column.Sub], Detail: f[column.Detail],
-			Type: f[column.Type], Form: f[column.Form], Lemma: f[column.Lemma], Base: f[column.Base],
+			Surface: surface, Class: Class(f[column.POS]), sub: f[column.Sub], detail: f[column.Detail],
+			Conjugation: f[column.Type], Form: Form(f[column.Form]), Lemma: f[column.Lemma], Base: f[column.Base],
 			Reading: f[column.Reading],
 		}
 		if t.Base == "*" || t.Base == "" {
 			t.Base, t.Lemma = surface, surface
 		}
-		t.POS = inflectingClass(t)
+		t.Class = inflectingClass(t)
 		stem, zuru := strings.CutSuffix(t.Base, "ずる")
 		switch {
-		case t.Type == "文語サ行変格" && t.Base == "す":
-			t.Type, t.Base = "サ行変格", "する"
-		case zuru && t.Type == "サ行変格" && surface == stem+"じ":
-			t.Type, t.Base = "上一段-ザ行", stem+"じる"
-		case t.POS == "連体詞" && surface == "ある" && len(tokens) > 0 && tokens[len(tokens)-1].Surface == "で":
-			t.POS, t.Type, t.Form, t.Lemma = "動詞", "五段-ラ行", "終止形-一般", "有る"
+		case t.Conjugation == "文語サ行変格" && t.Base == "す":
+			t.Conjugation, t.Base = "サ行変格", "する"
+		case zuru && t.Conjugation == "サ行変格" && surface == stem+"じ":
+			t.Conjugation, t.Base = "上一段-ザ行", stem+"じる"
+		case t.Class == Adnominal && surface == "ある" && len(tokens) > 0 && tokens[len(tokens)-1].Surface == "で":
+			t.Class, t.Conjugation, t.Form, t.Lemma = Verb, "五段-ラ行", "終止形-一般", "有る"
 		}
 		t.Start = pos + strings.Index(text[pos:], surface)
 		t.End = t.Start + len(surface)

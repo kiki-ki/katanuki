@@ -21,8 +21,8 @@ type rewriting struct {
 }
 
 type inflectedWord struct {
-	pos string
-	at  int
+	class morph.Class
+	at    int
 }
 
 func (m match) rewrite(text string, ts []morph.Token) rewriting {
@@ -37,11 +37,11 @@ func (m match) rewriteWith(captured func(start, end int) string, ts []morph.Toke
 	}
 	final := m.pattern.from[len(m.pattern.from)-1]
 	word := final.word
-	plainNegative := word.POS == "助動詞" && last.EndsClause() && next.Surface != "で"
+	plainNegative := word.Class == morph.Auxiliary && last.EndsClause() && next.Surface != "で"
 	inflects := word.Inflects() && !plainNegative
 	sameClass := final.kind != "" || word.Inflects() == last.Inflects() || word.Form == last.Form
 	predicate := !word.Inflects() && last.InflectsAsAdjective() && (next.Base == "なる" || next.Surface == "て" || next.IsNegative())
-	splitHere := (word.POS == "接続詞" || word.POS == "助詞") && len(m.captures) == 0 && m.end-m.start > len(m.pattern.from)
+	splitHere := (word.Class == morph.Conjunction || word.Class == morph.Particle) && len(m.captures) == 0 && m.end-m.start > len(m.pattern.from)
 	r := rewriting{end: last.End, inflected: sameClass && !predicate && !splitHere}
 	var tails []string
 	for _, to := range m.pattern.to {
@@ -55,7 +55,7 @@ func (m match) rewriteWith(captured func(start, end int) string, ts []morph.Toke
 		tail := next.Surface
 		if inflects {
 			output = strings.TrimSuffix(output, to.last.Surface)
-			word, ok := to.last, to.last.Inflects() && to.last.Form != "意志推量形"
+			word, ok := to.last, to.last.Inflects() && to.last.Form != morph.Volitional
 			if ok && m.potential {
 				word, ok = morph.Potential(word)
 			}
@@ -64,7 +64,7 @@ func (m match) rewriteWith(captured func(start, end int) string, ts []morph.Toke
 				var h, t string
 				if h, t, ok = morph.Inflect(word, last, next); ok {
 					head, tail = h, t
-					r.word = inflectedWord{word.POS, len(output)}
+					r.word = inflectedWord{word.Class, len(output)}
 				}
 			}
 			r.inflected = r.inflected && ok
@@ -121,7 +121,7 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 func risk(ts []morph.Token, m match, output string) string {
 	i := m.start
 	first, last := ts[i], ts[m.end-1]
-	noun := func(k int) bool { return k >= 0 && k < len(ts) && (ts[k].IsNoun() || ts[k].POS == "代名詞") }
+	noun := func(k int) bool { return k >= 0 && k < len(ts) && (ts[k].IsNoun() || ts[k].Class == morph.Pronoun) }
 	nominal := takesAdnominal(ts[i:m.end])
 	startsNoun := first.IsNoun() || first.IsPrefix() && noun(i+1)
 	if first.IsPrefix() && (first.Surface == "ご" || first.Surface == "お") {
@@ -130,22 +130,22 @@ func risk(ts []morph.Token, m match, output string) string {
 	if i > 0 {
 		prev := ts[i-1]
 		countsTimes := last.Inflects() && slices.Contains([]string{"度", "回", "再度", "毎回"}, prev.Surface)
-		verb := first.POS == "動詞" && !slices.Contains([]string{"為る", "出来る", "下さる", "頂く", "頂ける"}, first.Lemma)
+		verb := first.Class == morph.Verb && !slices.Contains([]string{"為る", "出来る", "下さる", "頂く", "頂ける"}, first.Lemma)
 		touching := prev.End == first.Start && !countsTimes
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
 		nounAndComma := func(k int) bool {
 			return k > 0 && (ts[k].Surface == "、" || ts[k].Surface == "，") && noun(k-1) && !ts[k-1].IsAdverbial()
 		}
 		joined := slices.Contains([]string{"と", "や", "とか", "たり", "だり", "なり", "やら"}, prev.Surface) ||
-			prev.POS == "接続詞" && (noun(i-2) || nounAndComma(i-2)) || nounAndComma(i-1)
-		if touching && (first.POS == "接尾辞" || verb && prev.IsNoun() && !prev.IsAdverbial() && prev.Sub != "数詞" && prev.Detail != "助数詞") {
+			prev.Class == morph.Conjunction && (noun(i-2) || nounAndComma(i-2)) || nounAndComma(i-1)
+		if touching && (first.Class == morph.Suffix || verb && prev.IsNoun() && !prev.IsAdverbial() && !prev.IsNumeral() && !prev.IsCounter()) {
 			return partOfPreceding
 		}
-		if verb && prev.Surface == "の" && last.Form == "連用形-一般" && (m.end == len(ts) || ts[m.end].EndsSentence()) {
+		if verb && prev.Surface == "の" && last.Form == morph.Continuative && (m.end == len(ts) || ts[m.end].EndsSentence()) {
 			return "the preceding words may modify the noun"
 		}
 		if startsNoun {
-			if touching && prev.POS == "動詞" && prev.Form == "連用形-一般" && prev.Base != "する" {
+			if touching && prev.Class == morph.Verb && prev.Form == morph.Continuative && prev.Base != "する" {
 				return partOfPreceding
 			}
 			if (touching && (noun(i-1) || prev.IsPrefix()) || listed || joined) && !strings.HasPrefix(output, first.Surface) {
@@ -155,7 +155,7 @@ func risk(ts []morph.Token, m match, output string) string {
 				return "may be listed together with the preceding word"
 			}
 		}
-		if nominal && (prev.POS == "助詞" && prev.Surface == "の" || prev.POS == "連体詞" || prev.Surface == "あの" || prev.POS == "助動詞" && prev.Form != "連用形-ニ" ||
+		if nominal && (prev.Class == morph.Particle && prev.Surface == "の" || prev.Class == morph.Adnominal || prev.Surface == "あの" || prev.Class == morph.Auxiliary && prev.Form != morph.ContinuativeNi ||
 			prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という") {
 			return "the preceding words may modify the noun"
 		}
@@ -177,11 +177,11 @@ func risk(ts []morph.Token, m match, output string) string {
 
 func takesAdnominal(matched []morph.Token) bool {
 	k := slices.IndexFunc(matched, func(t morph.Token) bool { return !t.IsNoun() && !t.IsPrefix() })
-	return k > 0 && matched[k].POS == "助詞" && (matched[k].Surface == "を" || matched[k].Surface == "が")
+	return k > 0 && matched[k].Class == morph.Particle && (matched[k].Surface == "を" || matched[k].Surface == "が")
 }
 
 func (w inflectedWord) readIn(ts []morph.Token, start int) bool {
-	return w.pos == "" || slices.ContainsFunc(ts, func(t morph.Token) bool { return t.Start == start+w.at && t.POS == w.pos })
+	return w.class == "" || slices.ContainsFunc(ts, func(t morph.Token) bool { return t.Start == start+w.at && t.Class == w.class })
 }
 
 func splitsAlike(ts, after []morph.Token, start, end int, output string) bool {

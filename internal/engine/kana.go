@@ -25,10 +25,10 @@ func mayWriteInKana(ts []morph.Token, i int) bool {
 }
 
 func modifiesNoun(t morph.Token) bool {
-	return t.EndsClause() || t.POS == "連体詞" || t.Surface == "の"
+	return t.EndsClause() || t.Class == morph.Adnominal || t.Surface == "の"
 }
 
 func takesAuxiliary(t morph.Token) bool {
-	afterTe := t.Sub == "接続助詞" && slices.Contains([]string{"て", "で"}, t.Surface)
-	return afterTe || t.POS == "動詞" || t.IsActionNoun() || t.Lemma == "御覧"
+	afterTe := t.IsConjunctiveParticle() && slices.Contains([]string{"て", "で"}, t.Surface)
+	return afterTe || t.Class == morph.Verb || t.IsActionNoun() || t.Lemma == "御覧"
 }

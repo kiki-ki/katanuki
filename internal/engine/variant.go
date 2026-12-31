@@ -13,7 +13,8 @@ import (
 
 // word is what the spellings of one word have in common.
 type word struct {
-	lemma, reading, pos, inflection string
+	lemma, reading, conjugation string
+	class                       morph.Class
 }
 
 type use struct {
@@ -57,7 +58,7 @@ func (s Spellings) of(u use, spelling string) tally {
 func (s Spellings) most(u use) (most tally) {
 	for i, t := range s[u] {
 		for _, other := range s[u][:i] {
-			if differentKanji(t.spelling, other.spelling) || isLoanword(t.lemma) && isLoanword(other.lemma) && t.lemma != other.lemma {
+			if differentKanji(t.spelling, other.spelling) || morph.IsLoanword(t.lemma) && morph.IsLoanword(other.lemma) && t.lemma != other.lemma {
 				return tally{}
 			}
 		}
@@ -68,9 +69,6 @@ func (s Spellings) most(u use) (most tally) {
 	return most
 }
 
-// The dictionary writes the origin of a loanword after a hyphen, as in ドラマ-drama.
-func isLoanword(lemma string) bool { return strings.Contains(lemma, "-") }
-
 func differentKanji(a, b string) bool {
 	missing := func(from, in string) bool {
 		return strings.ContainsFunc(from, func(r rune) bool { return isKanji(r) && !strings.ContainsRune(in, r) })
@@ -80,25 +78,25 @@ func differentKanji(a, b string) bool {
 
 func useAt(ts []morph.Token, i int) (u use, ok bool) {
 	w, ok := wordAt(ts[i])
-	mayCount := strings.HasPrefix(ts[i].Detail, "助数詞")
-	return use{w, mayCount && i > 0 && ts[i-1].Sub == "数詞"}, ok
+	mayCount := ts[i].MayBeCounter()
+	return use{w, mayCount && i > 0 && ts[i-1].IsNumeral()}, ok
 }
 
 func wordAt(t morph.Token) (w word, ok bool) {
 	if t.IsFormalNoun() || t.Inflects() && (t.Lemma == "無い" || !strings.ContainsFunc(t.Base, isKanji)) {
 		return w, false
 	}
-	if t.POS == "助詞" || t.POS == "助動詞" || t.IsPrefix() || t.EndsSentence() || t.Sub == "固有名詞" || t.Sub == "数詞" || t.Type == "カ行変格" {
+	if t.Class == morph.Particle || t.Class == morph.Auxiliary || t.IsPrefix() || t.EndsSentence() || t.IsProperNoun() || t.IsNumeral() || t.IsKuru() {
 		return w, false
 	}
-	if !strings.ContainsFunc(t.Base, func(r rune) bool { return !isKatakana(r) }) && (t.Reading == "" || isLoanword(t.Lemma)) {
+	if !strings.ContainsFunc(t.Base, func(r rune) bool { return !isKatakana(r) }) && (t.Reading == "" || morph.IsLoanword(t.Lemma)) {
 		reading := t.Reading
 		if reading == "" {
 			reading = t.Base
 		}
 		return word{reading: strings.TrimSuffix(reading, string(longVowel))}, utf8.RuneCountInString(t.Base) >= shortestSpelling
 	}
-	return word{t.Lemma, t.Reading, t.POS, t.Type}, t.Reading != ""
+	return word{t.Lemma, t.Reading, t.Conjugation, t.Class}, t.Reading != ""
 }
 
 func (e *Engine) CountSpellings(source string, markdown bool) (Spellings, error) {
@@ -155,7 +153,7 @@ func (e *Engine) checkSpellings(source string, b doc.Block, ts []morph.Token, in
 		own := e.Spellings.of(u, t.Base)
 		f.Message = fmt.Sprintf("%d of %d places use %s", most.count, most.count+own.count, rule.Quote(most.spelling))
 		onlyLongVowel := strings.TrimSuffix(t.Surface, string(longVowel)) == strings.TrimSuffix(output, string(longVowel))
-		if onlyLongVowel && own.count < most.count && isLoanword(own.lemma) == isLoanword(most.lemma) && f.Text == t.Surface && !b.IsReferenced(t.Start, t.End) && spellingRisk(b.Text, t.Start, t.End, output) == "" {
+		if onlyLongVowel && own.count < most.count && morph.IsLoanword(own.lemma) == morph.IsLoanword(most.lemma) && f.Text == t.Surface && !b.IsReferenced(t.Start, t.End) && spellingRisk(b.Text, t.Start, t.End, output) == "" {
 			f.Action = Fix
 		}
 		found = append(found, f)

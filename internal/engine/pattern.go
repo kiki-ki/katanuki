@@ -75,8 +75,8 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 	if len(words) == 0 {
 		return p, fmt.Errorf("no words in %s", rule.Quote(wording))
 	}
-	if last := &words[len(words)-1]; last.InflectsAsAdjective() && last.Form == "連用形-一般" {
-		last.POS = "副詞"
+	if last := &words[len(words)-1]; last.InflectsAsAdjective() && last.Form == morph.Continuative {
+		last.Class = morph.Adverb
 	}
 	seen := 0
 	for _, w := range words {
@@ -144,7 +144,7 @@ func (e *Engine) target(text string, used map[string]string) (target, error) {
 func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
 	w := &p.from[e].word
 	atStart := e == 0 && w.Lemma != "出来る" && !w.IsFormalNoun()
-	if atStart || w.POS != t.POS || w.Type != t.Type || w.Lemma != t.Lemma {
+	if atStart || w.Class != t.Class || w.Conjugation != t.Conjugation || w.Lemma != t.Lemma {
 		return false
 	}
 	mine, theirs := kanji(w.Base), kanji(t.Base)
@@ -171,7 +171,7 @@ func negatesPredicate(ts []morph.Token, i int) bool {
 		return false
 	}
 	prev := ts[i-1]
-	return prev.InflectsAsAdjective() || prev.POS == "助動詞" || prev.Surface == "て" || prev.Surface == "で"
+	return prev.InflectsAsAdjective() || prev.Class == morph.Auxiliary || prev.Surface == "て" || prev.Surface == "で"
 }
 
 func kanji(s string) string {
@@ -196,7 +196,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 	if p.kanaOnly && !mayWriteInKana(ts, i) {
 		return m, false
 	}
-	if only := p.from[0].word; len(p.from) == 1 && !p.kanaOnly && only.POS == "形容詞" && only.IsNegative() && negatesPredicate(ts, i) {
+	if only := p.from[0].word; len(p.from) == 1 && !p.kanaOnly && only.Class == morph.Adjective && only.IsNegative() && negatesPredicate(ts, i) {
 		return m, false
 	}
 	var walk func(e, i int) bool
@@ -231,11 +231,11 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 			return false
 		}
 		if e == len(p.from)-1 && el.word.Inflects() {
-			if t.POS == el.word.POS && t.Base == el.word.Base || p.spelledDifferently(e, t) ||
+			if t.Class == el.word.Class && t.Base == el.word.Base || p.spelledDifferently(e, t) ||
 				e > 0 && el.word.Base == "ない" && t.Base == "ない" {
 				return walk(e+1, i+1)
 			}
-			if e > 0 && el.word.Base == "する" && t.POS == "動詞" && (t.Base == "できる" || t.Base == "出来る") {
+			if e > 0 && el.word.Base == "する" && t.Class == morph.Verb && (t.Base == "できる" || t.Base == "出来る") {
 				m.potential = true
 				return walk(e+1, i+1)
 			}
@@ -269,7 +269,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 func fits(kind string, t *morph.Token, first bool) bool {
 	switch kind {
 	case number:
-		return t.IsNumber()
+		return t.IsNumeral() && t.Lemma != "幾"
 	default:
 		return t.IsNoun() && !t.IsFormalNoun() || first && t.IsPrefix() && t.Surface != "各"
 	}

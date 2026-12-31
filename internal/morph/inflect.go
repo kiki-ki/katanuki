@@ -39,8 +39,8 @@ var (
 		"む": {"まみむめも", "ん"}, "る": {"らりるれろ", "っ"}, "う": {"わいうえお", "っ"},
 	}
 
-	adjective = map[string]string{
-		"連用形-一般": "く", "連用形-促音便": "かっ", "仮定形-一般": "けれ", "意志推量形": "かろう", "語幹-一般": "", "語幹-サ": "さ",
+	adjective = map[Form]string{
+		Continuative: "く", "連用形-促音便": "かっ", "仮定形-一般": "けれ", Volitional: "かろう", "語幹-一般": "", "語幹-サ": "さ",
 	}
 
 	irregularVerbs = []string{"下さる", "為さる", "いらっしゃる", "仰る", "しゃる", "御座る", "呉れる", "請う", "問う", "訪う", "恋う"}
@@ -49,10 +49,10 @@ var (
 )
 
 func isIchidan(t Token) bool {
-	return strings.Contains(t.Type, "一段") || t.Type == "助動詞-レル"
+	return strings.Contains(t.Conjugation, "一段") || t.Conjugation == "助動詞-レル"
 }
 
-func isGodan(t Token) bool { return strings.HasPrefix(t.Type, "五段") }
+func isGodan(t Token) bool { return strings.HasPrefix(t.Conjugation, "五段") }
 
 func withoutLast(s string) string {
 	_, last := utf8.DecodeLastRuneInString(s)
@@ -92,13 +92,13 @@ func adjectiveStem(adjective Token) string {
 }
 
 func slotOf(from, next Token) (slot, bool) {
-	form := from.Form
+	form := string(from.Form)
 	switch {
 	case form == "命令形":
-		return meirei, next.POS != "助動詞" && next.Surface != "ども"
+		return meirei, next.Class != Auxiliary && next.Surface != "ども"
 	case form == "仮定形-一般":
 		return katei, true
-	case next.POS == "動詞" && slices.Contains([]string{"れる", "られる", "せる", "させる"}, next.Base):
+	case next.Class == Verb && slices.Contains([]string{"れる", "られる", "せる", "させる"}, next.Base):
 		return mizenReru, true
 	case next.Surface == "まい":
 		return shushiMai, true
@@ -110,8 +110,8 @@ func slotOf(from, next Token) (slot, bool) {
 		if followsTa(next) {
 			return renyoTa, true
 		}
-		return renyoMasu, form == "連用形-一般" && next.Surface != "よ" && (from.Base == "する" || !mayFormCompound(next))
-	case form == "意志推量形":
+		return renyoMasu, from.Form == Continuative && next.Surface != "よ" && (from.Base == "する" || !mayFormCompound(next))
+	case from.Form == Volitional:
 		return mizenU, strings.HasSuffix(from.Surface, "う")
 	case !strings.HasPrefix(form, "未然"):
 		return 0, false
@@ -120,18 +120,18 @@ func slotOf(from, next Token) (slot, bool) {
 }
 
 func mayFormCompound(t Token) bool {
-	switch t.POS {
-	case "動詞":
+	switch t.Class {
+	case Verb:
 		return !slices.Contains([]string{"始める", "続ける", "終わる", "終える", "過ぎる", "直す", "得る", "為さる"}, t.Lemma)
-	case "助詞":
+	case Particle:
 		return slices.Contains([]string{"は", "が", "を", "の", "と", "や", "で", "に", "から", "まで"}, t.Surface)
-	case "接続詞":
+	case Conjunction:
 		return true
 	}
 	if slices.Contains([]string{"/", "／", "・"}, t.Surface) {
 		return true
 	}
-	if !t.IsNoun() || t.Sub == "助動詞語幹" || slices.Contains([]string{"次第", "がち"}, t.Surface) {
+	if !t.IsNoun() || t.sub == "助動詞語幹" || slices.Contains([]string{"次第", "がち"}, t.Surface) {
 		return false
 	}
 	first, _ := utf8.DecodeRuneInString(t.Surface)
@@ -139,13 +139,13 @@ func mayFormCompound(t Token) bool {
 }
 
 func followsTa(t Token) bool {
-	switch t.POS {
-	case "助詞":
+	switch t.Class {
+	case Particle:
 		return slices.Contains([]string{"て", "で", "たり", "だり", "たって", "だって"}, t.Surface)
-	case "動詞":
+	case Verb:
 		return slices.Contains([]string{"てる", "てく", "とく", "ちゃう", "ちまう", "てらっしゃる"}, t.Lemma)
 	}
-	return t.Type == "助動詞-タ"
+	return t.Conjugation == "助動詞-タ"
 }
 
 func setVoice(s string, voiced bool) string {
@@ -175,7 +175,7 @@ func brokenByNegative(from, word, next Token) bool {
 func Inflect(word, from, next Token) (head, nextSurface string, ok bool) {
 	nextSurface = next.Surface
 	switch {
-	case word.POS != from.POS && (!word.InflectsAsAdjective() || !from.InflectsAsAdjective()):
+	case word.Class != from.Class && (!word.InflectsAsAdjective() || !from.InflectsAsAdjective()):
 		return "", "", false
 	case slices.Contains(irregularVerbs, word.Lemma) && word.Lemma == from.Lemma:
 		return withoutLast(word.Base) + strings.TrimPrefix(from.Surface, withoutLast(from.Base)), nextSurface, true
@@ -222,9 +222,9 @@ func Inflect(word, from, next Token) (head, nextSurface string, ok bool) {
 
 func Potential(verb Token) (Token, bool) {
 	stem, ends, ok := conjugate(verb)
-	p := Token{POS: "動詞", Type: "下一段"}
+	p := Token{Class: Verb, Conjugation: "下一段"}
 	switch {
-	case verb.Type == "サ行変格":
+	case verb.Conjugation == "サ行変格":
 		p.Base = stem + "できる"
 	case isIchidan(verb):
 		p.Base = stem + "られる"
