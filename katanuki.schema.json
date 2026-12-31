@@ -93,7 +93,7 @@
       "oneOf": [{ "required": ["replace"] }, { "required": ["suggest"] }, { "required": ["ask"] }],
       "additionalProperties": false,
       "properties": {
-        "match": { "description": "指摘する表現。基本形で書けば、活用形も指摘する。「事」「下さる」「頂く」「頂ける」だけを書いてかなに直す規則は、「作る事」「見て下さい」のような補助的な用法だけを指摘し、「事に当たる」「本を下さい」は指摘しない", "$ref": "#/$defs/wordings" },
+        "match": { "description": "指摘する表現。基本形で書けば、活用形も指摘する", "$ref": "#/$defs/wordings" },
         "replace": {
           "description": "match と置き換える表現。match の変数も使える。katanuki fix が安全な箇所を直し、迷う箇所は候補として示す",
           "$ref": "#/$defs/wording"
