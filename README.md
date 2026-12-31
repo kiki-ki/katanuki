@@ -7,7 +7,7 @@
 **日本語の文章を校正するリンター。**<br>
 *A linter that proofreads Japanese text.*
 
-冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所には候補や質問を提示する。
+冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所には候補を示すか、質問する。
 
 名前は、板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
 
@@ -30,17 +30,17 @@ $ cat guide.md
 
 | 指摘 | 対象 | 動作 |
 |---|---|---|
-| `fix` | 修正が一意に決まる箇所 | 自動修正 |
-| `suggest` | 複数の言い換えがありうる箇所 | 候補の提示 |
-| `ask` | 書き手にしか判断できない箇所 | 質問の提示 |
-| `revise` | 長すぎる文、文体の混在 | 書き直しの提案 |
+| `fix` | 修正が一意に決まる箇所 | 自動で修正する |
+| `suggest` | 複数の言い換えがありうる箇所 | 候補を示す |
+| `ask` | 書き手にしか判断できない箇所 | 質問する |
+| `revise` | 長すぎる文、文体の混在 | 書き直しを促す |
 
 ## 特徴
 
-- **活用形に対応**: 基本形で書いた 1 つの規則で、活用形も検出
-- **本文だけを検査**: Markdown のコード、URL、かぎ括弧の中は対象外
-- **高速**: 日本語文書 660 ファイルを 2 秒以内に検査（8 コアの Mac）
-- **単一バイナリ**: 辞書と標準の規則を内蔵
+- **活用形に対応**: 規則を基本形で書けば、活用形も検出する
+- **本文だけを検査**: Markdown のコードや URL、かぎ括弧の中は対象にしない
+- **高速**: 660 ファイルの日本語文書を 2 秒以内に検査する（8 コアの Mac）
+- **単一バイナリ**: 辞書と標準の規則を内蔵し、ほかに必要なものはない
 
 ## インストール
 
@@ -62,10 +62,10 @@ go install github.com/kiki-ki/katanuki/cmd/katanuki@latest
 ## 使い方
 
 ```sh
-katanuki check docs/            # 検査
-katanuki check --changed docs/  # git の変更行だけを検査
-katanuki fix docs/              # 自動修正
-katanuki find '確認する' docs/  # 活用形を含む検索
+katanuki check docs/            # 検査する
+katanuki check --changed docs/  # git で変更した行だけを検査する
+katanuki fix docs/              # 自動で修正する
+katanuki find '確認する' docs/  # 活用形も含めて検索する
 ```
 
 すべてのオプションは `katanuki --help` で確認できる。
@@ -84,7 +84,7 @@ pbpaste | katanuki fix - | pbcopy
 
 ### GitHub Actions
 
-プルリクエストの変更行に指摘を表示する。設定方法は [CI での利用](docs/ci.md)で説明する。
+プルリクエストで変更した行に指摘を表示する。設定方法は [CI で使う](docs/ci.md)を参照。
 
 ## 規則
 
@@ -100,7 +100,7 @@ rules:
     replace: ログインする
 ```
 
-詳細は[規則の書き方](docs/rules.md)で説明する。
+詳細は[規則の書き方](docs/rules.md)を参照。
 
 ## 制約
 
@@ -109,12 +109,12 @@ rules:
 
 ## 利用技術
 
-| 技術 | 用途 |
+| 技術 | 役割 |
 |---|---|
-| [MeCab](https://taku910.github.io/mecab/) | 形態素解析 |
-| [go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go) | Go だけでの MeCab の実行 |
-| [UniDic](https://clrd.ninjal.ac.jp/unidic/) | 形態素解析用の辞書 |
-| [mecab-dict-slim](https://github.com/kiki-ki/mecab-dict-slim) | UniDic の軽量化 |
+| [MeCab](https://taku910.github.io/mecab/) | 文を単語に分け、品詞と活用形を調べる |
+| [go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go) | MeCab を Go に組み込む |
+| [UniDic](https://clrd.ninjal.ac.jp/unidic/) | MeCab が参照する辞書 |
+| [mecab-dict-slim](https://github.com/kiki-ki/mecab-dict-slim) | UniDic を軽量化する |
 
 ## ライセンス
 
