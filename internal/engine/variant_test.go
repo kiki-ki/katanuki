@@ -25,6 +25,11 @@ func TestSpellingsOfOneWord(t *testing.T) {
 		"ドラマを見る。ドラマを作る。ドラマーが叩く。":      nil,
 		"時間が過ぎる。食べすぎる。飲みすぎる。":         nil,
 		"例を挙げる。例を挙げる。値を上げる。声をあげる。":    nil,
+		"3 か所を直す。2 か所を直す。該当する箇所を読む。":  nil,
+		"3 か所を直す。2 か所を直す。1 箇所を読む。":    {"suggest 箇所 -> か所"},
+		"ご確認ください。ご連絡ください。御社の製品。":      nil,
+		"3 ユーザーを足す。ユーザを見る。ユーザを探す。":    {"fix ユーザー -> ユーザ"},
+		"論ずる人。論ずる人。彼が論じて終わる。":         nil,
 		"速く走る。朝が早い。":                  nil,
 		"線を使う。線が使える。":                 nil,
 		"ビルを建てる。ビルを見る。ビールを飲む。":        nil,
@@ -52,6 +57,7 @@ func TestRuleDecidesTheSpelling(t *testing.T) {
 	}{
 		{"ユーザ", "ユーザー", slices.Repeat([]string{"fix ユーザ -> ユーザー"}, 3)},
 		{"ユーザ様", "ユーザー様", []string{"fix ユーザ様 -> ユーザー様"}},
+		{"利用者", "ユーザー名", nil},
 	} {
 		e, err := New(a, []rule.Rule{
 			{ID: "style.spelling", Style: rule.Style{Spelling: true}},
