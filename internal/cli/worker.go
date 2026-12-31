@@ -2,7 +2,6 @@ package cli
 
 import (
 	"runtime"
-	"runtime/debug"
 	"sync"
 	"sync/atomic"
 
@@ -11,13 +10,8 @@ import (
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
-const (
-	// An analyzer runs one parse at a time and holds a copy of the dictionary, about 125 MB, so each worker has its own.
-	maxWorkers = 2
-
-	// The analyzers live until the end, so the default of 100 would let garbage grow to their size.
-	garbagePercent = 25
-)
+// An analyzer runs one parse at a time and holds a copy of the dictionary, about 125 MB, so each worker has its own.
+const maxWorkers = 3
 
 type worker struct {
 	only      []rule.Rule
@@ -73,7 +67,6 @@ func (w *worker) engineFor(dir string) (e *engine.Engine, err error) {
 }
 
 func eachFile(files []string, first *worker, parallel bool, do func(w *worker, i int) error) error {
-	defer debug.SetGCPercent(debug.SetGCPercent(garbagePercent))
 	workers := 1
 	if parallel {
 		workers = min(maxWorkers, runtime.GOMAXPROCS(0), len(files))
