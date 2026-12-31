@@ -107,7 +107,7 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 	for _, c := range m.captures {
 		borders = append(borders, c[0], c[1])
 	}
-	if slices.ContainsFunc(borders, func(i int) bool { return i < len(ts) && ts[i].Guessed }) {
+	if slices.ContainsFunc(borders, func(i int) bool { return i < len(ts) && ts[i].GuessedStart }) {
 		return "the dictionary does not know the whole word", nil
 	}
 	if reason := risk(ts, m, output); reason != "" {
