@@ -1,5 +1,5 @@
 name: katanuki - Proofread Japanese
-description: Proofread Japanese text
+description: Proofread Japanese text in pull requests, and annotate the lines to rewrite
 branding:
   icon: map-pin
   color: red
@@ -21,6 +21,10 @@ runs:
         GH_TOKEN: ${{ github.token }}
         PLATFORM: ${{ runner.os == 'macOS' && 'darwin' || 'linux' }}_${{ runner.arch == 'ARM64' && 'arm64' || 'amd64' }}
       run: |
+        if [ "$RUNNER_OS" = Windows ]; then
+          echo "::error::katanuki runs on Linux and macOS runners, not on Windows"
+          exit 2
+        fi
         version=$(jq -r '."."' "$GITHUB_ACTION_PATH/.github/release-please-manifest.json")
         cd "$RUNNER_TEMP"
         gh release download "v$version" --repo kiki-ki/katanuki --pattern "katanuki_${version}_$PLATFORM.tar.*" --clobber

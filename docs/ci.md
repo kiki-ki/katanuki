@@ -26,5 +26,6 @@ jobs:
 
 ## 制約
 
+- Linux と macOS のランナーで動作する
 - `scope: changed` では、`actions/checkout` に `ref` を指定できない
 - `pull_request` 以外のイベントでは、`scope: all` を指定する
