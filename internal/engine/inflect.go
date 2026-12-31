@@ -46,6 +46,8 @@ var (
 	}
 
 	irregularVerbs = []string{"下さる", "為さる", "いらっしゃる", "仰る", "しゃる", "御座る", "呉れる", "請う", "問う", "訪う", "恋う"}
+
+	stativeVerbs = []string{"有る", "要る", "出来る", "分かる", "見える", "聞こえる", "足りる", "異なる", "違う", "済む"}
 )
 
 func isIchidan(t morph.Token) bool {
@@ -82,6 +84,13 @@ func conjugate(verb morph.Token) (stem string, ends endings, ok bool) {
 		mizenNai: a, mizenZu: a, mizenReru: a, mizenU: o + "う", shushiMai: u,
 		renyoMasu: i, renyoTa: row.beforeTa, katei: e, meirei: e,
 	}, true
+}
+
+func adjectiveStem(adjective morph.Token) string {
+	if adjective.Base == "いい" {
+		return "よ"
+	}
+	return strings.TrimSuffix(adjective.Base, "い")
 }
 
 func slotOf(from, next morph.Token) (slot, bool) {
@@ -180,17 +189,29 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 		return word.Base, nextSurface, from.Surface == from.Base || from.Surface == "す"
 	case word.InflectsAsAdjective():
 		ending, known := adjective[from.Form]
-		return strings.TrimSuffix(word.Base, "い") + ending, nextSurface, known
+		if word.Lemma == "良い" && from.Form == "語幹-一般" && next.Surface == "そう" {
+			ending = "さ"
+		}
+		return adjectiveStem(word) + ending, nextSurface, known
 	}
 	stem, ends, known := conjugate(word)
 	at, readable := slotOf(from, next)
-	if !known || !readable {
+	if !known || !readable || at == mizenNai && word.Lemma == "有る" {
 		return "", "", false
 	}
 	switch at {
+	case meirei:
+		if literary := strings.HasSuffix(from.Surface, "よ"); literary && word.Base == "する" {
+			return "せよ", nextSurface, true
+		} else if literary && isIchidan(word) {
+			return stem + "よ", nextSurface, true
+		}
 	case renyoTa:
 		nextSurface = setVoice(nextSurface, isGodan(word) && strings.ContainsAny(word.Base[len(word.Base)-len("む"):], "ぐぬぶむ"))
 	case mizenReru:
+		if strings.HasSuffix(next.Base, "れる") && slices.Contains(stativeVerbs, word.Lemma) {
+			return "", "", false
+		}
 		nextSurface = strings.TrimPrefix(strings.TrimPrefix(nextSurface, "ら"), "さ")
 		if isIchidan(word) && strings.HasPrefix(nextSurface, "れ") {
 			nextSurface = "ら" + nextSurface
@@ -212,5 +233,5 @@ func potential(verb morph.Token) (morph.Token, bool) {
 	default:
 		p.Base = stem + ends[katei] + "る"
 	}
-	return p, ok
+	return p, ok && !slices.Contains(stativeVerbs, verb.Lemma)
 }

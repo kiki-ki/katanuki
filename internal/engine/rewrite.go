@@ -17,6 +17,12 @@ type rewriting struct {
 	candidates []string
 	end        int
 	inflected  bool
+	word       inflectedWord
+}
+
+type inflectedWord struct {
+	pos string
+	at  int
 }
 
 func (m match) rewrite(text string, ts []morph.Token) rewriting {
@@ -51,6 +57,7 @@ func (m match) rewrite(text string, ts []morph.Token) rewriting {
 				var h, t string
 				if h, t, ok = inflect(word, last, next); ok {
 					head, tail = h, t
+					r.word = inflectedWord{word.POS, len(output)}
 				}
 			}
 			r.inflected = r.inflected && ok
@@ -92,10 +99,16 @@ func (e *Engine) doubt(b doc.Block, ts []morph.Token, m match, text string, r re
 	if reason := risk(ts, m, output); reason != "" {
 		return reason, nil
 	}
-	if ok, err := e.keeps(b.Text, ts, start, r.end, output); err != nil || ok {
+	after, err := e.analyzer.Analyze(b.Text[:start] + output + b.Text[r.end:])
+	switch {
+	case err != nil:
 		return "", err
+	case !splitsAlike(ts, after, start, r.end, output):
+		return "would change how the words around it are split", nil
+	case !r.word.readIn(after, start):
+		return "the inflected replacement reads as another word", nil
 	}
-	return "would change how the words around it are split", nil
+	return "", nil
 }
 
 func risk(ts []morph.Token, m match, output string) string {
@@ -160,11 +173,11 @@ func takesAdnominal(matched []morph.Token) bool {
 	return k > 0 && matched[k].POS == "助詞" && (matched[k].Surface == "を" || matched[k].Surface == "が")
 }
 
-func (e *Engine) keeps(text string, ts []morph.Token, start, end int, output string) (bool, error) {
-	after, err := e.analyzer.Analyze(text[:start] + output + text[end:])
-	if err != nil {
-		return false, err
-	}
+func (w inflectedWord) readIn(ts []morph.Token, start int) bool {
+	return w.pos == "" || slices.ContainsFunc(ts, func(t morph.Token) bool { return t.Start == start+w.at && t.POS == w.pos })
+}
+
+func splitsAlike(ts, after []morph.Token, start, end int, output string) bool {
 	shift := len(output) - (end - start)
 	spans := func(ts []morph.Token, start, end, shift int) (r [][2]int) {
 		for _, t := range ts {
@@ -176,5 +189,5 @@ func (e *Engine) keeps(text string, ts []morph.Token, start, end int, output str
 		}
 		return r
 	}
-	return slices.Equal(spans(ts, start, end, 0), spans(after, start, start+len(output), shift)), nil
+	return slices.Equal(spans(ts, start, end, 0), spans(after, start, start+len(output), shift))
 }
