@@ -9,6 +9,8 @@
 
 冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所には候補や質問を提示する。
 
+名前は、板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
+
 ```console
 $ cat guide.md
 調査を行えば、原因を特定することができます。
@@ -109,10 +111,6 @@ rules:
 
 - [MeCab](https://taku910.github.io/mecab/): 形態素解析。[go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go) により Go だけで動作
 - [UniDic](https://clrd.ninjal.ac.jp/unidic/): 解析用の辞書。[mecab-dict-slim](https://github.com/kiki-ki/mecab-dict-slim) で軽量化して内蔵
-
-## 名前の由来
-
-板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
 
 ## ライセンス
 
