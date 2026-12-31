@@ -16,6 +16,4 @@ rules:
   verb-irregular: {match: 存在する, replace: ある}
   adjective-irregular: {match: 良い, replace: いい}
   noun: {match: 場合, replace: とき, except: <noun>の場合}
-  kana-dekiru: {match: 出来る, replace: できる}
-  kana-kudasai: {match: 下さい, replace: ください}
   choice: {match: 等, suggest: [など, といった]}

@@ -79,6 +79,73 @@ rules:
       - {from: 各部署ごとに決める, to: 部署ごとに決める}
       - {from: 各部署毎に決める, to: 部署ごとに決める}
 
+  kana-dekiru: # Ⅰ-1(3) ウ
+    match: 出来る
+    replace: できる
+    except: 重版出来
+    examples:
+      - {from: 確認出来ました, to: 確認できました}
+
+  kana-te-kudasaru: # Ⅰ-1(3) ア
+    match: [て下さる, て下さい]
+    replace: てくださる
+    examples:
+      - {from: 見て下さい, to: 見てください}
+      - {from: 見て下さった, to: 見てくださった}
+
+  kana-de-kudasaru: # Ⅰ-1(3) ア
+    match: [で下さる, で下さい]
+    replace: でくださる
+    except: [<noun>で下さる, <noun>で下さい]
+    examples:
+      - {from: 読んで下さい, to: 読んでください}
+      - {from: 読んで下さった, to: 読んでくださった}
+
+  kana-te-itadaku: # Ⅰ-1(3) ア
+    match: て頂く
+    replace: ていただく
+    examples:
+      - {from: 見て頂いた, to: 見ていただいた}
+
+  kana-de-itadaku: # Ⅰ-1(3) ア
+    match: で頂く
+    replace: でいただく
+    except: <noun>で頂く
+    examples:
+      - {from: 読んで頂いた, to: 読んでいただいた}
+
+  kana-te-itadakeru: # Ⅰ-1(3) ア
+    match: て頂ける
+    replace: ていただける
+    examples:
+      - {from: 見て頂けますか, to: 見ていただけますか}
+
+  kana-de-itadakeru: # Ⅰ-1(3) ア
+    match: で頂ける
+    replace: でいただける
+    except: <noun>で頂ける
+    examples:
+      - {from: 読んで頂けますか, to: 読んでいただけますか}
+
+  kana-suru-koto: # Ⅰ-1(3) ア
+    match: する事
+    replace: すること
+    examples:
+      - {from: 追加する事を推奨する, to: 追加することを推奨する}
+
+  kana-tame: # Ⅰ-1(3) ア
+    match: 為
+    replace: ため
+    examples:
+      - {from: 保護する為に, to: 保護するために}
+
+  kana-nai: # Ⅰ-1(3) ウ
+    match: 無い
+    replace: ない
+    except: 有るか無いか
+    examples:
+      - {from: 必要が無ければ, to: 必要がなければ}
+
   double-negative: # Ⅲ-3 コ
     match:
       - ないわけでは
