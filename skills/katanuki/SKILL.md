@@ -1,6 +1,6 @@
 ---
 name: katanuki
-description: "日本語の言葉づかいを、決めた規則にそろえる。「katanuki して」「校正して」と頼まれたときに使う。"
+description: "日本語の文章を、katanuki の規則に従って校正する。「katanuki して」「校正して」と頼まれたときに使う。"
 argument-hint: "[file|dir]..."
 allowed-tools: Bash(katanuki --skill)
 ---
