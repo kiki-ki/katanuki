@@ -192,6 +192,34 @@ func TestMentionedText(t *testing.T) {
 	}
 }
 
+func TestExcept(t *testing.T) {
+	a, err := analyzer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := New(a, []rule.Rule{
+		{ID: "long", Match: []string{"<action>を行う", "確認"}, Ask: "long", Except: []string{"動作"}},
+		{ID: "short", Match: []string{"確認"}, Ask: "short"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for source, want := range map[string][]string{
+		"調査を行う。":         {"調査を行う long"},
+		"動作確認を行う。":       {"確認 short"},
+		"動作確認を行い、調査を行う。": {"確認 short", "調査を行う long"},
+		"動作を見る。確認を行う。":   {"確認を行う long"},
+	} {
+		var got []string
+		for _, f := range check(t, e, source) {
+			got = append(got, f.Text+" "+f.Rule.ID)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: got %q, want %q", source, got, want)
+		}
+	}
+}
+
 func TestFixLeavesOtherText(t *testing.T) {
 	e := newEngine(t, "確認する: 確かめる")
 	for _, c := range []struct{ in, want string }{

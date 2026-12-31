@@ -78,9 +78,13 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 			spaces = append(spaces, gaps(b)...)
 		}
 		inRules := len(found)
+		exceptedTo := map[string]int{}
 		for i := 0; i < len(ts); {
 			var best match
 			for k := range e.patterns {
+				if i < exceptedTo[e.patterns[k].rule.ID] {
+					continue
+				}
 				if m, ok := e.patterns[k].match(ts, i); ok && m.end >= best.end && !m.alreadyRight(b.Text, ts) {
 					best = m
 				}
@@ -89,13 +93,15 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 				i++
 				continue
 			}
+			if r := best.pattern.rule; excepted(r.Except, b.Text, ts[i].Start, ts[best.end-1].End) {
+				exceptedTo[r.ID] = best.end
+				continue
+			}
 			f, err := e.report(source, b, ts, best)
 			if err != nil {
 				return nil, err
 			}
-			if !excepted(best.pattern.rule.Except, b.Text, ts[i].Start, ts[best.end-1].End) {
-				found = append(found, f)
-			}
+			found = append(found, f)
 			i = best.end
 		}
 		if e.spelling != nil {
