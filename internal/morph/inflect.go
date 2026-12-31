@@ -1,12 +1,10 @@
-package engine
+package morph
 
 import (
 	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
-
-	"github.com/kiki-ki/katanuki/internal/morph"
 )
 
 type slot int
@@ -50,18 +48,18 @@ var (
 	stativeVerbs = []string{"有る", "要る", "出来る", "分かる", "見える", "聞こえる", "足りる", "異なる", "違う", "済む"}
 )
 
-func isIchidan(t morph.Token) bool {
+func isIchidan(t Token) bool {
 	return strings.Contains(t.Type, "一段") || t.Type == "助動詞-レル"
 }
 
-func isGodan(t morph.Token) bool { return strings.HasPrefix(t.Type, "五段") }
+func isGodan(t Token) bool { return strings.HasPrefix(t.Type, "五段") }
 
 func withoutLast(s string) string {
 	_, last := utf8.DecodeLastRuneInString(s)
 	return s[:len(s)-last]
 }
 
-func conjugate(verb morph.Token) (stem string, ends endings, ok bool) {
+func conjugate(verb Token) (stem string, ends endings, ok bool) {
 	stem = withoutLast(verb.Base)
 	end := verb.Base[len(stem):]
 	switch {
@@ -86,14 +84,14 @@ func conjugate(verb morph.Token) (stem string, ends endings, ok bool) {
 	}, true
 }
 
-func adjectiveStem(adjective morph.Token) string {
+func adjectiveStem(adjective Token) string {
 	if adjective.Base == "いい" {
 		return "よ"
 	}
 	return strings.TrimSuffix(adjective.Base, "い")
 }
 
-func slotOf(from, next morph.Token) (slot, bool) {
+func slotOf(from, next Token) (slot, bool) {
 	form := from.Form
 	switch {
 	case form == "命令形":
@@ -104,7 +102,7 @@ func slotOf(from, next morph.Token) (slot, bool) {
 		return mizenReru, true
 	case next.Surface == "まい":
 		return shushiMai, true
-	case isNegative(next):
+	case next.IsNegative():
 		return mizenNai, true
 	case next.Lemma == "ず":
 		return mizenZu, true
@@ -121,7 +119,7 @@ func slotOf(from, next morph.Token) (slot, bool) {
 	return mizenNai, true
 }
 
-func mayFormCompound(t morph.Token) bool {
+func mayFormCompound(t Token) bool {
 	switch t.POS {
 	case "動詞":
 		return !slices.Contains([]string{"始める", "続ける", "終わる", "終える", "過ぎる", "直す", "得る", "為さる"}, t.Lemma)
@@ -140,7 +138,7 @@ func mayFormCompound(t morph.Token) bool {
 	return unicode.In(first, unicode.Han, unicode.Hiragana, unicode.Katakana)
 }
 
-func followsTa(t morph.Token) bool {
+func followsTa(t Token) bool {
 	switch t.POS {
 	case "助詞":
 		return slices.Contains([]string{"て", "で", "たり", "だり", "たって", "だって"}, t.Surface)
@@ -162,19 +160,19 @@ func setVoice(s string, voiced bool) string {
 	return string(letters)
 }
 
-func isNegative(t morph.Token) bool { return t.Base == "ない" || t.Base == "無い" }
+func (t Token) IsNegative() bool { return t.Base == "ない" || t.Base == "無い" }
 
-func brokenByNegative(from, word, next morph.Token) bool {
+func brokenByNegative(from, word, next Token) bool {
 	switch {
 	case from.Form == "語幹-一般":
-		return isNegative(from) != isNegative(word) && next.Surface != "さ"
+		return from.IsNegative() != word.IsNegative() && next.Surface != "さ"
 	case from.Form == "語幹-サ" || next.Surface == "で":
-		return isNegative(from) && !isNegative(word)
+		return from.IsNegative() && !word.IsNegative()
 	}
 	return false
 }
 
-func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
+func Inflect(word, from, next Token) (head, nextSurface string, ok bool) {
 	nextSurface = next.Surface
 	switch {
 	case word.POS != from.POS && (!word.InflectsAsAdjective() || !from.InflectsAsAdjective()):
@@ -222,9 +220,9 @@ func inflect(word, from, next morph.Token) (head, nextSurface string, ok bool) {
 	return stem + ends[at], nextSurface, true
 }
 
-func potential(verb morph.Token) (morph.Token, bool) {
+func Potential(verb Token) (Token, bool) {
 	stem, ends, ok := conjugate(verb)
-	p := morph.Token{POS: "動詞", Type: "下一段"}
+	p := Token{POS: "動詞", Type: "下一段"}
 	switch {
 	case verb.Type == "サ行変格":
 		p.Base = stem + "できる"

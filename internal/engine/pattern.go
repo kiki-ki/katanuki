@@ -196,7 +196,7 @@ func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 	if p.kanaOnly && !mayWriteInKana(ts, i) {
 		return m, false
 	}
-	if only := p.from[0].word; len(p.from) == 1 && !p.kanaOnly && only.POS == "形容詞" && isNegative(only) && negatesPredicate(ts, i) {
+	if only := p.from[0].word; len(p.from) == 1 && !p.kanaOnly && only.POS == "形容詞" && only.IsNegative() && negatesPredicate(ts, i) {
 		return m, false
 	}
 	var walk func(e, i int) bool

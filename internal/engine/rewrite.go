@@ -40,7 +40,7 @@ func (m match) rewriteWith(captured func(start, end int) string, ts []morph.Toke
 	plainNegative := word.POS == "助動詞" && last.EndsClause() && next.Surface != "で"
 	inflects := word.Inflects() && !plainNegative
 	sameClass := final.kind != "" || word.Inflects() == last.Inflects() || word.Form == last.Form
-	predicate := !word.Inflects() && last.InflectsAsAdjective() && (next.Base == "なる" || next.Surface == "て" || isNegative(next))
+	predicate := !word.Inflects() && last.InflectsAsAdjective() && (next.Base == "なる" || next.Surface == "て" || next.IsNegative())
 	splitHere := (word.POS == "接続詞" || word.POS == "助詞") && len(m.captures) == 0 && m.end-m.start > len(m.pattern.from)
 	r := rewriting{end: last.End, inflected: sameClass && !predicate && !splitHere}
 	var tails []string
@@ -57,12 +57,12 @@ func (m match) rewriteWith(captured func(start, end int) string, ts []morph.Toke
 			output = strings.TrimSuffix(output, to.last.Surface)
 			word, ok := to.last, to.last.Inflects() && to.last.Form != "意志推量形"
 			if ok && m.potential {
-				word, ok = potential(word)
+				word, ok = morph.Potential(word)
 			}
 			head := to.last.Surface
 			if ok {
 				var h, t string
-				if h, t, ok = inflect(word, last, next); ok {
+				if h, t, ok = morph.Inflect(word, last, next); ok {
 					head, tail = h, t
 					r.word = inflectedWord{word.POS, len(output)}
 				}
