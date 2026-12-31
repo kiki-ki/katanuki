@@ -11,7 +11,7 @@ import (
 )
 
 // An analyzer runs one parse at a time and holds a copy of the dictionary, about 120 MB, so each worker has its own.
-const maxWorkers = 2
+const maxWorkers = 3
 
 type worker struct {
 	only     []rule.Rule
