@@ -36,7 +36,7 @@ func FuzzCheck(f *testing.F) {
 	if err != nil {
 		f.Fatal(err)
 	}
-	config, err := rule.Load("../../tools/compare")
+	config, err := rule.Load("../compare")
 	if err != nil {
 		f.Fatal(err)
 	}
@@ -48,9 +48,11 @@ func FuzzCheck(f *testing.F) {
 		if !utf8.ValidString(source) {
 			t.Skip()
 		}
-		if e.Spellings, err = e.CountSpellings(source, markdown); err != nil {
+		spellings, err := e.CountSpellings(source, markdown)
+		if err != nil {
 			t.Fatal(err)
 		}
+		e.Spellings = spellings
 		const passes = 10
 		for range passes {
 			found, err := e.Check(source, markdown)

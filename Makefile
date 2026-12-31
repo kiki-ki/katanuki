@@ -5,6 +5,10 @@ DICT_PIN := internal/morph/unidic-requirements.txt
 DICT_VERSION := $(shell sed -n 's/^unidic-lite==\([^ ]*\).*/\1/p' $(DICT_PIN))
 DICT_SHA256 := $(shell sed -n 's/.*sha256:\([0-9a-f]*\).*/\1/p' $(DICT_PIN))
 DICT_SOURCE := bin/unidic-lite-$(DICT_VERSION)
+BASE := origin/main
+CORPUS_COMMIT := 78a6cd19166cf703ffea32d4a9920de7d3eae994
+CORPUS := bin/corpus-$(CORPUS_COMMIT)
+DOCUMENTS := $(CORPUS)/content/ja
 TOOLS := -modfile=tools/go.mod
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
@@ -36,11 +40,20 @@ bench: $(DICT)/sys.dic ## run the benchmarks
 fuzz: $(DICT)/sys.dic ## check random text for 30 seconds
 	go test ./internal/engine -run '^$$' -fuzz FuzzCheck -fuzztime 30s
 
-BASE := origin/main
+$(DOCUMENTS):
+	git init -q $(CORPUS)
+	git -C $(CORPUS) sparse-checkout set content/ja
+	git -C $(CORPUS) fetch -q --depth 1 --filter=blob:none https://github.com/kubernetes/website $(CORPUS_COMMIT)
+	git -C $(CORPUS) checkout -q FETCH_HEAD
 
 .PHONY: compare
-compare: build ## compare findings and fixes on real documents with BASE, a commit
-	@tools/compare.sh $(BASE)
+compare: build $(DOCUMENTS) ## compare findings and fixes on real documents with BASE, a commit
+	[ -d bin/base ] || git clone -q --shared --no-checkout . bin/base
+	git -C bin/base checkout -q --detach $$(git rev-parse --verify $(BASE)^{commit})
+	$(MAKE) -C bin/base build
+	@go run ./internal/compare bin/base/bin/katanuki bin/katanuki $(DOCUMENTS) bin/compare
+	@git diff --no-index --shortstat bin/compare/base/docs bin/compare/head/docs || true
+	@echo "to read the changes: git diff --no-index bin/compare/base bin/compare/head"
 
 .PHONY: lint
 lint: $(DICT)/sys.dic ## run linter and vulnerability check
