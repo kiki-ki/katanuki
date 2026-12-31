@@ -45,10 +45,13 @@ func (m match) rewriteWith(captured func(start, end int) string, ts []morph.Toke
 	r := rewriting{end: last.End, inflected: sameClass && !predicate && !splitHere}
 	var tails []string
 	for _, to := range m.pattern.to {
-		output := variable.ReplaceAllStringFunc(to.template, func(s string) string {
-			c := m.captures[variable.FindStringSubmatch(s)[1]]
-			return captured(ts[c[0]].Start, ts[c[1]-1].End)
-		})
+		output := to.template
+		if len(m.captures) > 0 {
+			output = variable.ReplaceAllStringFunc(output, func(s string) string {
+				c := m.captures[strings.Trim(s, "<>")]
+				return captured(ts[c[0]].Start, ts[c[1]-1].End)
+			})
+		}
 		tail := next.Surface
 		if inflects {
 			output = strings.TrimSuffix(output, to.last.Surface)
