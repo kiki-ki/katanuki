@@ -119,10 +119,6 @@ rules:
 | [標準の規則](presets/standard.yaml) | 既定で有効な規則の一覧 |
 | [CI での利用](docs/ci.md) | [GitHub Actions](https://github.com/marketplace/actions/katanuki-proofread-japanese) による自動検査 |
 
-## 制約
-
-誤字は検出しない。
-
 ## 利用技術
 
 | 技術 | 役割 |
