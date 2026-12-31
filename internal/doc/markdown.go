@@ -76,7 +76,11 @@ func markdownBlocks(source string) []Block {
 		} else {
 			spans = spansIn(n, body, start)
 		}
-		linkTarget := n.Kind() == ast.KindHeading
+		level := 0
+		if heading, ok := n.(*ast.Heading); ok {
+			level = heading.Level
+		}
+		linkTarget := level > 0
 		for _, l := range n.Lines().Sliced(0, n.Lines().Len()) {
 			line := visible[start+l.Start : start+l.Stop]
 			if n.Kind() == ast.KindHTMLBlock && tag.MatchString(line) {
@@ -93,6 +97,7 @@ func markdownBlocks(source string) []Block {
 		for _, block := range b.blocks {
 			block.source = source
 			block.linkTarget = linkTarget
+			block.Heading = level
 			block.Paragraph = block.Paragraph && n.Kind() == ast.KindParagraph && n.Parent() == root
 			blocks = append(blocks, block)
 		}

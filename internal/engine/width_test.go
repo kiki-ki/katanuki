@@ -22,6 +22,8 @@ func TestFullWidthKana(t *testing.T) {
 		{"a URL", "https://example.com/?q=｢ｱ｣､ｲ｡ を見る。", "https://example.com/?q=｢ｱ｣､ｲ｡ を見る。"},
 		{"a quotation", "「ｱ｣ｲ」と「｢」を使う。", "「ｱ｣ｲ」と「｢」を使う。"},
 		{"a quotation in half-width marks", "｢ﾃｽﾄ｡\n**ｱ** `ｲ`｣を使う｡", "「ﾃｽﾄ｡\n**ｱ** `ｲ`」を使う。"},
+		{"a width mentioned in another section", "# 表記\n\n半角スペースを使う。\n\n## 例\n\nﾃｽﾄを使う。", "# 表記\n\n半角スペースを使う。\n\n## 例\n\nテストを使う。"},
+		{"a section after one about width", "## 半角カナ\n\n### 例\n\nｱを使う。\n\n## 他\n\nｱを使う。", "## 半角カナ\n\n### 例\n\nｱを使う。\n\n## 他\n\nアを使う。"},
 		{"other characters", "ＡＢＣ!?①㌔", "ＡＢＣ!?①㌔"},
 	} {
 		if got, _ := Apply(tt.source, check(t, e, tt.source)); got != tt.want {
@@ -35,7 +37,7 @@ func TestFullWidthKanaInDoubt(t *testing.T) {
 		name     = "may be part of a file name or an address"
 		unpaired = "the quotation mark has no pair"
 		unjoined = "a voicing mark has no kana to join"
-		about    = "the document mentions the width of characters"
+		about    = "the section mentions the width of characters"
 	)
 	e := styleEngine(t, rule.Style{FullWidthKana: true})
 	for _, tt := range []struct {
@@ -48,6 +50,8 @@ func TestFullWidthKanaInDoubt(t *testing.T) {
 		{"値｣と｢値。", []string{"｣ -> 」 " + unpaired, "｢ -> 「 " + unpaired}},
 		{"# ﾃｽﾄ", []string{"ﾃｽﾄ -> テスト " + linkMayBreak}},
 		{"[ﾃｽﾄ][]を見る。\n\n[ﾃｽﾄ]: a.md", []string{"ﾃｽﾄ -> テスト " + linkMayBreak}},
+		{"---\ntitle: 半角カナ\n---\n\n# 例\n\nｱｲｳ", []string{"ｱｲｳ -> アイウ " + about}},
+		{"# 例\n\n`半角`の値。\n\n- ｱｲｳ\n", []string{"ｱｲｳ -> アイウ " + about}},
 		{"| 半角カナ |\n| --- |\n| ｱｲｳ |\n", []string{"ｱｲｳ -> アイウ " + about}},
 	} {
 		var got []string
