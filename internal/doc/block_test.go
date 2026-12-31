@@ -1,6 +1,7 @@
 package doc
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -27,6 +28,40 @@ func TestSource(t *testing.T) {
 		}
 		if got := b.Restore(start, end); got != tt.restored {
 			t.Errorf("%q is restored to %q, want %q", tt.text, got, tt.restored)
+		}
+	}
+}
+
+func TestMarkdown(t *testing.T) {
+	for _, tt := range []struct {
+		name, source string
+		want         []string
+	}{
+		{"code over two lines", "型は `a\nb` です。", []string{"型は ◇ です。"}},
+		{"code with backticks", "``a`b`` と ` ` を使う。", []string{"◇ と ◇ を使う。"}},
+		{"an unclosed backtick", "型は `a です。", []string{"型は `a です。"}},
+		{"escaped backticks", "型は \\`a\\` です。", []string{"型は \\`a\\` です。"}},
+		{"code in HTML", "型は <code>a <b>b</b></code> です。<code>c です。", []string{"型は ◇ です。c です。"}},
+		{"a block of code in HTML", "<div>\n<pre>\n直す。\n・直す。\n</pre>\n使う。\n</div>", []string{"◇", "使う。"}},
+		{"a link", "[手順](a.md)と![図](b.png)と[a][]と<https://example.com>です。", []string{"手順と図と[a][]と◇です。"}},
+		{"a definition of a link", "[手順][]を見る。\n\n[手順]: a.md", []string{"手順を見る。"}},
+		{"a footnote", "使う[^1]。\n\n[^1]: 直す。", []string{"使う。", "直す。"}},
+		{"emphasis next to Japanese", "**「使う」**とは__直す__こと。", []string{"「◇」とは直すこと。"}},
+		{"brackets", "[保存] を押す。", []string{"[保存] を押す。"}},
+		{"a template", "図{{< ref \"a}b\" >}}と{% raw %}を見る。", []string{"図◇と◇を見る。"}},
+		{"a template over two lines", "図は{{< figure\ntitle=\"新しい図\" >}}です。", []string{"図は◇です。"}},
+		{"a template in a link", "[図](a/{{< param \"b\" >}}/)を見る。", []string{"図を見る。"}},
+		{"a template in a cell", "|a|b|\n|---|---|\n|{{< x \"c|d\" >}}を見る|e|", []string{"a", "b", "◇を見る", "e"}},
+		{"a template on its own line", "{{< note >}}\n使う。\n{{< /note >}}", []string{"使う。"}},
+		{"braces in code", "`{{` で始まり、`}}` で終わる。", []string{"◇ で始まり、◇ で終わる。"}},
+		{"braces in two paragraphs", "{{ を使う。\n\n}} を使う。", []string{"{{ を使う。", "}} を使う。"}},
+	} {
+		var got []string
+		for _, b := range Blocks(tt.source, true) {
+			got = append(got, strings.ReplaceAll(b.Text, Object, "◇"))
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
 		}
 	}
 }

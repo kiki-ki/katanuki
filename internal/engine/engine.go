@@ -67,12 +67,16 @@ func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	var found []Finding
 	var sentences []sentence
+	var spaces []gap
 	for _, b := range doc.Blocks(source, markdown) {
 		ts, err := e.analyze(b.Text)
 		if err != nil {
 			return nil, err
 		}
 		sentences = append(sentences, split(b, ts)...)
+		if b.Paragraph {
+			spaces = append(spaces, gaps(b)...)
+		}
 		inRules := len(found)
 		for i := 0; i < len(ts); {
 			var best match
@@ -100,7 +104,7 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	}
 	for _, r := range e.styles {
 		if r.Style.Spacing != "" {
-			found = append(found, checkSpacing(source, gaps(doc.Prose(source, markdown)), r, found)...)
+			found = append(found, checkSpacing(source, spaces, r, found)...)
 			continue
 		}
 		found = append(found, checkStyle(source, sentences, r)...)

@@ -1,6 +1,8 @@
 package doc
 
 import (
+	"iter"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -9,19 +11,18 @@ import (
 const Object = "\uFFFC"
 
 type Block struct {
-	Text       string
-	Breaks     []int
-	LinkTarget bool
-	Paragraph  bool
+	Text      string
+	Breaks    []int
+	Paragraph bool
 
-	source string
-	pieces []piece
+	source     string
+	pieces     []piece
+	linkTarget bool
 }
 
 type piece struct {
-	at         int
-	start, end int
-	copied     bool
+	at int
+	span
 }
 
 func (b Block) pieceAt(at int) piece {
@@ -31,13 +32,31 @@ func (b Block) pieceAt(at int) piece {
 func (b Block) Source(start, end int) (from, to int) {
 	first, last := b.pieceAt(start), b.pieceAt(end-1)
 	from, to = first.start, last.end
-	if first.copied {
+	if first.kind == words {
 		from += start - first.at
 	}
-	if last.copied {
+	if last.kind == words {
 		to = last.start + end - last.at
 	}
 	return from, to
+}
+
+// IsReferenced tells whether a change to this part of Text may break a link.
+func (b Block) IsReferenced(start, end int) bool {
+	return b.linkTarget || slices.ContainsFunc(b.pieces, func(p piece) bool {
+		return p.link == label && p.at < end && start < p.at+p.end-p.start
+	})
+}
+
+// Unbroken yields each part of Text that the document has as it is, with its place there. It leaves out the text of links.
+func (b Block) Unbroken() iter.Seq2[int, string] {
+	return func(yield func(int, string) bool) {
+		for _, p := range b.pieces {
+			if p.kind == words && p.link == none && !yield(p.start, b.source[p.start:p.end]) {
+				return
+			}
+		}
+	}
 }
 
 // Restore returns a part of Text with each Object as the document has it.

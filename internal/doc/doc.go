@@ -2,15 +2,9 @@ package doc
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	east "github.com/yuin/goldmark/extension/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
 )
 
 const (
@@ -28,46 +22,97 @@ var (
 	caption  = regexp.MustCompile(indent + `[` + captions + `]`)
 	indented = regexp.MustCompile(`^[ \t]`)
 	rule     = regexp.MustCompile(`^\s*(?:=+|-{2,}|[-*_](?:\s*[-*_]){2,})\s*$`)
-	tag      = regexp.MustCompile(`^\s*</?[A-Za-z]`)
-	front    = regexp.MustCompile(`^(?:\x{feff})?(?:(?:---\r?\n(?s:.*?\n)??---|\+{3}\r?\n(?s:.*?\n)??\+{3})(?:\r?\n|$))?`)
 
-	hardStop = regexp.MustCompile(`^(?:<br\s*/?>|(?:  +|\\)$)`)
-	opaque   = regexp.MustCompile("^(?:`+[^`]+`+|https?://[^\\s)>」）。、]+)")
-	dropped  = regexp.MustCompile(`^(?:` + strings.Join([]string{
-		`<!--.*?-->`,
-		`\]\([^)\n]*\)`, `\]\[[^\]\n]*\]`, `\[\^[^\]\n]+\]`, `!?\[`, `\]`,
-		`\*{1,3}`, `__`, `~~`,
-		`</?[A-Za-z][^>\n]*>`,
-		`\{#[^}\n]*\}`,
-	}, `|`) + `)`)
+	code = regexp.MustCompile("`+[^`\n]+`+")
+	url  = regexp.MustCompile(`^https?://[^\s)>」）。、]+`)
+	// goldmark leaves ** next to Japanese as text, though the writer meant it as markup.
+	mark = regexp.MustCompile(`^(?:\*{1,3}|__|~~|\[\^[^\]\n]+\]|\{#[^}\n]*\})`)
 )
 
-type builder struct {
-	source  string
-	blocks  []Block
-	text    strings.Builder
-	pieces  []piece
-	breaks  []int
-	quotes  int
-	aside   bool
-	caption bool
+type spanKind int
+
+const (
+	words spanKind = iota
+	object
+	lineBreak
+)
+
+type link int
+
+const (
+	none link = iota
+	linked
+	// label is the text of a link that has to match its definition elsewhere, as in [text][].
+	label
+)
+
+type span struct {
+	start, end int
+	kind       spanKind
+	link       link
 }
 
-func (b *builder) copy(start, end int) {
-	if last := len(b.pieces) - 1; last >= 0 && b.pieces[last].copied && b.pieces[last].end == start {
+func (s span) continues(next span) bool {
+	return s.end == next.start && s.kind == next.kind && s.link == next.link
+}
+
+func Blocks(source string, markdown bool) []Block {
+	if markdown {
+		return markdownBlocks(source)
+	}
+	return plainBlocks(source)
+}
+
+func plainBlocks(source string) []Block {
+	b := builder{source: source}
+	at := 0
+	for raw := range strings.SplitAfterSeq(source, "\n") {
+		end := at + len(raw)
+		if s := strings.TrimPrefix(raw, "\ufeff"); strings.TrimSpace(s) == "" || rule.MatchString(s) {
+			b.flush()
+		} else {
+			start := end - len(s)
+			rest := start
+			var spans []span
+			for _, c := range code.FindAllStringIndex(s, -1) {
+				spans = append(spans, span{start: rest, end: start + c[0]}, span{start: start + c[0], end: start + c[1], kind: object})
+				rest = start + c[1]
+			}
+			b.line(start, end, append(spans, span{start: rest, end: end}))
+		}
+		at = end
+	}
+	b.flush()
+	return b.blocks
+}
+
+type builder struct {
+	source   string
+	markdown bool
+	blocks   []Block
+	text     strings.Builder
+	pieces   []piece
+	breaks   []int
+	quotes   int
+	aside    bool
+	caption  bool
+}
+
+func (b *builder) copy(start, end int, link link) {
+	if last := len(b.pieces) - 1; last >= 0 && b.pieces[last].kind == words && b.pieces[last].continues(span{start: start, link: link}) {
 		b.pieces[last].end = end
 	} else {
-		b.pieces = append(b.pieces, piece{b.text.Len(), start, end, true})
+		b.pieces = append(b.pieces, piece{b.text.Len(), span{start, end, words, link}})
 	}
 	b.text.WriteString(b.source[start:end])
 }
 
-func (b *builder) replace(start, end int, by string) {
-	b.pieces = append(b.pieces, piece{b.text.Len(), start, end, false})
+func (b *builder) replace(s span, by string) {
+	b.pieces = append(b.pieces, piece{b.text.Len(), s})
 	b.text.WriteString(by)
 }
 
-func (b *builder) begin(line string, markdown bool) {
+func (b *builder) begin(line string) {
 	if b.caption && !indented.MatchString(line) {
 		b.flush()
 	}
@@ -75,7 +120,7 @@ func (b *builder) begin(line string, markdown bool) {
 	if item.MatchString(line) {
 		b.flush()
 		b.aside = true
-	} else if listed := b.aside && b.text.Len() > 0; !markdown && !listed && strings.HasPrefix(line, "\u3000") {
+	} else if listed := b.aside && b.text.Len() > 0; !b.markdown && !listed && strings.HasPrefix(line, "\u3000") {
 		b.flush()
 		b.aside = false
 	} else if b.text.Len() == 0 {
@@ -91,13 +136,34 @@ func (b *builder) flush() {
 	b.pieces, b.breaks, b.quotes = nil, nil, 0
 }
 
-func (b *builder) line(raw string, at int, markdown bool) {
-	s := strings.TrimRight(raw, "\r\n")
-	b.begin(s, markdown)
-	skip := len(layout.FindString(s))
-	s, at = s[skip:], at+skip
-	for i := 0; i < len(s); {
-		rest := s[i:]
+func (b *builder) line(start, end int, spans []span) {
+	line := strings.TrimRight(b.source[start:end], "\r\n")
+	end = start + len(line)
+	inside := func(s span) bool { return s.kind == object && s.start < start && start < s.end }
+	if !slices.ContainsFunc(spans, inside) {
+		b.begin(line)
+		start += len(layout.FindString(line))
+	}
+	b.text.Grow(len(line))
+	for _, s := range spans {
+		switch {
+		case s.start >= end || s.end < start || s.kind != words && s.start < start:
+		case s.kind == words:
+			b.words(max(start, s.start), min(end, s.end), s.link)
+		case b.quotes > 0:
+			b.pieces[len(b.pieces)-1].end = s.end
+		case s.kind == object:
+			b.replace(s, Object)
+		case s.kind == lineBreak:
+			b.replace(s, " ")
+			b.breaks = append(b.breaks, b.text.Len())
+		}
+	}
+}
+
+func (b *builder) words(start, end int, link link) {
+	for at := start; at < end; {
+		rest := b.source[at:end]
 		_, size := utf8.DecodeRuneInString(rest)
 		char := rest[:size]
 		switch {
@@ -109,91 +175,22 @@ func (b *builder) line(raw string, at int, markdown bool) {
 				b.quotes--
 			}
 			if b.quotes == 0 {
-				b.copy(at+i, at+i+size)
+				b.copy(at, at+size, link)
 			} else {
-				b.pieces[len(b.pieces)-1].end = at + i + size
+				b.pieces[len(b.pieces)-1].end = at + size
 			}
 		case char == "「" || char == "『":
 			b.quotes++
-			b.copy(at+i, at+i+size)
-			b.replace(at+i+size, at+i+size, Object)
-		case size > 1:
-			b.copy(at+i, at+i+size)
-		case opaque.MatchString(rest):
-			size = len(opaque.FindString(rest))
-			b.replace(at+i, at+i+size, Object)
-		case markdown && hardStop.MatchString(rest):
-			size = len(hardStop.FindString(rest))
-			b.replace(at+i, at+i+size, " ")
-			b.breaks = append(b.breaks, b.text.Len())
-		case markdown && dropped.MatchString(rest):
-			size = len(dropped.FindString(rest))
+			b.copy(at, at+size, link)
+			b.replace(span{at + size, at + size, object, link}, Object)
+		case char == "h" && url.MatchString(rest):
+			size = len(url.FindString(rest))
+			b.replace(span{at, at + size, object, link}, Object)
+		case b.markdown && mark.MatchString(rest):
+			size = len(mark.FindString(rest))
 		default:
-			b.copy(at+i, at+i+size)
+			b.copy(at, at+size, link)
 		}
-		i += size
+		at += size
 	}
-}
-
-func Blocks(source string, markdown bool) []Block {
-	if !markdown {
-		return plainBlocks(source)
-	}
-	start := len(front.FindString(source))
-	body := source[start:]
-	root := blockParser.Parse(text.NewReader([]byte(body)))
-	var blocks []Block
-	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
-		if !entering || !isProse(n) {
-			return ast.WalkContinue, nil
-		}
-		b := builder{source: source}
-		linkTarget := n.Kind() == ast.KindHeading
-		for _, l := range n.Lines().Sliced(0, n.Lines().Len()) {
-			line := body[l.Start:l.Stop]
-			if n.Kind() == ast.KindHTMLBlock && tag.MatchString(line) {
-				b.flush()
-			}
-			linkTarget = linkTarget && !strings.Contains(line, "{#")
-			b.line(line, start+l.Start, true)
-		}
-		b.flush()
-		for _, block := range b.blocks {
-			block.LinkTarget = linkTarget
-			block.Paragraph = block.Paragraph && n.Kind() == ast.KindParagraph && n.Parent() == root
-			blocks = append(blocks, block)
-		}
-		return ast.WalkSkipChildren, nil
-	})
-	return blocks
-}
-
-func isProse(n ast.Node) bool {
-	switch n.Kind() {
-	case ast.KindParagraph, ast.KindTextBlock, ast.KindHeading, east.KindTableCell:
-		return true
-	case ast.KindHTMLBlock:
-		return n.(*ast.HTMLBlock).HTMLBlockType >= ast.HTMLBlockType6
-	}
-	return false
-}
-
-var blockParser = parser.NewParser(
-	parser.WithBlockParsers(parser.DefaultBlockParsers()...),
-	parser.WithParagraphTransformers(util.Prioritized(extension.NewTableParagraphTransformer(), 0)),
-)
-
-func plainBlocks(source string) []Block {
-	b := builder{source: source}
-	at := 0
-	for raw := range strings.SplitAfterSeq(source, "\n") {
-		if s := strings.TrimPrefix(raw, "\ufeff"); strings.TrimSpace(s) == "" || rule.MatchString(s) {
-			b.flush()
-		} else {
-			b.line(s, at+len(raw)-len(s), false)
-		}
-		at += len(raw)
-	}
-	b.flush()
-	return b.blocks
 }

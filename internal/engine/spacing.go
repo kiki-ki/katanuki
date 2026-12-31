@@ -7,6 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/kiki-ki/katanuki/internal/doc"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
@@ -35,16 +36,20 @@ func isJapanese(r rune) bool {
 	return unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han) || r == longVowel
 }
 
-func gaps(prose string) (found []gap) {
-	for _, at := range run.FindAllStringIndex(prose, -1) {
-		if !latinWord.MatchString(prose[at[0]:at[1]]) {
-			continue
+func gaps(b doc.Block) (found []gap) {
+	for start, prose := range b.Unbroken() {
+		add := func(from, to int) {
+			if g, ok := newGap(prose, from, to); ok {
+				g.start, g.end = start+g.start, start+g.end
+				found = append(found, g)
+			}
 		}
-		if g, ok := newGap(prose, len(strings.TrimSuffix(prose[:at[0]], " ")), at[0]); ok {
-			found = append(found, g)
-		}
-		if g, ok := newGap(prose, at[1], len(prose)-len(strings.TrimPrefix(prose[at[1]:], " "))); ok {
-			found = append(found, g)
+		for _, at := range run.FindAllStringIndex(prose, -1) {
+			if !latinWord.MatchString(prose[at[0]:at[1]]) {
+				continue
+			}
+			add(len(strings.TrimSuffix(prose[:at[0]], " ")), at[0])
+			add(at[1], len(prose)-len(strings.TrimPrefix(prose[at[1]:], " ")))
 		}
 	}
 	return found

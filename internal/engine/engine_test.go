@@ -192,6 +192,22 @@ func TestMentionedText(t *testing.T) {
 	}
 }
 
+func TestFixLeavesOtherText(t *testing.T) {
+	e := newEngine(t, "確認する: 確かめる")
+	for _, c := range []struct{ in, want string }{
+		{"`a として\n結果を確認する` を確認する。", "`a として\n結果を確認する` を確かめる。"},
+		{"<code>確認する</code>を確認する。", "<code>確認する</code>を確かめる。"},
+		{"<div>\n<pre>\n確認する。\n</pre>\n確認する。\n</div>", "<div>\n<pre>\n確認する。\n</pre>\n確かめる。\n</div>"},
+		{"{{< figure\nalt=\"確認する図\" >}}を確認する。", "{{< figure\nalt=\"確認する図\" >}}を確かめる。"},
+		{"[結果を確認する][a]\n\n[a]: b.md", "[結果を確かめる][a]\n\n[a]: b.md"},
+		{"[結果を確認する][]と[結果を確認する]\n\n[結果を確認する]: b.md", "[結果を確認する][]と[結果を確認する]\n\n[結果を確認する]: b.md"},
+	} {
+		if got, _ := Apply(c.in, check(t, e, c.in)); got != c.want {
+			t.Errorf("%q: got %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
 func TestSafeFixes(t *testing.T) {
 	const (
 		can       = "<action>が可能です: <action>できます"

@@ -25,7 +25,7 @@
 
 <b>⟦注意</b>: 直す。⟧
 
-<https://example.com> ⟦を直す。⟧
+⟦<https://example.com> を直す。⟧
 
 <table>
 <tr>

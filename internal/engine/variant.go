@@ -155,7 +155,7 @@ func (e *Engine) checkSpellings(source string, b doc.Block, ts []morph.Token, in
 		own := e.Spellings.of(u, t.Base)
 		f.Note = fmt.Sprintf("%d of %d places use %s", most.count, most.count+own.count, rule.Quote(most.spelling))
 		onlyLongVowel := strings.TrimSuffix(t.Surface, string(longVowel)) == strings.TrimSuffix(output, string(longVowel))
-		if onlyLongVowel && own.count < most.count && isLoanword(own.lemma) == isLoanword(most.lemma) && f.Text == t.Surface && !b.LinkTarget && spellingRisk(b.Text, t.Start, t.End, output) == "" {
+		if onlyLongVowel && own.count < most.count && isLoanword(own.lemma) == isLoanword(most.lemma) && f.Text == t.Surface && !b.IsReferenced(t.Start, t.End) && spellingRisk(b.Text, t.Start, t.End, output) == "" {
 			f.Action = Fix
 		}
 		found = append(found, f)
