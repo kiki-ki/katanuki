@@ -512,6 +512,9 @@ func TestSpellingsAreCountedOverAllFiles(t *testing.T) {
 	if code, out, _ := run(t, "", "check", "--changed", "a.md", "b.md"); code != 1 || out != want {
 		t.Errorf("changed: exit %d: %s", code, out)
 	}
+	if code, out, _ := run(t, "", "check", "--changed", ".", "a.md", "./a.md"); code != 1 || out != want {
+		t.Errorf("a file given twice: exit %d: %s", code, out)
+	}
 	if code, out, _ := run(t, "", "fix", "a.md", "b.md"); code != 0 {
 		t.Errorf("fix: exit %d: %s", code, out)
 	}

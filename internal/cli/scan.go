@@ -294,9 +294,16 @@ func (a *app) leaveOut(files, named []string) (kept []string, err error) {
 }
 
 func expand(paths []string) (files []string, err error) {
+	seen := map[string]bool{}
+	add := func(file string) {
+		if clean := filepath.Clean(file); !seen[clean] {
+			seen[clean] = true
+			files = append(files, file)
+		}
+	}
 	for _, path := range paths {
 		if path == "-" {
-			files = append(files, path)
+			add(path)
 			continue
 		}
 		err := filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
@@ -310,7 +317,7 @@ func expand(paths []string) (files []string, err error) {
 				return nil
 			}
 			if ext := filepath.Ext(p); p == path || ext == ".md" || ext == ".txt" {
-				files = append(files, p)
+				add(p)
 			}
 			return nil
 		})
