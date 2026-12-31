@@ -25,7 +25,8 @@ type Finding struct {
 	Text        string
 	Action      Action
 	Suggestions []string
-	Note        string
+	Reason      string
+	Message     string
 	Rule        rule.Rule
 }
 
@@ -151,7 +152,7 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 	place(ts[m.end-1].End)
 	switch {
 	case f.Rule.Ask != "":
-		f.Action = Ask
+		f.Action, f.Message = Ask, f.Rule.Ask
 		return f, nil
 	case len(f.Rule.Replace) == 0:
 		f.Action = Found
@@ -165,8 +166,8 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 	if len(r.candidates) > 1 {
 		return f, nil
 	}
-	f.Note, err = e.doubt(b, ts, m, f.Text, r)
-	if err == nil && f.Note == "" {
+	f.Reason, err = e.doubt(b, ts, m, f.Text, r)
+	if err == nil && f.Reason == "" {
 		f.Action = Fix
 	}
 	return f, err

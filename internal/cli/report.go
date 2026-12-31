@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -17,14 +18,14 @@ type result struct {
 	Action      engine.Action `json:"action"`
 	Text        string        `json:"text"`
 	Suggestions []string      `json:"suggestions,omitempty"`
-	Ask         string        `json:"ask,omitempty"`
-	Note        string        `json:"note,omitempty"`
+	Reason      string        `json:"reason,omitempty"`
+	Message     string        `json:"message,omitempty"`
 	Rule        string        `json:"rule,omitempty"`
 }
 
 func print(w io.Writer, results []result, asJSON bool) error {
 	if asJSON {
-		return printJSON(w, results)
+		return printJSON(w, map[string][]result{"findings": results})
 	}
 	for _, r := range results {
 		fmt.Fprintln(w, r)
@@ -51,15 +52,13 @@ func (a *app) fail(err error) {
 
 func (r result) String() string {
 	text := rule.Quote(shorten(r))
-	switch {
-	case r.Ask != "":
-		text += ": " + r.Ask
-	case r.Action == engine.Revise:
-		text += ": " + r.Note
+	switch detail := cmp.Or(r.Reason, r.Message); {
+	case len(r.Suggestions) == 0 && detail != "":
+		text += ": " + detail
 	case len(r.Suggestions) > 0:
 		text += " -> " + quoteAll(r.Suggestions)
-		if r.Note != "" {
-			text += " (" + r.Note + ")"
+		if detail != "" {
+			text += " (" + detail + ")"
 		}
 	}
 	if r.Rule != "" {

@@ -185,7 +185,7 @@ func (a *app) scanFile(w *worker, file string, fix bool, lines ranges) (results 
 	}
 	for _, f := range found {
 		line, column := engine.Position(source, f.Start)
-		results = append(results, result{file, line, column, f.Action, f.Text, f.Suggestions, f.Rule.Ask, f.Note, f.Rule.ID})
+		results = append(results, result{file, line, column, f.Action, f.Text, f.Suggestions, f.Reason, f.Message, f.Rule.ID})
 	}
 	return results, fixed, nil
 }

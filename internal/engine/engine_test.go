@@ -422,7 +422,7 @@ func TestSpellingInCompounds(t *testing.T) {
 		}
 		note := ""
 		for _, f := range found {
-			note += f.Note
+			note += f.Reason + f.Message
 		}
 		if note != c.note {
 			t.Errorf("%s: %s: got note %q, want %q", c.rule, c.in, note, c.note)

@@ -46,7 +46,7 @@ Options for check, fix and find:
   -e '確認する: 確かめる'    use this rule instead of the rules in effect; can be repeated; not for find
   --changed                  look only at lines changed since the last commit in git
   --changed-since main       look only at lines changed since the branch left main
-  --json                     print the results, or the error, as JSON
+  --json                     print {"findings": [...]}, or {"error": {...}}, as JSON
 
 Exit codes: 0 for no findings, 1 for findings, 2 for an error. find exits with 0 when it finds the word.
 

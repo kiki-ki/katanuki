@@ -1,55 +1,69 @@
-[
-  {
-    "file": "-",
-    "line": 1,
-    "column": 1,
-    "action": "fix",
-    "text": "確認し",
-    "suggestions": [
-      "確かめ"
-    ],
-    "rule": "fix"
-  },
-  {
-    "file": "-",
-    "line": 2,
-    "column": 1,
-    "action": "suggest",
-    "text": "進捗した",
-    "suggestions": [
-      "はかどった",
-      "順調に進んだ"
-    ],
-    "rule": "suggest"
-  },
-  {
-    "file": "-",
-    "line": 3,
-    "column": 2,
-    "action": "suggest",
-    "text": "確認し",
-    "suggestions": [
-      "確かめ"
-    ],
-    "note": "may be part of a compound with the preceding word",
-    "rule": "fix"
-  },
-  {
-    "file": "-",
-    "line": 4,
-    "column": 1,
-    "action": "ask",
-    "text": "適宜",
-    "ask": "どんなときか",
-    "rule": "ask"
-  },
-  {
-    "file": "-",
-    "line": 6,
-    "column": 1,
-    "action": "revise",
-    "text": "この文は、決めた長さの上限よりも長いので、二つに分ける。",
-    "note": "28 characters; split it to fit within 20",
-    "rule": "style.max-sentence-length"
-  }
-]
+{
+  "findings": [
+    {
+      "file": "-",
+      "line": 1,
+      "column": 1,
+      "action": "fix",
+      "text": "確認し",
+      "suggestions": [
+        "確かめ"
+      ],
+      "rule": "fix"
+    },
+    {
+      "file": "-",
+      "line": 2,
+      "column": 1,
+      "action": "suggest",
+      "text": "進捗した",
+      "suggestions": [
+        "はかどった",
+        "順調に進んだ"
+      ],
+      "rule": "suggest"
+    },
+    {
+      "file": "-",
+      "line": 3,
+      "column": 2,
+      "action": "suggest",
+      "text": "確認し",
+      "suggestions": [
+        "確かめ"
+      ],
+      "reason": "may be part of a compound with the preceding word",
+      "rule": "fix"
+    },
+    {
+      "file": "-",
+      "line": 4,
+      "column": 1,
+      "action": "ask",
+      "text": "適宜",
+      "message": "どんなときか",
+      "rule": "ask"
+    },
+    {
+      "file": "-",
+      "line": 6,
+      "column": 1,
+      "action": "revise",
+      "text": "この文は、決めた長さの上限よりも長いので、二つに分ける。",
+      "message": "28 characters; split it to fit within 20",
+      "rule": "style.max-sentence-length"
+    },
+    {
+      "file": "-",
+      "line": 8,
+      "column": 11,
+      "action": "fix",
+      "text": "ユーザ",
+      "suggestions": [
+        "ユーザー"
+      ],
+      "message": "2 of 3 places use \"ユーザー\"",
+      "rule": "style.spelling"
+    }
+  ]
+}

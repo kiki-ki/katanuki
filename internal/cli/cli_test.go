@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/kiki-ki/katanuki/internal/engine"
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
@@ -184,11 +185,15 @@ func TestStdin(t *testing.T) {
 		t.Errorf("find without a match: exit %d", code)
 	}
 	code, out, _ := run(t, "確認した。", "check", "-", "--json", "-e", "確認する: 確かめる")
-	var results []result
-	if err := json.Unmarshal([]byte(out), &results); err != nil || code != 1 || len(results) != 1 || results[0].Suggestions[0] != "確かめ" {
+	var got struct{ Findings []result }
+	if err := json.Unmarshal([]byte(out), &got); err != nil || code != 1 || len(got.Findings) != 1 || got.Findings[0].Suggestions[0] != "確かめ" {
 		t.Errorf("json: exit %d: %s", code, out)
 	}
-	if code, out, _ := run(t, "本文。", "check", "--json", "-"); code != 0 || strings.TrimSpace(out) != "[]" {
+	code, out, _ = run(t, "確認した。", "find", "--json", "確認する", "-")
+	if err := json.Unmarshal([]byte(out), &got); err != nil || code != 0 || len(got.Findings) != 1 || got.Findings[0].Action != engine.Found {
+		t.Errorf("find: exit %d: %s", code, out)
+	}
+	if code, out, _ := run(t, "本文。", "check", "--json", "-"); code != 0 || out != "{\n  \"findings\": []\n}\n" {
 		t.Errorf("clean: exit %d: %q", code, out)
 	}
 }
@@ -206,8 +211,9 @@ rules:
   ask: {match: 適宜, ask: どんなときか}
 style:
   max-sentence-length: 20
+  spelling: auto
 `)
-	_, got, _ := run(t, "確認した。\n進捗した。\n再確認した。\n適宜直す。\n\nこの文は、決めた長さの上限よりも長いので、二つに分ける。\n", "check", "--json", "-")
+	_, got, _ := run(t, "確認した。\n進捗した。\n再確認した。\n適宜直す。\n\nこの文は、決めた長さの上限よりも長いので、二つに分ける。\n\nユーザーがユーザーとユーザを見る。\n", "check", "--json", "-")
 	if got != string(want) {
 		t.Errorf("the output of --json has changed: got %s", got)
 	}
