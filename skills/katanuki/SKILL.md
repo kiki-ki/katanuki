@@ -5,6 +5,6 @@ description: "日本語の言葉づかいを、決めた規則にそろえる。
 
 # katanuki
 
-まず `katanuki --skill` を実行し、出力に従う。インストールされた katanuki の手引きと、このプロジェクトで有効な規則が出る。
+`katanuki --skill` を実行し、出力された手引きに従う。
 
-コマンドがなければ、文章の検査ができないことをユーザーに伝え、https://github.com/kiki-ki/katanuki の導入方法を案内する。
+コマンドがなければ、検査できないことと[導入方法](https://github.com/kiki-ki/katanuki#インストール)をユーザーに伝える。
