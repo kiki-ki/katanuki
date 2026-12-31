@@ -32,6 +32,12 @@ test: $(DICT)/sys.dic ## run all tests
 bench: $(DICT)/sys.dic ## run the benchmarks
 	@go test -run '^$$' -bench . -benchmem -cpu 1 ./...
 
+BASE := origin/main
+
+.PHONY: compare
+compare: build ## compare findings and fixes on real documents with BASE, a commit
+	@tools/compare.sh $(BASE)
+
 .PHONY: lint
 lint: $(DICT)/sys.dic ## run linter and vulnerability check
 	go tool $(TOOLS) golangci-lint run
