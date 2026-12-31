@@ -1,6 +1,6 @@
 # 規則の書き方
 
-プロジェクトのルートに `katanuki.yaml` を置く。
+規則は、プロジェクトのルートに置く `katanuki.yaml` に書く。
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
@@ -28,19 +28,19 @@ rules:
   verbose-jisshi: false # 標準の規則を無効にする
 ```
 
-書ける項目は[スキーマ](../katanuki.schema.json)にある。1 行目を書いておくと、エディタで補完と検査が効く。
+すべての項目は[スキーマ](../katanuki.schema.json)にある。1 行目を書いておくと、エディタで補完と検査が効く。
 
 ## 曖昧な言葉に気づく
 
-手順書や依頼文では、[曖昧な言葉の規則](../presets/vague.yaml)も加えられる。「早めに」と書くと、「いつまでか」と問い返す。
+手順書や依頼文には、[曖昧な言葉の規則](../presets/vague.yaml)を加える。「早めに」と書くと、いつまでかを尋ねる。
 
 ```yaml
 extends: [standard, vague]
 ```
 
-## 調べないファイルを決める
+## ファイルを除外する
 
-ファイルやフォルダーを `ignore` に書く。
+調べないファイルやフォルダーを `ignore` に書く。
 
 ```yaml
 ignore: ["**/CHANGELOG.md", docs/generated]
@@ -48,5 +48,5 @@ ignore: ["**/CHANGELOG.md", docs/generated]
 
 ## 制約
 
-- 「来る」のような不規則な動詞には、自動では直さない
+- 「来る」のような不規則な動詞は、自動では直さない
 - 内蔵の辞書は差し替えられない
