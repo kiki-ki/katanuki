@@ -1,6 +1,6 @@
 ---
 name: katanuki
-description: "日本語の文章を、決めた規則に沿って磨く。「katanuki して」「校正して」「言葉づかいをそろえて」のように頼まれたときに使う。`katanuki.yaml` があるプロジェクトでは、日本語の文書を書いた後にも使う。"
+description: "日本語の言葉づかいを、決めた規則にそろえる。「katanuki して」「校正して」と頼まれたときに使う。"
 ---
 
 # katanuki
