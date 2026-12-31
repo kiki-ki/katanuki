@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/kiki-ki/katanuki/compare/v0.9.0...v0.10.0) (2026-12-31)
+
+
+### Features
+
+* **presets:** raise the standard sentence length limit to 80 ([#99](https://github.com/kiki-ki/katanuki/issues/99)) ([@kiki-ki](https://github.com/kiki-ki)) ([990beea](https://github.com/kiki-ki/katanuki/commit/990beea1eb41945d272c066f60195c80ad53361a))
+
+
+### Bug Fixes
+
+* **engine:** only suggest when a bracket or a list comes before the noun ([#96](https://github.com/kiki-ki/katanuki/issues/96)) ([@kiki-ki](https://github.com/kiki-ki)) ([3d8056b](https://github.com/kiki-ki/katanuki/commit/3d8056be562646c8a66448d15a83f1c163b9ccb4))
+
 ## [0.9.0](https://github.com/kiki-ki/katanuki/compare/v0.8.0...v0.9.0) (2026-12-31)
 
 
