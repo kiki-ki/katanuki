@@ -6,7 +6,7 @@ version: 2
 
 style:
   tone: auto # Ⅲ-1 イ
-  max-sentence-length: 60 # Ⅲ-3 ア
+  max-sentence-length: 80 # Ⅲ-3 ア。50～60 字は見直しの目安とされているため、それより長くする
 
 rules:
   verbose-dekiru: # Ⅱ-5 ウ

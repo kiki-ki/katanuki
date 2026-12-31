@@ -11,7 +11,7 @@ ignore: ["**/CHANGELOG.md", docs/generated] # 検査から除外する
 
 style:
   tone: polite # 「です・ます」に統一する
-  max-sentence-length: 80
+  max-sentence-length: 100
   spelling: auto # 「ユーザ」と「ユーザー」のような表記揺れを、多いほうに統一する
 
 rules:
