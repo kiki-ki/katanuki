@@ -117,7 +117,7 @@ rules:
 |---|---|
 | [規則の書き方](docs/rules.md) | `katanuki.yaml` の設定例と制約 |
 | [標準の規則](presets/standard.yaml) | 既定で有効な規則の一覧 |
-| [CI での利用](docs/ci.md) | GitHub Actions による自動検査 |
+| [CI での利用](docs/ci.md) | [GitHub Actions](https://github.com/marketplace/actions/katanuki-proofread-japanese) による自動検査 |
 
 ## 制約
 
