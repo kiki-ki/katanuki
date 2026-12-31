@@ -103,7 +103,7 @@
           "$ref": "#/$defs/wordings"
         },
         "ask": { "description": "「いつまでか」のような、書き手への質問。自動では修正しない。replace の代わりに指定する", "$ref": "#/$defs/text" },
-        "except": { "description": "指摘から除外する表現。「後日」に対する「後日談」など、match を含む表現を指定する。基本形で記述すれば、活用形も除外する。変数も使える。語の途中で区切ると一致しない", "$ref": "#/$defs/wordings" },
+        "except": { "description": "指摘から除外する表現。「後日」に対する「後日談」など、match と重なる表現を指定する。基本形で記述すれば、活用形も除外する。変数も使える。語の途中で区切ると一致しない", "$ref": "#/$defs/wordings" },
         "examples": {
           "description": "replace や suggest による言い換えの例。from は修正前、to は修正後。katanuki test で検証する",
           "type": "array",
