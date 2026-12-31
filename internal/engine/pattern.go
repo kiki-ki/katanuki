@@ -144,7 +144,7 @@ func (e *Engine) target(text string, used map[string]string) (target, error) {
 func (p *pattern) spelledDifferently(e int, t *morph.Token) bool {
 	w := &p.from[e].word
 	atStart := e == 0 && w.Lemma != "出来る" && !w.IsFormalNoun()
-	if atStart || w.Class != t.Class || w.Conjugation != t.Conjugation || w.Lemma != t.Lemma {
+	if atStart || w.Class != t.Class || w.Conjugation != t.Conjugation || w.Lemma != t.Lemma || w.Reading != t.Reading {
 		return false
 	}
 	mine, theirs := kanji(w.Base), kanji(t.Base)
@@ -193,7 +193,7 @@ type match struct {
 
 func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 	m := match{pattern: p, start: i}
-	if p.kanaOnly && !mayWriteInKana(ts, i) {
+	if p.kanaOnly && (ts[i].Lemma != p.from[0].word.Lemma || !mayWriteInKana(ts, i)) {
 		return m, false
 	}
 	if only := p.from[0].word; len(p.from) == 1 && !p.kanaOnly && only.Class == morph.Adjective && only.IsNegative() && negatesPredicate(ts, i) {

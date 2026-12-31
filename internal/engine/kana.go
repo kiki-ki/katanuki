@@ -11,7 +11,7 @@ func (p *pattern) respellsInKana() bool {
 		return false
 	}
 	from, to := p.from[0].word, p.to[0].last
-	return to.Start == 0 && from.Lemma == to.Lemma && kanji(from.Base) != "" && kanji(to.Base) == ""
+	return to.Start == 0 && from.Reading == to.Reading && kanji(from.Base) != "" && kanji(to.Base) == ""
 }
 
 func mayWriteInKana(ts []morph.Token, i int) bool {
@@ -20,6 +20,12 @@ func mayWriteInKana(ts []morph.Token, i int) bool {
 		return i > 0 && modifiesNoun(ts[i-1])
 	case "下さる", "頂く", "頂ける":
 		return i > 0 && takesAuxiliary(ts[i-1])
+	case "欲しい":
+		return i > 0 && isTe(ts[i-1])
+	case "様":
+		return ts[i].IsAuxiliaryStem()
+	case "通り":
+		return i > 0 && modifiesNoun(ts[i-1]) && (i+1 == len(ts) || !marksStreet(ts[i+1]))
 	}
 	return true
 }
@@ -29,6 +35,13 @@ func modifiesNoun(t morph.Token) bool {
 }
 
 func takesAuxiliary(t morph.Token) bool {
-	afterTe := t.IsConjunctiveParticle() && slices.Contains([]string{"て", "で"}, t.Surface)
-	return afterTe || t.Class == morph.Verb || t.IsActionNoun() || t.Lemma == "御覧"
+	return isTe(t) || t.Class == morph.Verb || t.IsActionNoun() || t.Lemma == "御覧"
+}
+
+func isTe(t morph.Token) bool {
+	return t.IsConjunctiveParticle() && slices.Contains([]string{"て", "で"}, t.Surface)
+}
+
+func marksStreet(next morph.Token) bool {
+	return next.Class == morph.Particle && slices.Contains([]string{"は", "が", "を", "へ", "から", "まで"}, next.Surface)
 }

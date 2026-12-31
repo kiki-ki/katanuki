@@ -79,6 +79,18 @@ rules:
       - {from: 各部署ごとに決める, to: 部署ごとに決める}
       - {from: 各部署毎に決める, to: 部署ごとに決める}
 
+  duplicate-first: # Ⅱ-5 ウ
+    match: まず最初に
+    suggest: [まず, 最初に]
+    examples:
+      - {from: まず最初に確認する, to: 最初に確認する}
+
+  duplicate-now: # Ⅱ-5 ウ
+    match: 今現在
+    suggest: [今, 現在]
+    examples:
+      - {from: 今現在の設定, to: 現在の設定}
+
   kana-dekiru: # Ⅰ-1(3) ウ
     match: 出来る
     replace: できる
@@ -104,6 +116,42 @@ rules:
     examples:
       - {from: 見て頂けますか, to: 見ていただけますか}
 
+  kana-hoshii: # Ⅰ-1(3) ア
+    match: 欲しい
+    replace: ほしい
+    examples:
+      - {from: 確認して欲しい, to: 確認してほしい}
+
+  kana-te-yoi: # Ⅰ-1(3) ア
+    match: て良い
+    replace: てよい
+    examples:
+      - {from: 使って良い, to: 使ってよい}
+
+  kana-temo-yoi: # Ⅰ-1(3) ア
+    match: ても良い
+    replace: てもよい
+    examples:
+      - {from: 使っても良い, to: 使ってもよい}
+
+  kana-you: # Ⅰ-1(3) ア
+    match: 様
+    replace: よう
+    examples:
+      - {from: 次の様に書く, to: 次のように書く}
+
+  kana-toori: # Ⅰ-1(3) ア
+    match: 通り
+    replace: とおり
+    examples:
+      - {from: 以下の通り, to: 以下のとおり}
+
+  kana-iroiro: # Ⅰ-1(3) ウ
+    match: 色々
+    replace: いろいろ
+    examples:
+      - {from: 色々な設定, to: いろいろな設定}
+
   kana-koto: # Ⅰ-1(3) ア
     match: 事
     replace: こと
@@ -128,6 +176,12 @@ rules:
     replace: 仕方ない
     examples:
       - {from: 仕方無く止める, to: 仕方なく止める}
+
+  literary-surubeki: # Ⅲ-1 オ
+    match: <action>するべき
+    replace: <action>すべき
+    examples:
+      - {from: 確認するべき項目, to: 確認すべき項目}
 
   double-negative: # Ⅲ-3 コ
     match:

@@ -65,6 +65,8 @@ func (t Token) IsProperNoun() bool { return t.sub == "固有名詞" }
 
 func (t Token) IsConjunctiveParticle() bool { return t.sub == "接続助詞" }
 
+func (t Token) IsAuxiliaryStem() bool { return t.sub == "助動詞語幹" }
+
 func (t Token) IsKuru() bool { return t.Conjugation == "カ行変格" }
 
 func (t Token) IsFormalNoun() bool {
