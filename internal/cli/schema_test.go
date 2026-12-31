@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -16,13 +15,10 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	readme, err := os.ReadFile("../../README.md")
-	if err != nil {
-		t.Fatal(err)
-	}
 	const rules = "version: 2\nrules:\n  a: "
 	texts := map[string]bool{
-		yamlExample(string(readme)): true,
+		yamlExample(readDoc(t, "README.md")):     true,
+		yamlExample(readDoc(t, "docs/rules.md")): true,
 
 		"version: 2\nextends: standard":                    true,
 		"version: 2\nextends: [standard]\nrules: {}":       true,

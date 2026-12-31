@@ -8,115 +8,95 @@ A linter that proofreads Japanese text.
 
 > *言葉のメンテナンスは、板菓子を針でくり抜く縁日の「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」のように、根気のいる作業である。*
 
-日本語の文章を校正するリンター。
+日本語の文章を校正するリンター。迷わず直せる箇所は直し、迷う箇所は候補や質問で返す。
 
-```sh
-$ echo '調査を行えば、原因を特定することができます。' | katanuki fix -
+```console
+$ cat guide.md
+調査を行えば、原因を特定することができます。
+まず最初に、設定を確認して下さい。
+再起動が必要な場合もなくはないです。
+
+$ katanuki fix guide.md
+guide.md:2:1: suggest: "まず最初に" -> "まず" or "最初に" [duplicate-first]
+guide.md:3:11: ask: "なくはない": 肯定の形で言えないか。意味が変わるなら、そのままでよい [double-negative]
+fixed 3, 2 left
+suggest: read the context and pick one; if none fits, leave it
+ask: rewrite to answer the question; if the document does not say, ask the writer instead of guessing
+
+$ cat guide.md
 調査すれば、原因を特定できます。
+まず最初に、設定を確認してください。
+再起動が必要な場合もなくはないです。
 ```
 
 ## 特徴
 
-- **活用に合わせて直す**: 基本形で書いた 1 つの規則が、活用した形にも効く
-- **安全な箇所だけを自動で直す**: 前後の語まで見て、迷う箇所は候補か、書き手への質問として示す
+- **活用に合わせて直す**: 規則は基本形で 1 つ書けばよい。「調査を行えば」も「調査を行った」も、同じ規則で直る
+- **意味を変えない**: 前後の語まで見て、安全な箇所だけを自動で直す
 - **文章だけを調べる**: Markdown のコードや URL、かぎ括弧の中には触れない
 - **速い**: Kubernetes の日本語ページ 660 ファイルを、8 コアの Mac なら 2 秒以内に調べる
 - **1 つのバイナリで動く**: 辞書を内蔵していて、ほかに入れるものはない
 
-## ユースケース
-
-- **用語をそろえる**: 「サインイン」と「ログイン」のような揺れを、文書全体でまとめて直す
-- **くどい言い回しを減らす**: 「調査を実施する」を「調査する」にする。標準の規則だけで始められる
-- **読みにくい文に気づく**: 長すぎる文、二重否定、「です・ます」と「だ・である」の混在を示す
-- **曖昧な言葉に気づく**: 規則を加えておけば、「早めに」と書いたときに「いつまでか」と問い返す
-- **エージェントの文章をそろえる**: 書く前に規則を読ませ、書いた後に検査させる
-
-誤字は、まだ調べない。
-
 ## インストール
 
+macOS と Linux で使える。
+
 ```sh
+# Homebrew
 brew install --cask kiki-ki/tap/katanuki
+
+# mise
+mise use -g github:kiki-ki/katanuki
+
+# Go
+go install github.com/kiki-ki/katanuki/cmd/katanuki@latest
 ```
 
-または `mise use -g github:kiki-ki/katanuki`、`go install github.com/kiki-ki/katanuki/cmd/katanuki@latest`。
+バイナリは [Releases](https://github.com/kiki-ki/katanuki/releases) からも入手できる。
 
 ## 使い方
 
 ```sh
-katanuki check docs/                       # 規則から外れた箇所を示す
-katanuki check --changed docs/             # git で変えた行だけを調べる
-katanuki check --changed-since main docs/  # main から枝分かれしたあとに変えた行だけを調べる
-katanuki fix docs/                         # 安全な箇所を直し、残りを示す
-katanuki find '確認する' docs/             # 活用も含めて探す
+katanuki check docs/            # 規則から外れた箇所を示す
+katanuki check --changed docs/  # git で変えた行だけを調べる
+katanuki fix docs/              # 安全な箇所を直し、残りを示す
+katanuki find '確認する' docs/  # 活用した形も含めて探す
 ```
 
-標準入力やオプション、終了コードは `katanuki --help` で読める。
+Slack やメールの文面は、コピーしてから次を実行すると、直した文を貼り付けられる（macOS の場合）。
 
-エージェントには `katanuki --skill` を実行させる。使い方と、そのプロジェクトで有効な規則が出る。
+```sh
+pbpaste | katanuki fix - | pbcopy
+```
 
-## 規則
+ほかのオプションと終了コードは `katanuki --help` で読める。
 
-デフォルトでは、分野を問わない[標準の規則](presets/standard.yaml)を使う。カスタマイズするときは、プロジェクトのルートに `katanuki.yaml` を置く。
+## 規則を足す
 
-手順書や依頼文では、[曖昧な言葉の規則](presets/vague.yaml)も `extends: [standard, vague]` で加えられる。
+設定がなくても、分野を問わない[標準の規則](presets/standard.yaml)で調べる。用語をそろえるときなどは、プロジェクトのルートに `katanuki.yaml` を置く。
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
 version: 2
 extends: standard
 
-style:
-  tone: polite # 「です・ます」にそろえる
-  max-sentence-length: 80
-  spelling: auto # 「ユーザ」と「ユーザー」のような混在を、多いほうにそろえる
-
 rules:
-  term-login: # 自動で直す
+  term-login:
     match: サインインする
     replace: ログインする
-
-  term-progress: # 候補を示す
-    match: 進捗する
-    suggest: [はかどる, 順調に進む]
-
-  vague-tekigi: # 書き手に質問する
-    match: 適宜
-    ask: どんなときか
-
-  verbose-jisshi: false # 標準の規則を無効にする
 ```
 
-書ける項目は[スキーマ](katanuki.schema.json)にある。1 行目を書いておくと、エディタで補完と検査が効く。
+候補の出し方、文体のそろえ方、調べないファイルの指定は、[規則の書き方](docs/rules.md)にある。
 
-検査しないファイルやフォルダーは、`ignore` に書く。
+## エージェントと CI で使う
 
-```yaml
-ignore: ["**/CHANGELOG.md", docs/generated]
-```
+- **エージェント**: `katanuki --skill` を実行させる。使い方と、そのプロジェクトで有効な規則が出る
+- **GitHub Actions**: プルリクエストで変えた行に、指摘を表示する。設定は [CI で使う](docs/ci.md)にある
 
-## CI で使う
+## できないこと
 
-プルリクエストで変えた行の指摘だけを、その行に表示する。前からある指摘では失敗しない。
-
-`pull_request` で動く GitHub Actions のジョブで、`actions/checkout` のあとに足す。`actions/checkout` に `ref` は指定しない。
-
-```yaml
-- uses: kiki-ki/katanuki@vX.Y.Z
-  with:
-    paths: docs/
-```
-
-変えた行だけでなく、文書全体を調べるときは `scope: all` を足す。`push` で動くジョブでも使える。
-
-規則は、手元と同じ `katanuki.yaml` で変えられる。
-
-## 制約
-
-- 意味は判断しない。文脈で意味が変わる言い換えは、`suggest` に候補を書く
+- 誤字は調べない
+- 意味は判断しない。文脈で意味が変わる言い換えは、候補を示すだけにする
 - 単語の区切りを誤ることがある。`fix` の後は差分を読む
-- 「来る」のような不規則な動詞には、自動では直さない
-- 内蔵の辞書は差し替えられない
 
 ## 利用技術
 

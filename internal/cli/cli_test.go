@@ -87,15 +87,49 @@ func TestStandardDoubleNegative(t *testing.T) {
 	}
 }
 
-func TestReadmeExampleWorksAsIs(t *testing.T) {
-	readme, err := os.ReadFile("../../README.md")
+func TestExamplesInTheDocsWorkAsIs(t *testing.T) {
+	for _, file := range []string{"README.md", "docs/rules.md"} {
+		t.Run(file, func(t *testing.T) {
+			useRules(t, yamlExample(readDoc(t, file)))
+			if code, out, errOut := run(t, "", "test"); code != 0 {
+				t.Errorf("exit %d: %s%s", code, out, errOut)
+			}
+		})
+	}
+}
+
+func TestReadmeDemoShowsTheRealOutput(t *testing.T) {
+	_, demo, _ := strings.Cut(readDoc(t, "README.md"), "```console\n$ cat guide.md\n")
+	demo, _, _ = strings.Cut(demo, "```")
+	before, rest, _ := strings.Cut(demo, "\n$ katanuki fix guide.md\n")
+	output, after, found := strings.Cut(rest, "\n$ cat guide.md\n")
+	if !found {
+		t.Fatal("the README has no demo")
+	}
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("guide.md", []byte(before), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, out, errOut := run(t, "", "fix", "guide.md")
+	if got := out + errOut; got != output {
+		t.Errorf("got %s, want %s", got, output)
+	}
+	got, err := os.ReadFile("guide.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	useRules(t, yamlExample(string(readme)))
-	if code, out, errOut := run(t, "", "test"); code != 0 {
-		t.Errorf("exit %d: %s%s", code, out, errOut)
+	if string(got) != after {
+		t.Errorf("got %s, want %s", got, after)
 	}
+}
+
+func readDoc(t *testing.T, name string) string {
+	t.Helper()
+	text, err := os.ReadFile("../../" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(text)
 }
 
 func useRules(t *testing.T, rules string) {
