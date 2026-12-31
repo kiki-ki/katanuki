@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/kiki-ki/katanuki/compare/v0.10.0...v0.11.0) (2026-12-31)
+
+
+### Features
+
+* **style:** replace half-width kana and punctuation ([#101](https://github.com/kiki-ki/katanuki/issues/101)) ([@kiki-ki](https://github.com/kiki-ki)) ([1d8cd10](https://github.com/kiki-ki/katanuki/commit/1d8cd1026d96020322d7981aed93469b81757c65))
+* **style:** suggest the correct form for ら抜き verbs ([#104](https://github.com/kiki-ki/katanuki/issues/104)) ([@kiki-ki](https://github.com/kiki-ki)) ([16a7dbc](https://github.com/kiki-ki/katanuki/commit/16a7dbcf84d0a8da389134f568eaa50bf976af04))
+
+
+### Bug Fixes
+
+* **action:** stop on Windows runners with a clear message ([#102](https://github.com/kiki-ki/katanuki/issues/102)) ([@kiki-ki](https://github.com/kiki-ki)) ([83d0296](https://github.com/kiki-ki/katanuki/commit/83d02966ca6da562cf23c159f3a0c136a3212ae6))
+
 ## [0.10.0](https://github.com/kiki-ki/katanuki/compare/v0.9.0...v0.10.0) (2026-12-31)
 
 
