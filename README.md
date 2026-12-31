@@ -109,8 +109,12 @@ rules:
 
 ## 利用技術
 
-- [MeCab](https://taku910.github.io/mecab/): 形態素解析。[go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go) により Go だけで動作
-- [UniDic](https://clrd.ninjal.ac.jp/unidic/): 解析用の辞書。[mecab-dict-slim](https://github.com/kiki-ki/mecab-dict-slim) で軽量化して内蔵
+| 技術 | 用途 |
+|---|---|
+| [MeCab](https://taku910.github.io/mecab/) | 形態素解析 |
+| [go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go) | Go だけでの MeCab の実行 |
+| [UniDic](https://clrd.ninjal.ac.jp/unidic/) | 形態素解析用の辞書 |
+| [mecab-dict-slim](https://github.com/kiki-ki/mecab-dict-slim) | UniDic の軽量化 |
 
 ## ライセンス
 
