@@ -113,11 +113,13 @@ func (a *app) scan(command string, args []string) (bool, error) {
 		found[i], fixes[i], err = a.scanFile(w, files[i], writes, lines[i])
 		return err
 	})
-	if err != nil {
-		return false, err
-	}
 	done := slices.Concat(fixes...)
-	if err := print(a.err, done, false); err != nil {
+	if !a.asJSON {
+		for _, r := range done {
+			fmt.Fprintln(a.err, r)
+		}
+	}
+	if err != nil {
 		return false, err
 	}
 	results := append([]result{}, slices.Concat(found...)...)
@@ -125,6 +127,7 @@ func (a *app) scan(command string, args []string) (bool, error) {
 		return false, err
 	}
 	switch {
+	case a.asJSON:
 	case writes:
 		fmt.Fprintln(a.err, summarize(slices.Concat(done, results), fixed))
 	case command == "check" && len(results) > 0:
