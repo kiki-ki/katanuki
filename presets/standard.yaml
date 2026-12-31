@@ -57,7 +57,7 @@ rules:
   verbose-sasete-itadaku: # 文化審議会答申「敬語の指針」第 3 章 第 2 の 6 https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/keigo_tosin.pdf
     match: <action>させていただく
     suggest: <action>する
-    except: [させていただきたい, させていただいても, させていただいてよい, させていただいていい, させていただいてよろしい, させていただいて構う]
+    except: [させていただきたい, させていただきたく, させていただいて]
     examples:
       - {from: 終了させていただきます, to: 終了します}
 
