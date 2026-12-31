@@ -4,7 +4,7 @@ project_name: katanuki
 
 before:
   hooks:
-    - make dict licenses
+    - make licenses
 
 builds:
   - main: ./cmd/katanuki

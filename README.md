@@ -39,7 +39,7 @@ $ echo '調査を行えば、原因を特定することができます。' | ka
 brew install --cask kiki-ki/tap/katanuki
 ```
 
-または `mise use -g github:kiki-ki/katanuki`。
+または `mise use -g github:kiki-ki/katanuki`、`go install github.com/kiki-ki/katanuki/cmd/katanuki@latest`。
 
 ## 使い方
 
@@ -122,7 +122,7 @@ ignore: ["**/CHANGELOG.md", docs/generated]
 
 - [MeCab](https://taku910.github.io/mecab/): 文を単語に分け、品詞と活用形を調べる
 - [go-mecab-wasm2go](https://github.com/mattn/go-mecab-wasm2go): MeCab を Go だけで動かす
-- [UniDic](https://pypi.org/project/unidic-lite/): MeCab が使う単語の辞書
+- [UniDic](https://clrd.ninjal.ac.jp/unidic/): MeCab が使う単語の辞書。[mecab-dict-slim](https://github.com/kiki-ki/mecab-dict-slim) で小さくしたものを内蔵する
 
 ## ライセンス
 

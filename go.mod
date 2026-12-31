@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	github.com/bmatcuk/doublestar/v4 v4.10.9
+	github.com/kiki-ki/mecab-dict-slim/unidic-lite-1.0.8 v0.2.0
 	github.com/mattn/go-mecab-wasm2go v0.0.2
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/yuin/goldmark v1.8.8

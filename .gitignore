@@ -1,6 +1,5 @@
 /bin/
 /dist/
-/internal/morph/unidic/
 /coverage.out
 /coverage.svg
 /bench.json

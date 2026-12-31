@@ -1,20 +1,15 @@
 package morph
 
 import (
-	"embed"
 	"fmt"
 	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	unidic "github.com/kiki-ki/mecab-dict-slim/unidic-lite-1.0.8"
 	mecab "github.com/mattn/go-mecab-wasm2go"
-
-	"github.com/kiki-ki/katanuki/internal/morph/column"
 )
-
-//go:embed unidic
-var dictionary embed.FS
 
 type Class string
 
@@ -128,7 +123,7 @@ func New() (a *Analyzer, err error) {
 			err = fmt.Errorf("cannot start MeCab: %v", r)
 		}
 	}()
-	tagger, err := mecab.NewFS(dictionary, map[string]string{"dicdir": "unidic"})
+	tagger, err := mecab.NewFS(unidic.FS, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -149,14 +144,14 @@ func (a *Analyzer) Analyze(text string) ([]Token, error) {
 		if !ok {
 			continue
 		}
-		var f [column.Count]string
+		var f [unidic.NumFeatures]string
 		for i := range f {
 			f[i], feature, _ = strings.Cut(feature, ",")
 		}
 		t := Token{
-			Surface: surface, Class: Class(f[column.POS]), sub: f[column.Sub], detail: f[column.Detail],
-			Conjugation: f[column.Type], Form: Form(f[column.Form]), Lemma: f[column.Lemma], Base: f[column.Base],
-			Reading: f[column.Reading],
+			Surface: surface, Class: Class(f[unidic.POS1]), sub: f[unidic.POS2], detail: f[unidic.POS3],
+			Conjugation: f[unidic.CType], Form: Form(f[unidic.CForm]), Lemma: f[unidic.Lemma], Base: f[unidic.OrthBase],
+			Reading: f[unidic.PronBase],
 		}
 		if t.Base == "*" || t.Base == "" {
 			t.Base, t.Lemma = surface, surface

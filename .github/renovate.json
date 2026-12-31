@@ -17,7 +17,7 @@
     },
     {
       "description": "A new dictionary can split words differently, so compare the findings before merging.",
-      "matchPackageNames": ["unidic-lite"],
+      "matchPackageNames": ["github.com/kiki-ki/mecab-dict-slim/**"],
       "automerge": false
     }
   ]
