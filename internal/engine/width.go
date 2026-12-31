@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"regexp"
 	"slices"
 	"strings"
@@ -24,7 +23,6 @@ var (
 	halfWidth      = regexp.MustCompile(`[｡､]+|[｢｣]|(?:` + fullWidthKanaBeforeMark + `|` + halfWidthKana + `)` + halfWidthKana + `*`)
 	halfWidthQuote = regexp.MustCompile(`｢[^｢｣]*｣`)
 	pathOrAddress  = regexp.MustCompile(inName + `(?:[/\\_@]|\.[A-Za-z])` + inName)
-	aboutWidth     = regexp.MustCompile(`[半全]角`)
 	visibleMarks   = strings.NewReplacer("\u3099", "゛", "\u309A", "゜")
 )
 
@@ -33,13 +31,9 @@ func widen(text string) string {
 }
 
 func checkWidth(source string, blocks []doc.Block, r rule.Rule, taken []Finding) (found []Finding) {
-	var sections []section
 	for _, b := range blocks {
 		if !halfWidth.MatchString(b.Text) {
 			continue
-		}
-		if sections == nil {
-			sections = sectionsOf(source, blocks)
 		}
 		report := func(start, end int, replace func(string) string, reason string) {
 			f := Finding{Action: Suggest, Rule: r}
@@ -50,8 +44,6 @@ func checkWidth(source string, blocks []doc.Block, r rule.Rule, taken []Finding)
 			f.Text = source[f.Start:f.End]
 			f.Suggestions = []string{replace(f.Text)}
 			switch {
-			case slices.ContainsFunc(sections, func(s section) bool { return s.aboutWidth && s.start <= f.Start && f.Start < s.end }):
-				f.Reason = "the section mentions the width of characters"
 			case b.IsReferenced(start, end):
 				f.Reason = linkMayBreak
 			case reason != "":
@@ -90,51 +82,4 @@ func checkWidth(source string, blocks []doc.Block, r rule.Rule, taken []Finding)
 
 func widenQuotationMarks(quote string) string {
 	return "「" + strings.TrimSuffix(strings.TrimPrefix(quote, "｢"), "｣") + "」"
-}
-
-type section struct {
-	start, end int
-	aboutWidth bool
-}
-
-func sectionsOf(source string, blocks []doc.Block) []section {
-	type heading struct {
-		start, level int
-		aboutWidth   bool
-	}
-	var headings []heading
-	textStart := len(source)
-	for _, b := range blocks {
-		start, _ := b.Source(0, len(b.Text))
-		textStart = min(textStart, start)
-		if b.Heading > 0 {
-			headings = append(headings, heading{start, b.Heading, aboutWidth.MatchString(b.Restore(0, len(b.Text)))})
-		}
-	}
-	slices.SortFunc(headings, func(a, b heading) int { return cmp.Compare(a.start, b.start) })
-
-	const wholeDocument, nothing = 0, 7
-	covering := nothing
-	if aboutWidth.MatchString(source[:textStart]) {
-		covering = wholeDocument
-	}
-	current := section{aboutWidth: covering == wholeDocument}
-	var sections []section
-	closeAt := func(end int) {
-		current.end = end
-		current.aboutWidth = current.aboutWidth || aboutWidth.MatchString(source[current.start:end])
-		sections = append(sections, current)
-	}
-	for _, h := range headings {
-		closeAt(h.start)
-		if h.level <= covering && covering != wholeDocument {
-			covering = nothing
-		}
-		if h.aboutWidth {
-			covering = min(covering, h.level)
-		}
-		current = section{start: h.start, aboutWidth: covering != nothing}
-	}
-	closeAt(len(source))
-	return sections
 }

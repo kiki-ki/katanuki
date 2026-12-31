@@ -14,7 +14,6 @@ type Block struct {
 	Text      string
 	Breaks    []int
 	Paragraph bool
-	Heading   int
 
 	source     string
 	pieces     []piece
