@@ -197,6 +197,12 @@ rules:
     examples:
       - {from: 保護する為に, to: 保護するために}
 
+  kana-wake: # Ⅰ-1(3) ア
+    match: 訳では
+    suggest: わけでは
+    examples:
+      - {from: 必要な訳ではない, to: 必要なわけではない}
+
   kana-nai: # Ⅰ-1(3) ウ
     match: 無い
     replace: ない
@@ -209,6 +215,37 @@ rules:
     replace: 仕方ない
     examples:
       - {from: 仕方無く止める, to: 仕方なく止める}
+
+  kana-arakajime: # Ⅰ-1(2) ア
+    match: 予め
+    replace: あらかじめ
+    examples:
+      - {from: 予め決める, to: あらかじめ決める}
+
+  kana-goto-ni: # Ⅰ-1(2) ア
+    match: 毎に
+    replace: ごとに
+    examples:
+      - {from: 1時間毎に実行する, to: 1時間ごとに実行する}
+
+  kana-izure: # JTF日本語標準スタイルガイド 2.2.1 https://www.jtf.jp/pdf/jtf_style_guide.pdf
+    match: 何れ
+    replace: いずれ
+    examples:
+      - {from: 何れかを選ぶ, to: いずれかを選ぶ}
+
+  kana-shitagatte: # Ⅰ-1(3) イ
+    match: 従って、
+    suggest: したがって、
+    except: に従う
+    examples:
+      - {from: 従って、使えない, to: したがって、使えない}
+
+  okurigana-okonau: # JTF日本語標準スタイルガイド 2.1.3 https://www.jtf.jp/pdf/jtf_style_guide.pdf
+    match: を行なう
+    replace: を行う
+    examples:
+      - {from: 式を行なう, to: 式を行う}
 
   literary-surubeki: # Ⅲ-1 オ
     match: <action>するべき
