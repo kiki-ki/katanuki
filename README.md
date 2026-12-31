@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.svg" width="150" alt="">
-
-### katanuki
+### <img src="assets/icon.svg" width="150" alt=""><br>katanuki
 
 **日本語の文章を校正するリンター**<br>
 A linter that proofreads Japanese text.
