@@ -140,11 +140,35 @@ rules:
     examples:
       - {from: 次の様に書く, to: 次のように書く}
 
-  kana-toori: # Ⅰ-1(3) ア
-    match: 通り
-    replace: とおり
+  kana-ika-no-toori: # Ⅰ-1(3) ア
+    match: 以下の通り
+    replace: 以下のとおり
     examples:
       - {from: 以下の通り, to: 以下のとおり}
+
+  kana-kaki-no-toori: # Ⅰ-1(3) ア
+    match: 下記の通り
+    replace: 下記のとおり
+    examples:
+      - {from: 下記の通り, to: 下記のとおり}
+
+  kana-jouki-no-toori: # Ⅰ-1(3) ア
+    match: 上記の通り
+    replace: 上記のとおり
+    examples:
+      - {from: 上記の通り, to: 上記のとおり}
+
+  kana-zenjutsu-no-toori: # Ⅰ-1(3) ア
+    match: 前述の通り
+    replace: 前述のとおり
+    examples:
+      - {from: 前述の通り, to: 前述のとおり}
+
+  kana-tsugi-no-toori: # Ⅰ-1(3) ア
+    match: 次の通りです
+    replace: 次のとおりです
+    examples:
+      - {from: 次の通りです, to: 次のとおりです}
 
   kana-iroiro: # Ⅰ-1(3) ウ
     match: 色々

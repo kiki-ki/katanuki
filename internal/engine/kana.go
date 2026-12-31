@@ -24,8 +24,6 @@ func mayWriteInKana(ts []morph.Token, i int) bool {
 		return i > 0 && isTe(ts[i-1])
 	case "様":
 		return ts[i].IsAuxiliaryStem()
-	case "通り":
-		return i > 0 && modifiesNoun(ts[i-1]) && (i+1 == len(ts) || !marksStreet(ts[i+1]))
 	}
 	return true
 }
@@ -40,8 +38,4 @@ func takesAuxiliary(t morph.Token) bool {
 
 func isTe(t morph.Token) bool {
 	return t.IsConjunctiveParticle() && slices.Contains([]string{"て", "で"}, t.Surface)
-}
-
-func marksStreet(next morph.Token) bool {
-	return next.Class == morph.Particle && slices.Contains([]string{"は", "が", "を", "へ", "から", "まで"}, next.Surface)
 }
