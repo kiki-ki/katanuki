@@ -17,9 +17,11 @@ $ cat guide.md
 まず最初に、設定を確認して下さい。
 
 $ katanuki fix guide.md
+guide.md:1:1: fixed: "調査を行え" -> "調査すれ" [verbose-okonau]
+guide.md:1:11: fixed: "特定することができ" -> "特定でき" [verbose-dekiru]
+guide.md:2:14: fixed: "下さい" -> "ください" [kana-kudasaru]
 guide.md:2:1: suggest: "まず最初に" -> "まず" or "最初に" [duplicate-first]
-fixed 3, 1 left
-suggest: read the context and pick one; if none fits, leave it
+summary: fixed=3 suggest=1
 
 $ cat guide.md
 調査すれば、原因を特定できます。

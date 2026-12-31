@@ -110,9 +110,10 @@ func TestReadmeDemoShowsTheRealOutput(t *testing.T) {
 	if err := os.WriteFile("guide.md", []byte(before), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, out, errOut := run(t, "", "fix", "guide.md")
-	if got := out + errOut; got != output {
-		t.Errorf("got %s, want %s", got, output)
+	var terminal strings.Builder
+	Run([]string{"fix", "guide.md"}, "", strings.NewReader(""), &terminal, &terminal)
+	if terminal.String() != output {
+		t.Errorf("got %s, want %s", terminal.String(), output)
 	}
 	got, err := os.ReadFile("guide.md")
 	if err != nil {

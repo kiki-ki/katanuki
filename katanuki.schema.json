@@ -10,21 +10,21 @@
   "properties": {
     "version": { "const": 2, "description": "このファイルの形式のバージョン" },
     "extends": {
-      "description": "ベースにする規則集。重なる内容は、後に書いたものを優先する",
+      "description": "継承する規則集。内容が重複する場合は、後に指定したものを優先する",
       "oneOf": [{ "$ref": "#/$defs/base" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/base" } }]
     },
     "ignore": {
-      "description": "検査しないファイルとフォルダー。このファイルからの相対パスで書く。**/CHANGELOG.md なら、どの階層にも一致する",
+      "description": "検査から除外するファイルとフォルダー。このファイルからの相対パスで指定する。**/CHANGELOG.md は、すべての階層に一致する",
       "$ref": "#/$defs/texts"
     },
     "style": {
-      "description": "文や文書の全体を見る検査。ベースの設定は false で無効にする",
+      "description": "文や文書の全体を対象とする検査。継承した設定は false で無効にする",
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
       "properties": {
         "tone": {
-          "description": "本文の文体。段落にある、「。」で終わる文を調べる",
+          "description": "本文の文体。段落内の、「。」で終わる文を検査する",
           "oneOf": [
             { "const": "auto", "description": "文書の中で多いほう" },
             { "const": "polite", "description": "です・ます" },
@@ -33,7 +33,7 @@
           ]
         },
         "max-sentence-length": {
-          "description": "1 文の字数の上限。句点か「！」「？」で終わる文を調べる。コード、URL、かぎ括弧の中は 1 字と数える",
+          "description": "1 文の文字数の上限。「。」「！」「？」で終わる文を検査する。コード、URL、かぎ括弧の中は、それぞれ 1 文字と数える",
           "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": false }]
         },
         "repeat-tari": {
@@ -41,7 +41,7 @@
           "type": "boolean"
         },
         "spacing": {
-          "description": "英字と日本語の間の空白。段落を調べる",
+          "description": "英字と日本語の間の空白。段落を検査する",
           "oneOf": [
             { "const": "auto", "description": "文書の中で多いほう" },
             { "const": "always", "description": "API を使う" },
@@ -50,20 +50,20 @@
           ]
         },
         "spelling": {
-          "description": "「ユーザ」と「ユーザー」のように、同じ語の表記が混ざっていたら指摘する。どちらかに決めるときは rules に書く",
+          "description": "「ユーザ」と「ユーザー」のような、同じ語の表記揺れを指摘する。表記を固定する場合は rules に記述する",
           "oneOf": [
-            { "const": "auto", "description": "一緒に調べたファイルの中で多いほう" },
+            { "const": "auto", "description": "同時に検査したファイルの中で多いほう" },
             { "const": false }
           ]
         }
       }
     },
     "rules": {
-      "description": "表現ごとの規則。キーは規則の ID で、ベースと同じ ID なら置き換える",
+      "description": "表現ごとの規則。キーは規則の ID で、継承した規則と同じ ID なら上書きする",
       "type": "object",
       "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
       "additionalProperties": {
-        "oneOf": [{ "const": false, "description": "ベースの規則を無効にする" }, { "$ref": "#/$defs/rule" }]
+        "oneOf": [{ "const": false, "description": "継承した規則を無効にする" }, { "$ref": "#/$defs/rule" }]
       }
     }
   },
@@ -71,8 +71,8 @@
     "base": {
       "anyOf": [
         { "const": "standard", "description": "標準の規則集。分野を問わない" },
-        { "const": "vague", "description": "曖昧な言葉の規則集。手順書や依頼文に向く" },
-        { "$ref": "#/$defs/text", "description": "自作の規則集。このファイルからの相対パス" }
+        { "const": "vague", "description": "曖昧な言葉の規則集。手順書や依頼文向け" },
+        { "$ref": "#/$defs/text", "description": "独自の規則集。このファイルからの相対パスで指定する" }
       ]
     },
     "text": { "type": "string", "pattern": "\\S" },
@@ -80,7 +80,7 @@
       "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }]
     },
     "wording": {
-      "description": "語の代わりに変数を書ける。<action> は「する」が付く名詞、<noun> は名詞、<number> は数に一致する。同じ種類の 2 つ目は <action2> のように書く",
+      "description": "語の代わりに変数を使える。<action> は「する」が付く名詞、<noun> は名詞、<number> は数に一致する。同じ種類の 2 つ目は <action2> のように記述する",
       "$ref": "#/$defs/text",
       "pattern": "^([^<\\n]|<(action|noun|number)[0-9]*>)*$"
     },
@@ -93,19 +93,19 @@
       "oneOf": [{ "required": ["replace"] }, { "required": ["suggest"] }, { "required": ["ask"] }],
       "additionalProperties": false,
       "properties": {
-        "match": { "description": "指摘する表現。基本形で書けば、活用形も指摘する", "$ref": "#/$defs/wordings" },
+        "match": { "description": "指摘する表現。基本形で記述すれば、活用形も指摘する", "$ref": "#/$defs/wordings" },
         "replace": {
-          "description": "match と置き換える表現。match の変数も使える。katanuki fix が安全な箇所を直し、迷う箇所は候補として示す",
+          "description": "match を置き換える表現。match の変数も使える。katanuki fix は確実な箇所だけを修正し、判断が必要な箇所には候補を示す",
           "$ref": "#/$defs/wording"
         },
         "suggest": {
-          "description": "match の言い換えの候補。文脈で選ぶものを書く。文章は直さず、候補を示す。replace の代わりに書く",
+          "description": "文脈に応じて選ぶ、match の言い換えの候補。自動では修正しない。replace の代わりに指定する",
           "$ref": "#/$defs/wordings"
         },
-        "ask": { "description": "書き手への質問。文章は直さず、「いつまでか」のような質問を表示する。replace の代わりに書く", "$ref": "#/$defs/text" },
-        "except": { "description": "match と重なっていたら指摘しない表現。「後日」に対する「後日談」など。match と同じように基本形で書けば、活用形にも効く。変数も書ける。語の途中で切ると効かない", "$ref": "#/$defs/wordings" },
+        "ask": { "description": "「いつまでか」のような、書き手への質問。自動では修正しない。replace の代わりに指定する", "$ref": "#/$defs/text" },
+        "except": { "description": "指摘から除外する表現。「後日」に対する「後日談」など、match を含む表現を指定する。基本形で記述すれば、活用形も除外する。変数も使える。語の途中で区切ると一致しない", "$ref": "#/$defs/wordings" },
         "examples": {
-          "description": "replace や suggest で言い換える例。from は直す前、to は直した後。katanuki test で確かめる",
+          "description": "replace や suggest による言い換えの例。from は修正前、to は修正後。katanuki test で検証する",
           "type": "array",
           "items": {
             "type": "object",
