@@ -114,7 +114,7 @@ func TestFix(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, out, errOut := run(t, "", "fix", file)
-	if code != 1 || !strings.Contains(out, "ask") || !strings.Contains(errOut, "fixed 1, 1 left\nask: ") {
+	if code != 1 || !strings.Contains(out, "ask") || !strings.Contains(errOut, "a.md:3:1: fixed: \"調査を行っ\" -> \"調査し\" [verbose-okonau]\nsummary: fixed=1 ask=1\n") {
 		t.Errorf("exit %d: %s%s", code, out, errOut)
 	}
 	got, err := os.ReadFile(file)
@@ -153,7 +153,7 @@ func TestStyle(t *testing.T) {
 	code, out, errOut := run(t, source, "check", "-")
 	want := "-:2:1: revise: \"確かめる。\": rewrite in です・ます to match this document [style.tone]\n" +
 		"-:2:6: revise: \"" + strings.Repeat("あ", 30) + "...\": 43 characters; split it to fit within 40 [style.max-sentence-length]\n"
-	if code != 1 || out != want || !strings.HasPrefix(errOut, "revise: ") {
+	if code != 1 || out != want || errOut != "summary: revise=2\n" {
 		t.Errorf("exit %d: %s%s", code, out, errOut)
 	}
 	if code, out, _ := run(t, source, "fix", "-"); code != 1 || out != source {
@@ -471,7 +471,7 @@ func TestFixTheSameFileTwice(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, _, errOut := run(t, "", "fix", "a.md", "./a.md", ".")
-	if got, _ := os.ReadFile("a.md"); code != 0 || string(got) != "左。\n" || errOut != "fixed 1, 0 left\n" {
+	if got, _ := os.ReadFile("a.md"); code != 0 || string(got) != "左。\n" || errOut != "a.md:1:1: fixed: \"右\" -> \"左\" [a]\nsummary: fixed=1\n" {
 		t.Errorf("exit %d: %q: %s", code, got, errOut)
 	}
 }

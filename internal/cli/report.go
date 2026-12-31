@@ -84,12 +84,18 @@ func shorten(r result) string {
 	return r.Text
 }
 
-var nextSteps = []struct {
-	action engine.Action
-	step   string
-}{
-	{engine.Fix, "run katanuki fix"},
-	{engine.Suggest, "read the context and pick one; if none fits, leave it"},
-	{engine.Revise, "rewrite without changing the meaning; if that reads worse, leave it"},
-	{engine.Ask, "rewrite to answer the question; if the document does not say, ask the writer instead of guessing"},
+const fixed engine.Action = "fixed"
+
+func summarize(results []result, always engine.Action) string {
+	counts := map[engine.Action]int{}
+	for _, r := range results {
+		counts[r.Action]++
+	}
+	line := "summary:"
+	for _, action := range []engine.Action{fixed, engine.Fix, engine.Suggest, engine.Revise, engine.Ask} {
+		if counts[action] > 0 || action == always {
+			line += fmt.Sprintf(" %s=%d", action, counts[action])
+		}
+	}
+	return line
 }
