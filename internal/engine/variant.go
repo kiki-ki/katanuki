@@ -102,7 +102,7 @@ func wordAt(t morph.Token) (w word, ok bool) {
 func (e *Engine) CountSpellings(source string, markdown bool) (Spellings, error) {
 	s := Spellings{}
 	for _, b := range doc.Blocks(source, markdown) {
-		ts, err := e.analyze(b.Text)
+		ts, err := e.analyze(widen(b.Text))
 		if err != nil {
 			return nil, err
 		}

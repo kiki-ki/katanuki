@@ -23,8 +23,9 @@ var (
 	indented = regexp.MustCompile(`^[ \t]`)
 	rule     = regexp.MustCompile(`^\s*(?:=+|-{2,}|[-*_](?:\s*[-*_]){2,})\s*$`)
 
-	code = regexp.MustCompile("`+[^`\n]+`+")
-	url  = regexp.MustCompile(`^https?://[^\s)>」）。、｣｡､]+`)
+	code           = regexp.MustCompile("`+[^`\n]+`+")
+	halfWidthQuote = regexp.MustCompile(`^｢[^｢｣]+｣`)
+	url            = regexp.MustCompile(`^https?://[^\s)>」）。、]+`)
 	// goldmark leaves ** between punctuation and Japanese as text, though the writer meant it as markup.
 	mark = regexp.MustCompile(`^(?:\*{1,3}|__|~~|\[\^[^\]\n]+\]|\{#[^}\n]*\})`)
 )
@@ -168,9 +169,9 @@ func (b *builder) words(start, end int, link link) {
 		switch {
 		case b.quotes > 0:
 			switch char {
-			case "「", "『", "｢":
+			case "「", "『":
 				b.quotes++
-			case "」", "』", "｣":
+			case "」", "』":
 				b.quotes--
 			}
 			if b.quotes == 0 {
@@ -178,13 +179,19 @@ func (b *builder) words(start, end int, link link) {
 			} else {
 				b.pieces[len(b.pieces)-1].end = at + size
 			}
-		case char == "「" || char == "『" || char == "｢":
+		case char == "「" || char == "『":
 			b.quotes++
 			b.copy(at, at+size, link)
 			b.replace(span{at + size, at + size, object, link}, Object)
 		case char == "h" && url.MatchString(rest):
 			size = len(url.FindString(rest))
 			b.replace(span{at, at + size, object, link}, Object)
+		case char == "｢" && halfWidthQuote.MatchString(rest):
+			size = len(halfWidthQuote.FindString(rest))
+			inside, closing := at+len("｢"), at+size-len("｣")
+			b.copy(at, inside, link)
+			b.replace(span{inside, closing, object, link}, Object)
+			b.copy(closing, at+size, link)
 		case char == hidden:
 			for size < len(rest) && rest[size:size+1] == hidden {
 				size++

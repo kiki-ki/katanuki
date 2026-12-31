@@ -2,6 +2,7 @@ package engine
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"golang.org/x/text/unicode/norm"
@@ -10,35 +11,82 @@ import (
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
-// A mark such as ﾞ may follow a full-width kana, which it then joins.
-var halfWidth = regexp.MustCompile(`[ぁ-ヶ][ﾞﾟ][｡-ﾟ]*|[｡-ﾟ]+`)
+const (
+	halfWidthKana           = `[･ｦ-ﾟ]`
+	fullWidthKanaBeforeMark = `[ぁ-ヶ][ﾞﾟ]`
+	unjoinedMarks           = "゛゜"
 
-const separateMarks = "゛゜"
+	inName = `[\p{L}\p{M}\p{N}･/\\_.~%=&?:@#+-]*`
+)
 
-func widen(s string) string {
-	return strings.NewReplacer("\u3099", "゛", "\u309A", "゜").Replace(norm.NFKC.String(s))
+var (
+	halfWidth      = regexp.MustCompile(`[｡､]+|[｢｣]|(?:` + fullWidthKanaBeforeMark + `|` + halfWidthKana + `)` + halfWidthKana + `*`)
+	halfWidthQuote = regexp.MustCompile(`｢[^｢｣]*｣`)
+	pathOrAddress  = regexp.MustCompile(inName + `(?:[/\\_@]|\.[A-Za-z])` + inName)
+	aboutWidth     = regexp.MustCompile(`[半全]角`)
+	visibleMarks   = strings.NewReplacer("\u3099", "゛", "\u309A", "゜")
+)
+
+func widen(text string) string {
+	return halfWidth.ReplaceAllStringFunc(text, func(s string) string { return visibleMarks.Replace(norm.NFKC.String(s)) })
 }
 
 func checkWidth(source string, blocks []doc.Block, r rule.Rule, taken []Finding) (found []Finding) {
+	documentReason := ""
+	if aboutWidth.MatchString(source) {
+		documentReason = "the document mentions the width of characters"
+	}
 	for _, b := range blocks {
-		for _, at := range halfWidth.FindAllStringIndex(b.Text, -1) {
-			start, end := b.Source(at[0], at[1])
-			if overlapsFix(taken, start, end) {
-				continue
+		if !halfWidth.MatchString(b.Text) {
+			continue
+		}
+		report := func(start, end int, replace func(string) string, reason string) {
+			f := Finding{Action: Suggest, Rule: r}
+			f.Start, f.End = b.Source(start, end)
+			if overlapsFix(taken, f.Start, f.End) {
+				return
 			}
-			f := Finding{Start: start, End: end, Text: source[start:end], Action: Suggest, Suggestions: []string{widen(b.Text[at[0]:at[1]])}, Rule: r}
+			f.Text = source[f.Start:f.End]
+			f.Suggestions = []string{replace(f.Text)}
 			switch {
-			case f.Text != b.Text[at[0]:at[1]]:
-				f.Reason = interrupted
-			case b.IsReferenced(at[0], at[1]):
+			case documentReason != "":
+				f.Reason = documentReason
+			case b.IsReferenced(start, end):
 				f.Reason = linkMayBreak
-			case strings.ContainsAny(f.Suggestions[0], separateMarks):
-				f.Reason = "a voicing mark has no kana to join"
+			case reason != "":
+				f.Reason = reason
 			default:
 				f.Action = Fix
 			}
 			found = append(found, f)
 		}
+		quotes, names := halfWidthQuote.FindAllStringIndex(b.Text, -1), pathOrAddress.FindAllStringIndex(b.Text, -1)
+		for _, q := range quotes {
+			report(q[0], q[1], widenQuotationMarks, "")
+		}
+		for offset, text := range b.Unbroken() {
+			for _, at := range halfWidth.FindAllStringIndex(text, -1) {
+				start, end := offset+at[0], offset+at[1]
+				overlaps := func(span []int) bool { return span[0] < end && start < span[1] }
+				if slices.ContainsFunc(quotes, overlaps) {
+					continue
+				}
+				reason := ""
+				switch s := text[at[0]:at[1]]; {
+				case s == "｢" || s == "｣":
+					reason = "the quotation mark has no pair"
+				case slices.ContainsFunc(names, overlaps):
+					reason = "may be part of a file name or an address"
+				case strings.ContainsAny(widen(s), unjoinedMarks):
+					reason = "a voicing mark has no kana to join"
+				}
+				report(start, end, widen, reason)
+			}
+		}
 	}
 	return found
+}
+
+func widenQuotationMarks(quote string) string {
+	return "「" + strings.TrimSuffix(strings.TrimPrefix(quote, "｢"), "｣") + "」"
 }

@@ -68,7 +68,7 @@ func FuzzCheck(f *testing.F) {
 			}
 			checkRanges(t, source, found)
 			fixed, applied := Apply(source, found)
-			if before, after := mentioned(source, markdown), mentioned(fixed, markdown); !slices.Equal(before, after) {
+			if before, after := mentioned(source, markdown), mentioned(fixed, markdown); !slices.Equal(before, after) && (!widensQuotation(applied) || !containsInOrder(after, before)) {
 				t.Fatalf("%q: %q becomes %q", source, before, after)
 			}
 			if len(applied) == 0 {
@@ -81,6 +81,22 @@ func FuzzCheck(f *testing.F) {
 		}
 		t.Errorf("still not settled after %d passes: %q", passes, source)
 	})
+}
+
+func widensQuotation(applied []Finding) bool {
+	return slices.ContainsFunc(applied, func(f Finding) bool { return halfWidthQuote.MatchString(f.Text) })
+}
+
+func containsInOrder(texts, parts []string) bool {
+	rest := strings.Join(texts, "\n")
+	for _, part := range parts {
+		_, after, found := strings.Cut(rest, part)
+		if !found {
+			return false
+		}
+		rest = after
+	}
+	return true
 }
 
 func mentioned(source string, markdown bool) (objects []string) {

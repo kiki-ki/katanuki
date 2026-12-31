@@ -48,8 +48,8 @@ func TestMarkdown(t *testing.T) {
 		{"a definition of a link", "[手順][]を見る。\n\n[手順]: a.md", []string{"手順を見る。"}},
 		{"a footnote", "使う[^1]。\n\n[^1]: 直す。", []string{"使う。", "直す。"}},
 		{"emphasis next to Japanese", "**「使う」**とは__直す__こと。", []string{"「◇」とは直すこと。"}},
-		{"half-width quotation marks", "｢使う『中』｣と「書く｣。", []string{"｢◇｣と「◇｣。"}},
-		{"a URL before a half-width mark", "https://example.com/a｡次を見る。", []string{"◇｡次を見る。"}},
+		{"half-width quotation marks", "｢使う『中』｣と「｣を書く」。", []string{"｢◇｣と「◇」。"}},
+		{"unpaired half-width quotation marks", "｢使う。(｢･ω･)｢直す。", []string{"｢使う。(｢･ω･)｢直す。"}},
 		{"brackets", "[保存] を押す。", []string{"[保存] を押す。"}},
 		{"a template", "図{{< ref \"a}b\" >}}と{% raw %}を見る。", []string{"図◇と◇を見る。"}},
 		{"a template over two lines", "図は{{< figure\ntitle=\"新しい図\" >}}です。", []string{"図は◇◇です。"}},
@@ -83,5 +83,19 @@ func TestRestore(t *testing.T) {
 		if got := b.Restore(0, len(b.Text)); got != source {
 			t.Errorf("got %q, want %q", got, source)
 		}
+	}
+}
+
+func TestUnbroken(t *testing.T) {
+	b := Blocks("前の**強い**`a`行。\n次の「引用」。", true)[0]
+	var got []string
+	for at, text := range b.Unbroken() {
+		if !strings.HasPrefix(b.Text[at:], text) {
+			t.Errorf("%q is not at %d of %q", text, at, b.Text)
+		}
+		got = append(got, text)
+	}
+	if want := []string{"前の", "強い", "行。", "次の「", "」。"}; !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

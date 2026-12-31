@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/kiki-ki/katanuki/internal/rule"
@@ -14,11 +15,14 @@ func TestFullWidthKana(t *testing.T) {
 		{"a word of both widths", "ﾃﾞｰﾀベースを使う。", "データベースを使う。"},
 		{"punctuation", "値､ｱ･ｲを使う｡", "値、ア・イを使う。"},
 		{"outside a paragraph", "- ﾃｽﾄ\n\n| ﾃｽﾄ |\n| --- |\n", "- テスト\n\n| テスト |\n| --- |\n"},
-		{"markup around a word", "**ﾃｽﾄ**と[ﾃｽﾄ](ﾃｽﾄ.md)を使う。", "**テスト**と[テスト](ﾃｽﾄ.md)を使う。"},
-		{"code and a URL", "`ﾃｽﾄ`とhttps://example.com/ﾃｽﾄ｡次を見る。", "`ﾃｽﾄ`とhttps://example.com/ﾃｽﾄ。次を見る。"},
-		{"a block of code", "```\nﾃｽﾄ｡\n```\n", "```\nﾃｽﾄ｡\n```\n"},
-		{"a quotation", "「ﾃｽﾄ」と｢ﾃｽﾄ｡｣を使う。", "「ﾃｽﾄ」と「ﾃｽﾄ｡」を使う。"},
-		{"full-width Latin letters and half-width marks", "ＡＢＣ!?", "ＡＢＣ!?"},
+		{"over two lines", "これを使う｡\nﾃｽﾄを使う｡", "これを使う。\nテストを使う。"},
+		{"next to markup", "**ﾃｽﾄ**ﾃﾞｰﾀと[ﾃｽﾄ](ﾃｽﾄ.md)を使う。", "**テスト**データと[テスト](ﾃｽﾄ.md)を使う。"},
+		{"next to Latin letters", "APIﾃｽﾄのv1.0ﾃｽﾄを使う。", "APIテストのv1.0テストを使う。"},
+		{"code", "`ﾃｽﾄ`を使う。\n\n```\nﾃｽﾄ｡\n```\n", "`ﾃｽﾄ`を使う。\n\n```\nﾃｽﾄ｡\n```\n"},
+		{"a URL", "https://example.com/?q=｢ｱ｣､ｲ｡ を見る。", "https://example.com/?q=｢ｱ｣､ｲ｡ を見る。"},
+		{"a quotation", "「ｱ｣ｲ」と「｢」を使う。", "「ｱ｣ｲ」と「｢」を使う。"},
+		{"a quotation in half-width marks", "｢ﾃｽﾄ｡\n**ｱ** `ｲ`｣を使う｡", "「ﾃｽﾄ｡\n**ｱ** `ｲ`」を使う。"},
+		{"other characters", "ＡＢＣ!?①㌔", "ＡＢＣ!?①㌔"},
 	} {
 		if got, _ := Apply(tt.source, check(t, e, tt.source)); got != tt.want {
 			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
@@ -26,43 +30,62 @@ func TestFullWidthKana(t *testing.T) {
 	}
 }
 
-func TestFullWidthKanaOnlySuggested(t *testing.T) {
+func TestFullWidthKanaInDoubt(t *testing.T) {
+	const (
+		name     = "may be part of a file name or an address"
+		unpaired = "the quotation mark has no pair"
+		unjoined = "a voicing mark has no kana to join"
+		about    = "the document mentions the width of characters"
+	)
 	e := styleEngine(t, rule.Style{FullWidthKana: true})
-	for _, tt := range []struct{ source, text, suggestion, reason string }{
-		{"(ﾟДﾟ)", "ﾟ", "゜", "a voicing mark has no kana to join"},
-		{"ｱﾞを使う。", "ｱﾞ", "ア゛", "a voicing mark has no kana to join"},
-		{"**ﾃ**ﾞを使う。", "ﾃ**ﾞ", "デ", interrupted},
-		{"# ﾃｽﾄ", "ﾃｽﾄ", "テスト", linkMayBreak},
-		{"[ﾃｽﾄ][]を見る。\n\n[ﾃｽﾄ]: a.md", "ﾃｽﾄ", "テスト", linkMayBreak},
+	for _, tt := range []struct {
+		source string
+		want   []string
+	}{
+		{"/share/ﾃﾞｰﾀ/売上ﾘｽﾄの表.csvを開く。", []string{"ﾃﾞｰﾀ -> データ " + name, "ﾘｽﾄ -> リスト " + name}},
+		{"www.example.com/ﾃｽﾄを見る。", []string{"ﾃｽﾄ -> テスト " + name}},
+		{"(ﾟДﾟ)と**ﾞ**とｱﾞ。", []string{"ﾟ -> ゜ " + unjoined, "ﾟ -> ゜ " + unjoined, "ﾞ -> ゛ " + unjoined, "ｱﾞ -> ア゛ " + unjoined}},
+		{"値｣と｢値。", []string{"｣ -> 」 " + unpaired, "｢ -> 「 " + unpaired}},
+		{"# ﾃｽﾄ", []string{"ﾃｽﾄ -> テスト " + linkMayBreak}},
+		{"[ﾃｽﾄ][]を見る。\n\n[ﾃｽﾄ]: a.md", []string{"ﾃｽﾄ -> テスト " + linkMayBreak}},
+		{"| 半角カナ |\n| --- |\n| ｱｲｳ |\n", []string{"ｱｲｳ -> アイウ " + about}},
 	} {
-		found := check(t, e, tt.source)
-		if len(found) == 0 {
-			t.Errorf("%s: nothing found", tt.source)
-			continue
+		var got []string
+		for _, f := range check(t, e, tt.source) {
+			if f.Action != Suggest {
+				t.Errorf("%s: %s is not only suggested", tt.source, f.Text)
+			}
+			got = append(got, f.Text+" -> "+f.Suggestions[0]+" "+f.Reason)
 		}
-		if f := found[0]; f.Action != Suggest || f.Text != tt.text || f.Suggestions[0] != tt.suggestion || f.Reason != tt.reason {
-			t.Errorf("%s: got %+v", tt.source, f)
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: got %q, want %q", tt.source, got, tt.want)
 		}
 	}
 }
 
 func TestFullWidthKanaNextToAnotherFix(t *testing.T) {
-	for _, styles := range [][]rule.Style{
-		{{Spacing: rule.Always}, {FullWidthKana: true}},
-		{{FullWidthKana: true}, {Spacing: rule.Always}},
-	} {
+	width, spacing := rule.Style{FullWidthKana: true}, rule.Style{Spacing: rule.Always}
+	for _, styles := range [][]rule.Style{{spacing, width}, {width, spacing}} {
 		e, err := New(newEngine(t).analyzer, []rule.Rule{{ID: "a", Style: styles[0]}, {ID: "b", Style: styles[1]}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		source := "このAPIﾃｽﾄを使う。"
-		for range 2 {
+		source := "このAPIﾃｽﾄと｢次のAPIを使う｣を使う。"
+		for range 3 {
 			found := check(t, e, source)
 			checkRanges(t, source, found)
 			source, _ = Apply(source, found)
 		}
-		if want := "この API テストを使う。"; source != want {
+		if want := "この API テストと「次のAPIを使う」を使う。"; source != want {
 			t.Errorf("got %s, want %s", source, want)
 		}
+	}
+}
+
+func TestSpellingsAreCountedInFullWidth(t *testing.T) {
+	e := styleEngine(t, rule.Style{Spelling: true})
+	want := []string{"fix ユーザー -> ユーザ"}
+	if got := spellingFindings(t, e, "ﾕｰｻﾞを見る。ﾕｰｻﾞを探す。ユーザーを消す。"); !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

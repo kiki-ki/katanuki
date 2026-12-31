@@ -57,6 +57,16 @@ func (b Block) UnlinkedText() iter.Seq2[int, string] {
 	}
 }
 
+func (b Block) Unbroken() iter.Seq2[int, string] {
+	return func(yield func(int, string) bool) {
+		for _, p := range b.pieces {
+			if p.kind == words && !yield(p.at, b.source[p.start:p.end]) {
+				return
+			}
+		}
+	}
+}
+
 // Restore returns a part of Text with each Object as the document has it.
 func (b Block) Restore(start, end int) string {
 	var s strings.Builder
