@@ -3,6 +3,8 @@ package engine
 import (
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/kiki-ki/katanuki/internal/doc"
 	"github.com/kiki-ki/katanuki/internal/morph"
@@ -141,7 +143,7 @@ func risk(ts []morph.Token, m match, output string) string {
 		touching := prev.End == first.Start && !countsTimes
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
 		nounAndComma := func(k int) bool {
-			return k > 0 && (ts[k].Surface == "、" || ts[k].Surface == "，") && noun(k-1) && !ts[k-1].IsAdverbial()
+			return k > 0 && isComma(ts[k]) && noun(k-1) && !ts[k-1].IsAdverbial()
 		}
 		joined := slices.Contains([]string{"と", "や", "とか", "たり", "だり", "なり", "やら"}, prev.Surface) ||
 			prev.Class == morph.Conjunction && (noun(i-2) || nounAndComma(i-2)) || nounAndComma(i-1)
@@ -163,7 +165,7 @@ func risk(ts []morph.Token, m match, output string) string {
 			}
 		}
 		if nominal && (prev.Class == morph.Particle && prev.Surface == "の" || prev.Class == morph.Adnominal || prev.Surface == "あの" || prev.Class == morph.Auxiliary && prev.Form != morph.ContinuativeNi ||
-			prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という") {
+			prev.EndsClause() || prev.Surface == "を" || prev.Surface == "という" || closesBracket(prev) || isComma(prev) && continuesAfterComma(ts[:i-1])) {
 			return "the preceding words may modify the noun"
 		}
 	}
@@ -180,6 +182,23 @@ func risk(ts []morph.Token, m match, output string) string {
 		return partOfFollowing
 	}
 	return ""
+}
+
+func isComma(t morph.Token) bool { return t.Surface == "、" || t.Surface == "，" }
+
+func closesBracket(t morph.Token) bool {
+	last, _ := utf8.DecodeLastRuneInString(t.Surface)
+	return unicode.In(last, unicode.Pe, unicode.Pf) || last == '"'
+}
+
+func continuesAfterComma(before []morph.Token) bool {
+	if len(before) == 0 {
+		return false
+	}
+	last := before[len(before)-1]
+	namesAction := last.Class == morph.Verb && last.Form == morph.Continuative && len(before) > 1 && before[len(before)-2].Surface == "の"
+	return namesAction || last.EndsClause() ||
+		last.Class == morph.Particle && !last.IsConjunctiveParticle() && slices.Contains([]string{"の", "と", "や", "とか", "やら"}, last.Surface)
 }
 
 func takesAdnominal(matched []morph.Token) bool {
