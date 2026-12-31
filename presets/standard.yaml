@@ -54,6 +54,13 @@ rules:
     examples:
       - {from: 調査を実施した, to: 調査した}
 
+  verbose-sasete-itadaku: # 文化審議会答申「敬語の指針」第 3 章 第 2 の 6 https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/keigo_tosin.pdf
+    match: <action>させていただく
+    suggest: <action>する
+    except: [させていただきたい, させていただいても, させていただいてよい, させていただいていい, させていただいてよろしい, させていただいて構う]
+    examples:
+      - {from: 終了させていただきます, to: 終了します}
+
   duplicate-approximation: # Ⅱ-5 ウ
     match: 約<number>名くらい
     suggest: [約<number>名, <number>名くらい]
