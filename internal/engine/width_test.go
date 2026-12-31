@@ -23,6 +23,7 @@ func TestFullWidthKana(t *testing.T) {
 		{"a quotation", "「ｱ｣ｲ」と「｢」を使う。", "「ｱ｣ｲ」と「｢」を使う。"},
 		{"a quotation in half-width marks", "｢ﾃｽﾄ｡\n**ｱ** `ｲ`｣を使う｡", "「ﾃｽﾄ｡\n**ｱ** `ｲ`」を使う。"},
 		{"examples of half-width characters", "半角の「ｱ」と`ｲ`は使わず、ｳを使う。", "半角の「ｱ」と`ｲ`は使わず、ウを使う。"},
+		{"a quotation in a half-width quotation", "｢ｱ『ｲ』｣を使う。", "「ｱ『ｲ』」を使う。"},
 		{"other characters", "ＡＢＣ!?①㌔", "ＡＢＣ!?①㌔"},
 	} {
 		if got, _ := Apply(tt.source, check(t, e, tt.source)); got != tt.want {
@@ -35,6 +36,7 @@ func TestFullWidthKanaInDoubt(t *testing.T) {
 	const (
 		name     = "may be part of a file name or an address"
 		unpaired = "the quotation mark has no pair"
+		crossed  = "the quotation marks inside do not pair"
 		unjoined = "a voicing mark has no kana to join"
 	)
 	e := styleEngine(t, rule.Style{FullWidthKana: true})
@@ -46,6 +48,7 @@ func TestFullWidthKanaInDoubt(t *testing.T) {
 		{"www.example.com/ﾃｽﾄを見る。", []string{"ﾃｽﾄ -> テスト " + name}},
 		{"(ﾟДﾟ)と**ﾞ**とｱﾞ。", []string{"ﾟ -> ゜ " + unjoined, "ﾟ -> ゜ " + unjoined, "ﾞ -> ゛ " + unjoined, "ｱﾞ -> ア゛ " + unjoined}},
 		{"値｣と｢値。", []string{"｣ -> 」 " + unpaired, "｢ -> 「 " + unpaired}},
+		{"｢』｣と｢「｣。", []string{"｢』｣ -> 「』」 " + crossed, "｢「｣ -> 「「」 " + crossed}},
 		{"# ﾃｽﾄ", []string{"ﾃｽﾄ -> テスト " + linkMayBreak}},
 		{"[ﾃｽﾄ][]を見る。\n\n[ﾃｽﾄ]: a.md", []string{"ﾃｽﾄ -> テスト " + linkMayBreak}},
 	} {

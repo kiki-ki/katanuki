@@ -34,6 +34,7 @@ func FuzzCheck(f *testing.F) {
 		"`確認する\n場合`と<code>確認する</code>の場合。\n<div>\n<pre>\n確認する。\n</pre>\n</div>\n",
 		"{{< note >}}\nhttps://{{host}}/a を確認する。{% raw %}「{{< x \"」\" >}}」\n{{< /note >}}\n",
 		"･ｻｰﾊﾞの**ﾃﾞ**ｰﾀを､｢ﾌｧｲﾙ『ｱ』｣とhttps://example.com/a｡カﾞ、(ﾟДﾟ)。\n",
+		"ﾃﾞｰﾀ､｢』｣と｢「｣を確認する。\n",
 		"[確認する][]と[![図](a.png) API を確認する](b.md \"題\")。\n\n[確認する]: c.md\n",
 	} {
 		f.Add(source, true)

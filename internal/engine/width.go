@@ -55,7 +55,11 @@ func checkWidth(source string, blocks []doc.Block, r rule.Rule, taken []Finding)
 		}
 		quotes, names := halfWidthQuote.FindAllStringIndex(b.Text, -1), pathOrAddress.FindAllStringIndex(b.Text, -1)
 		for _, q := range quotes {
-			report(q[0], q[1], widenQuotationMarks, "")
+			reason := ""
+			if start, end := b.Source(q[0], q[1]); !quotationMarksPair(source[start:end]) {
+				reason = "the quotation marks inside do not pair"
+			}
+			report(q[0], q[1], widenQuotationMarks, reason)
 		}
 		for offset, text := range b.Unbroken() {
 			for _, at := range halfWidth.FindAllStringIndex(text, -1) {
@@ -82,4 +86,20 @@ func checkWidth(source string, blocks []doc.Block, r rule.Rule, taken []Finding)
 
 func widenQuotationMarks(quote string) string {
 	return "「" + strings.TrimSuffix(strings.TrimPrefix(quote, "｢"), "｣") + "」"
+}
+
+func quotationMarksPair(text string) bool {
+	open := 0
+	for _, char := range text {
+		switch char {
+		case '「', '『':
+			open++
+		case '」', '』':
+			open--
+		}
+		if open < 0 {
+			return false
+		}
+	}
+	return open == 0
 }
