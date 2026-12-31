@@ -102,6 +102,8 @@ func TestSchemaAgreesWithLoader(t *testing.T) {
 		"version: 2\nextends: standard\nstyle: {spelling: true}":                          false,
 		"version: 2\nstyle: {repeat-tari: true}":                                          true,
 		"version: 2\nextends: standard\nstyle: {repeat-tari: 1}":                          false,
+		"version: 2\nstyle: {keep-ra: true}":                                              true,
+		"version: 2\nextends: standard\nstyle: {keep-ra: auto}":                           false,
 		"version: 2\nstyle: {full-width-kana: true}":                                      true,
 		"version: 2\nextends: standard\nstyle: {full-width-kana: auto}":                   false,
 		"version: 2\nstyle: {length: 80}":                                                 false,

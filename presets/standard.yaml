@@ -7,6 +7,7 @@ version: 2
 style:
   full-width-kana: true # JTF日本語標準スタイルガイド 2.1.5、3.1.1、3.1.2、3.2.4、3.3.3 https://www.jtf.jp/pdf/jtf_style_guide.pdf
   tone: auto # Ⅲ-1 イ
+  keep-ra: true # 国語審議会「新しい時代に応じた国語施策について」Ⅰ-4 (1) ア https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/20/tosin03/09.html
   max-sentence-length: 80 # Ⅲ-3 ア（目安は 50～60 字）
 
 rules:

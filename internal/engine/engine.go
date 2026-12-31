@@ -42,6 +42,7 @@ type Engine struct {
 	// Spellings counts the files checked together. Fill it before Check.
 	Spellings Spellings
 	spelling  *rule.Rule
+	keepRa    *rule.Rule
 	decided   map[word]bool
 }
 
@@ -51,6 +52,8 @@ func New(a *morph.Analyzer, rules []rule.Rule) (*Engine, error) {
 		switch {
 		case r.Style.Spelling:
 			e.spelling = &r
+		case r.Style.KeepRa:
+			e.keepRa = &r
 		case r.Style != (rule.Style{}):
 			e.styles = append(e.styles, r)
 		}
@@ -126,6 +129,13 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 		}
 		if e.spelling != nil {
 			found = append(found, e.checkSpellings(source, b, ts, found[inRules:])...)
+		}
+		if e.keepRa != nil {
+			dropped, err := e.checkRa(source, b, ts)
+			if err != nil {
+				return nil, err
+			}
+			found = append(found, dropped...)
 		}
 	}
 	for _, r := range e.styles {
