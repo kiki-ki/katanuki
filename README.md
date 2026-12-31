@@ -4,11 +4,11 @@
 [![CI](https://github.com/kiki-ki/katanuki/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kiki-ki/katanuki/actions/workflows/ci.yml)
 [![Coverage](https://raw.githubusercontent.com/kiki-ki/katanuki/badges/coverage.svg)](https://octocov.dev/kiki-ki/katanuki)
 
-**日本語の文章を校正するリンター。**<br>
-*A linter that proofreads Japanese text.*
+**日本語の文章を校正するリンター (*A linter that proofreads Japanese text.*)**<br>
+※ `katanuki` は、板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来
 
-冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所では候補や質問を示す。<br>
-名前は、板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
+
+冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所では候補や質問を示す。
 
 ```console
 $ cat guide.md
