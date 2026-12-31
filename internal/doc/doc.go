@@ -25,7 +25,7 @@ var (
 
 	code = regexp.MustCompile("`+[^`\n]+`+")
 	url  = regexp.MustCompile(`^https?://[^\s)>」）。、]+`)
-	// goldmark leaves ** next to Japanese as text, though the writer meant it as markup.
+	// goldmark leaves ** between punctuation and Japanese as text, though the writer meant it as markup.
 	mark = regexp.MustCompile(`^(?:\*{1,3}|__|~~|\[\^[^\]\n]+\]|\{#[^}\n]*\})`)
 )
 
@@ -42,8 +42,7 @@ type link int
 const (
 	none link = iota
 	linked
-	// label is the text of a link that has to match its definition elsewhere, as in [text][].
-	label
+	referenced
 )
 
 type span struct {

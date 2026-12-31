@@ -37,7 +37,7 @@ func isJapanese(r rune) bool {
 }
 
 func gaps(b doc.Block) (found []gap) {
-	for start, prose := range b.Unbroken() {
+	for start, prose := range b.UnlinkedText() {
 		add := func(from, to int) {
 			if g, ok := newGap(prose, from, to); ok {
 				g.start, g.end = start+g.start, start+g.end

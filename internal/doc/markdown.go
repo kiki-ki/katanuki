@@ -14,15 +14,13 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
-// hidden takes the place of each byte of a template. No text has it, as it is not valid in UTF-8.
 const hidden = "\xff"
 
 const inTag = "(?:[^`\\n]|\\n[^\\S\\n]*[^\\s`])*?"
 
 var (
-	front = regexp.MustCompile(`^(?:\x{feff})?(?:(?:---\r?\n(?s:.*?\n)??---|\+{3}\r?\n(?s:.*?\n)??\+{3})(?:\r?\n|$))?`)
-	tag   = regexp.MustCompile(`^\s*</?[A-Za-z]`)
-	// template is a tag of a template, such as a shortcode of Hugo. It stays within a paragraph and outside code.
+	front    = regexp.MustCompile(`^(?:\x{feff})?(?:(?:---\r?\n(?s:.*?\n)??---|\+{3}\r?\n(?s:.*?\n)??\+{3})(?:\r?\n|$))?`)
+	tag      = regexp.MustCompile(`^\s*</?[A-Za-z]`)
 	template = regexp.MustCompile("\\{\\{" + inTag + "\\}\\}|\\{%" + inTag + "%\\}")
 	tagName  = regexp.MustCompile(`^</?[A-Za-z]+`)
 
@@ -113,7 +111,6 @@ func isProse(n ast.Node) bool {
 	return false
 }
 
-// spansIn returns the text of a node and what it mentions. The rest is markup.
 func spansIn(root ast.Node, body []byte, offset int) (spans []span) {
 	links := []link{none}
 	opened, name := -1, ""
@@ -175,7 +172,7 @@ func spansIn(root ast.Node, body []byte, offset int) (spans []span) {
 
 func linkOf(r *ast.ReferenceLink) link {
 	if r != nil && r.Type != ast.ReferenceLinkFull {
-		return label
+		return referenced
 	}
 	return linked
 }
