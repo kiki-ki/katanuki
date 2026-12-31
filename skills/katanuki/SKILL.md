@@ -5,6 +5,6 @@ argument-hint: "[file|dir]..."
 allowed-tools: Bash(katanuki --skill)
 ---
 
-対象: $ARGUMENTS（空なら会話に出た文書。それもなければユーザーに尋ねる）
+対象: $ARGUMENTS（空なら、会話に出た文書から文脈で選ぶ。選べなければユーザーに尋ねる）
 
 !`katanuki --skill || echo '検査できない。導入方法をユーザーに伝える: https://github.com/kiki-ki/katanuki'`
