@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.6.0](https://github.com/kiki-ki/katanuki/compare/v0.5.1...v0.6.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **rule:** write candidates in suggest, and raise the version of katanuki.yaml to 2 ([#74](https://github.com/kiki-ki/katanuki/issues/74))
+* **cli:** print one JSON object and tell reasons from messages ([#73](https://github.com/kiki-ki/katanuki/issues/73))
+* **rule:** match exceptions in any inflected form and with variables ([#71](https://github.com/kiki-ki/katanuki/issues/71))
+
+### Features
+
+* **cli:** print one JSON object and tell reasons from messages ([#73](https://github.com/kiki-ki/katanuki/issues/73)) ([@kiki-ki](https://github.com/kiki-ki)) ([1cfdc15](https://github.com/kiki-ki/katanuki/commit/1cfdc154447cfdbb01c68017137041873ea9ed94))
+* **rule:** match exceptions in any inflected form and with variables ([#71](https://github.com/kiki-ki/katanuki/issues/71)) ([@kiki-ki](https://github.com/kiki-ki)) ([6412ace](https://github.com/kiki-ki/katanuki/commit/6412acedf8f363d87a0fdaa502f64308171b5c6f))
+* **rule:** write candidates in suggest, and raise the version of katanuki.yaml to 2 ([#74](https://github.com/kiki-ki/katanuki/issues/74)) ([@kiki-ki](https://github.com/kiki-ki)) ([9ea8bb2](https://github.com/kiki-ki/katanuki/commit/9ea8bb2d4d58f574a3ec61c5edf1b13988a87c01))
+
+
+### Bug Fixes
+
+* **engine:** let other rules match where a rule has an exception ([#70](https://github.com/kiki-ki/katanuki/issues/70)) ([@kiki-ki](https://github.com/kiki-ki)) ([2f13c34](https://github.com/kiki-ki/katanuki/commit/2f13c348ad46ad0eb691d5ce6f0ee44fd3fcff6d))
+
 ## [0.5.1](https://github.com/kiki-ki/katanuki/compare/v0.5.0...v0.5.1) (2026-12-31)
 
 
