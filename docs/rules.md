@@ -1,6 +1,6 @@
 # 規則の書き方
 
-プロジェクトのルートの `katanuki.yaml` に記述。
+規則は、プロジェクトのルートに置く `katanuki.yaml` に記述する。
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
@@ -28,11 +28,11 @@ rules:
   verbose-jisshi: false # 標準の規則を無効にする
 ```
 
-全項目の説明は[スキーマ](../katanuki.schema.json)を参照。1 行目の指定により、エディタでの補完と検査が有効。
+すべての項目は[スキーマ](../katanuki.schema.json)で定義している。1 行目を指定すると、エディタで補完と検査が有効になる。
 
 ## 曖昧な言葉の検出
 
-手順書や依頼文向けに、[曖昧な言葉の規則](../presets/vague.yaml)を用意。「早めに」に対して「いつまでか」を質問。
+手順書や依頼文には、[曖昧な言葉の規則](../presets/vague.yaml)を追加できる。たとえば「早めに」には、「いつまでか」と質問する。
 
 ```yaml
 extends: [standard, vague]
@@ -40,7 +40,7 @@ extends: [standard, vague]
 
 ## 検査対象の除外
 
-除外するファイルやフォルダーを `ignore` に指定。
+除外するファイルやフォルダーを `ignore` に指定する。
 
 ```yaml
 ignore: ["**/CHANGELOG.md", docs/generated]
@@ -48,5 +48,5 @@ ignore: ["**/CHANGELOG.md", docs/generated]
 
 ## 制約
 
-- 不規則な動詞「来る」などへの置き換えでは、活用形は自動修正の対象外。候補のみ提示
-- 内蔵辞書の差し替えには非対応
+- 「来る」などの不規則な動詞に置き換える規則では、活用形を自動で修正せず、候補を提示する
+- 内蔵の辞書は変更できない

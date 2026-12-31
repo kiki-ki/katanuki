@@ -4,11 +4,10 @@
 [![CI](https://github.com/kiki-ki/katanuki/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kiki-ki/katanuki/actions/workflows/ci.yml)
 [![Coverage](https://raw.githubusercontent.com/kiki-ki/katanuki/badges/coverage.svg)](https://octocov.dev/kiki-ki/katanuki)
 
-**日本語の文章を校正するリンター。**
-
-冗長な表現、用語の揺れ、長すぎる文を検出。確実な箇所は自動修正、判断が必要な箇所は候補や質問を提示。
-
+**日本語の文章を校正するリンター。**<br>
 *A linter that proofreads Japanese text.*
+
+冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所には候補や質問を提示する。
 
 ```console
 $ cat guide.md
@@ -25,7 +24,7 @@ $ cat guide.md
 まず最初に、設定を確認してください。
 ```
 
-指摘は 4 種類。自動修正の対象は `fix` のみ。
+指摘は 4 種類あり、自動で修正するのは `fix` だけである。
 
 | 指摘 | 対象 | 動作 |
 |---|---|---|
@@ -39,11 +38,11 @@ $ cat guide.md
 - **活用形に対応**: 基本形で書いた 1 つの規則で、活用形も検出
 - **本文だけを検査**: Markdown のコード、URL、かぎ括弧の中は対象外
 - **高速**: 日本語文書 660 ファイルを 2 秒以内に検査（8 コアの Mac）
-- **単一バイナリ**: 辞書と標準の規則を内蔵。追加の導入は不要
+- **単一バイナリ**: 辞書と標準の規則を内蔵
 
 ## インストール
 
-対応 OS は macOS と Linux。
+macOS と Linux に対応する。
 
 ```sh
 # Homebrew
@@ -56,7 +55,7 @@ mise use -g github:kiki-ki/katanuki
 go install github.com/kiki-ki/katanuki/cmd/katanuki@latest
 ```
 
-バイナリは [Releases](https://github.com/kiki-ki/katanuki/releases) で配布。
+バイナリは [Releases](https://github.com/kiki-ki/katanuki/releases) でも配布している。
 
 ## 使い方
 
@@ -67,11 +66,11 @@ katanuki fix docs/              # 自動修正
 katanuki find '確認する' docs/  # 活用形を含む検索
 ```
 
-オプションの一覧は `katanuki --help` を参照。
+すべてのオプションは `katanuki --help` で確認できる。
 
 ### Slack やメールの文面
 
-クリップボードの文章を修正し、結果をコピー（macOS）。
+macOS では、クリップボードの文章をそのまま修正できる。
 
 ```sh
 pbpaste | katanuki fix - | pbcopy
@@ -79,15 +78,15 @@ pbpaste | katanuki fix - | pbcopy
 
 ### エージェント
 
-エージェント向けの案内を `katanuki --skill` で出力。内容は、使い方とプロジェクトで有効な規則。
+エージェントには `katanuki --skill` を実行させる。使い方と、プロジェクトで有効な規則を出力する。
 
 ### GitHub Actions
 
-プルリクエストの変更行に指摘を表示。設定は [CI での利用](docs/ci.md)を参照。
+プルリクエストの変更行に指摘を表示する。設定方法は [CI での利用](docs/ci.md)で説明する。
 
 ## 規則
 
-既定は、公用文の指針に基づく[標準の規則](presets/standard.yaml)。独自の規則は、プロジェクトのルートの `katanuki.yaml` に記述。
+既定では、公用文の指針に基づく[標準の規則](presets/standard.yaml)で検査する。独自の規則は、プロジェクトのルートに置く `katanuki.yaml` に記述する。
 
 ```yaml
 version: 2
@@ -99,12 +98,12 @@ rules:
     replace: ログインする
 ```
 
-詳細は[規則の書き方](docs/rules.md)を参照。
+詳細は[規則の書き方](docs/rules.md)で説明する。
 
 ## 制約
 
-- 誤字の検出には非対応
-- 単語の区切りを誤る可能性あり。`fix` の実行後は差分の確認を推奨
+- 誤字は検出しない
+- 単語の区切りを誤ることがあるため、`fix` の実行後は差分を確認する
 
 ## 利用技術
 
@@ -113,8 +112,8 @@ rules:
 
 ## 名前の由来
 
-板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」。
+板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
 
 ## ライセンス
 
-[MIT](LICENSE)。同梱するソフトウェアと辞書のライセンスは、配布物の `licenses/` に収録。
+[MIT](LICENSE)。同梱するソフトウェアと辞書のライセンスは、配布物の `licenses/` に収録している。
