@@ -193,7 +193,7 @@ type match struct {
 
 func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 	m := match{pattern: p, start: i}
-	if p.kanaOnly && inKanjiUse(ts, i) {
+	if p.kanaOnly && !mayWriteInKana(ts, i) {
 		return m, false
 	}
 	if only := p.from[0].word; len(p.from) == 1 && !p.kanaOnly && only.POS == "形容詞" && isNegative(only) && negatesPredicate(ts, i) {
