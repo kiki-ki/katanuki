@@ -1,7 +1,7 @@
 {
   "name": "katanuki",
   "description": "A linter that proofreads Japanese text",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "author": {
     "name": "kiki-ki"
   }

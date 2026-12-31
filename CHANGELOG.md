@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.1](https://github.com/kiki-ki/katanuki/compare/v0.5.0...v0.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **doc:** do not crash on a quotation left open at the end of a file ([#65](https://github.com/kiki-ki/katanuki/issues/65)) ([@kiki-ki](https://github.com/kiki-ki)) ([721f2cd](https://github.com/kiki-ki/katanuki/commit/721f2cdf9c2700e14fb722573208b1868cdeca98))
+* **doc:** read Markdown once so that fixes leave code, templates and link labels alone ([#69](https://github.com/kiki-ki/katanuki/issues/69)) ([@kiki-ki](https://github.com/kiki-ki)) ([0f5a340](https://github.com/kiki-ki/katanuki/commit/0f5a34040d24c89760c40c207110b62f96839a4e))
+* **engine:** only write inflected forms that are correct Japanese ([#64](https://github.com/kiki-ki/katanuki/issues/64)) ([@kiki-ki](https://github.com/kiki-ki)) ([1f3f65c](https://github.com/kiki-ki/katanuki/commit/1f3f65ca2956149374e7ab9e044ec1d6aeea7e00))
+* keep code and quotations apart from the text that rules match ([#68](https://github.com/kiki-ki/katanuki/issues/68)) ([@kiki-ki](https://github.com/kiki-ki)) ([41ad60c](https://github.com/kiki-ki/katanuki/commit/41ad60c5587140b42cbf67ea66027e9990efc152))
+
 ## [0.5.0](https://github.com/kiki-ki/katanuki/compare/v0.4.0...v0.5.0) (2026-12-31)
 
 
