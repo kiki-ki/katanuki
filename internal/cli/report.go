@@ -24,6 +24,24 @@ type result struct {
 	Rule        string        `json:"rule,omitempty"`
 }
 
+var kinds = []struct {
+	action  engine.Action
+	meaning string
+}{
+	{engine.Fixed, "corrected by katanuki fix"},
+	{engine.Fix, "has one safe correction, which katanuki fix makes"},
+	{engine.Suggest, "may be better in other words; the context decides"},
+	{engine.Revise, "needs the whole sentence rewritten with the same meaning"},
+	{engine.Ask, "lacks something that only the writer knows"},
+}
+
+func describeKinds() (lines string) {
+	for _, k := range kinds {
+		lines += fmt.Sprintf("  %-9s %s\n", k.action, k.meaning)
+	}
+	return lines
+}
+
 type outcome struct{ fixed, left []result }
 
 func merge(outcomes []outcome) outcome {
@@ -64,9 +82,9 @@ func (o outcome) summary(files int) string {
 		return fmt.Sprintf("🍬 Clean cut! No findings in %d %s.", files, unit)
 	}
 	line := "summary:"
-	for _, action := range []engine.Action{engine.Fixed, engine.Fix, engine.Suggest, engine.Revise, engine.Ask} {
-		if n := counts[action]; n > 0 {
-			line += fmt.Sprintf(" %s=%d", action, n)
+	for _, k := range kinds {
+		if n := counts[k.action]; n > 0 {
+			line += fmt.Sprintf(" %s=%d", k.action, n)
 		}
 	}
 	return line
