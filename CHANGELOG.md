@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.0](https://github.com/kiki-ki/katanuki/compare/v0.7.0...v0.8.0) (2026-12-31)
+
+
+### Features
+
+* **engine:** find the words of rules inside katakana compounds ([#83](https://github.com/kiki-ki/katanuki/issues/83)) ([@kiki-ki](https://github.com/kiki-ki)) ([cbd13cc](https://github.com/kiki-ki/katanuki/commit/cbd13cc892e3458d82bf8c67c8401d0e026992d1))
+* **presets:** add more rules from the guideline to the standard rules ([#85](https://github.com/kiki-ki/katanuki/issues/85)) ([@kiki-ki](https://github.com/kiki-ki)) ([15eeafe](https://github.com/kiki-ki/katanuki/commit/15eeafe0b14e6544908f82f96d325257681c383d))
+* **presets:** suggest する for させていただく ([#86](https://github.com/kiki-ki/katanuki/issues/86)) ([@kiki-ki](https://github.com/kiki-ki)) ([e9e5e32](https://github.com/kiki-ki/katanuki/commit/e9e5e32b6138250cd4b4a1f3a9bf20d3a747f36c))
+
 ## [0.7.0](https://github.com/kiki-ki/katanuki/compare/v0.6.0...v0.7.0) (2026-12-31)
 
 
