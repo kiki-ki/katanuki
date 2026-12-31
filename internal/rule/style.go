@@ -64,7 +64,7 @@ func (s Style) String() string {
 		return "たり on every item"
 	}
 	if s.Spelling {
-		return "the spelling that the files use most"
+		return "the spelling used most in the files that are checked together"
 	}
 	return fmt.Sprintf("up to %d characters", s.MaxSentenceLength)
 }
