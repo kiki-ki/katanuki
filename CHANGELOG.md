@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/kiki-ki/katanuki/compare/v0.6.0...v0.7.0) (2026-12-31)
+
+
+### Features
+
+* **engine:** tell auxiliary uses of 事, 下さる and 頂く from their kanji uses ([#79](https://github.com/kiki-ki/katanuki/issues/79)) ([@kiki-ki](https://github.com/kiki-ki)) ([e2c85cc](https://github.com/kiki-ki/katanuki/commit/e2c85cc522a9fb56f28ae9a23d1b9dcdbd13554d))
+* **presets:** write auxiliary words in kana in the standard rules ([#77](https://github.com/kiki-ki/katanuki/issues/77)) ([@kiki-ki](https://github.com/kiki-ki)) ([6869fe7](https://github.com/kiki-ki/katanuki/commit/6869fe72df637c53813f8a30a9967c53c247a097))
+* support go install, with the dictionary as a module ([#82](https://github.com/kiki-ki/katanuki/issues/82)) ([@kiki-ki](https://github.com/kiki-ki)) ([d218b57](https://github.com/kiki-ki/katanuki/commit/d218b570a0d9f2d7192d7fff749266304b3db529))
+
 ## [0.6.0](https://github.com/kiki-ki/katanuki/compare/v0.5.1...v0.6.0) (2026-12-31)
 
 
