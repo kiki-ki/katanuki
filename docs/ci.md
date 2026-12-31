@@ -1,8 +1,8 @@
 # CI で使う
 
-GitHub Actions で、プルリクエストで変更した行だけを検査し、その行に指摘を表示する。既存の指摘では失敗しない。
+プルリクエストで変更した行だけを検査し、指摘をその行に表示する。既存の指摘では失敗しない。
 
-`pull_request` で動くジョブの、`actions/checkout` の後に追加する。`actions/checkout` には `ref` を指定しない。
+GitHub Actions の、`pull_request` で動くジョブに追加する。位置は `actions/checkout` の後とする。`actions/checkout` には `ref` を指定しない。
 
 ```yaml
 - uses: kiki-ki/katanuki@vX.Y.Z
@@ -10,6 +10,6 @@ GitHub Actions で、プルリクエストで変更した行だけを検査し�
     paths: docs/
 ```
 
-文書全体を検査するには、`scope: all` を指定する。この指定は、`push` で動くジョブでも利用できる。
+文書全体を検査するには、`scope: all` を指定する。`push` で動くジョブでも利用できる。
 
 規則は、ローカルと共通の [`katanuki.yaml`](rules.md) で設定する。

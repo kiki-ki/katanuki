@@ -1,21 +1,23 @@
 # 規則の書き方
 
-規則は、プロジェクトのルートに置く `katanuki.yaml` に記述する。
+設定例を示す。すべての項目は[スキーマ](../katanuki.schema.json)で定義している。
 
 ```yaml
+# エディターで補完と検査を有効にする
 # yaml-language-server: $schema=https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
 version: 2
-extends: standard
+extends: [standard, vague] # 標準の規則に、曖昧な言葉の規則を加える
+ignore: ["**/CHANGELOG.md", docs/generated] # 検査から除外する
 
 style:
-  tone: polite # 「です・ます」にそろえる
+  tone: polite # 「です・ます」に統一する
   max-sentence-length: 80
-  spelling: auto # 「ユーザ」と「ユーザー」のような混在を、多いほうにそろえる
+  spelling: auto # 「ユーザ」と「ユーザー」のような表記揺れを、多いほうに統一する
 
 rules:
-  term-login: # 自動で直す
-    match: サインインする
-    replace: ログインする
+  term-server: # 自動で修正する
+    match: サーバ
+    replace: サーバー
 
   term-progress: # 候補を示す
     match: 進捗する
@@ -25,25 +27,7 @@ rules:
     match: 適宜
     ask: どんなときか
 
-  verbose-jisshi: false # 標準の規則を無効にする
-```
-
-すべての項目は[スキーマ](../katanuki.schema.json)で定義している。1 行目を指定すると、エディタで補完と検査が有効になる。
-
-## 曖昧な言葉を検出する
-
-手順書や依頼文には、[曖昧な言葉の規則](../presets/vague.yaml)を追加できる。たとえば「早めに」には、「いつまでか」と質問する。
-
-```yaml
-extends: [standard, vague]
-```
-
-## ファイルを検査から除外する
-
-除外するファイルやフォルダーを `ignore` に指定する。
-
-```yaml
-ignore: ["**/CHANGELOG.md", docs/generated]
+  verbose-jisshi: false # 継承した規則を無効にする
 ```
 
 ## 制約

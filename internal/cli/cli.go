@@ -19,8 +19,8 @@ const guide = `# katanuki
 1. katanuki check --changed ファイル で検査する
 2. 指摘に対応し、再度検査する。修正しなかった指摘は、理由をユーザーに報告する
 
-新しい方針を示されたら、katanuki.yaml に規則を追加し、katanuki test で確認する。
-書式は、次のスキーマを参照する: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
+表記や表現の方針を示されたら、katanuki.yaml に規則を追加し、katanuki test で確認する。
+書式はスキーマに従う: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
 `
 
 var released = regexp.MustCompile(`^\d+\.\d+\.\d+$`)

@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../katanuki.schema.json
 version: 2
 
-# 文化審議会建議「公用文作成の考え方」（令和 4 年）をもとに、同じ形の言い方を足している。
+# 文化審議会建議「公用文作成の考え方」（令和 4 年）に基づき、類似の表現を加えている。
 # https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf
 
 style:
