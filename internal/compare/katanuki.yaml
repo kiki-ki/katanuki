@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../katanuki.schema.json
-version: 1
+version: 2
 extends: [standard, vague]
 
 style:
@@ -18,4 +18,4 @@ rules:
   noun: {match: 場合, replace: とき, except: <noun>の場合}
   kana-dekiru: {match: 出来る, replace: できる}
   kana-kudasai: {match: 下さい, replace: ください}
-  choice: {match: 等, replace: [など, といった]}
+  choice: {match: 等, suggest: [など, といった]}

@@ -120,12 +120,12 @@ func (e *Engine) CountSpellings(source string, markdown bool) (Spellings, error)
 func (e *Engine) spellingsInRules(rules []rule.Rule) (map[word]bool, error) {
 	decided := map[word]bool{}
 	for _, r := range rules {
-		for i, wording := range slices.Concat(r.Replace, r.Match) {
+		for i, wording := range slices.Concat(r.Candidates(), r.Match) {
 			ts, err := e.analyzer.Analyze(wording)
 			if err != nil {
 				return nil, err
 			}
-			isReplacement := i < len(r.Replace)
+			isReplacement := i < len(r.Candidates())
 			for _, t := range ts {
 				if w, ok := wordAt(t); ok && (isReplacement || len(ts) == 1) {
 					decided[w] = true

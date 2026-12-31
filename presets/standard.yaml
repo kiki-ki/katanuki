@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../katanuki.schema.json
-version: 1
+version: 2
 
 # 文化審議会建議「公用文作成の考え方」（令和 4 年）をもとに、同じ形の言い方を足している。
 # https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf
@@ -56,25 +56,25 @@ rules:
 
   duplicate-approximation: # Ⅱ-5 ウ
     match: 約<number>名くらい
-    replace: [約<number>名, <number>名くらい]
+    suggest: [約<number>名, <number>名くらい]
     examples:
       - {from: 約20名くらい来た, to: 約20名来た}
 
   duplicate-ordinal-time: # Ⅱ-5 ウ
     match: 第<number>回目
-    replace: [第<number>回, <number>回目]
+    suggest: [第<number>回, <number>回目]
     examples:
       - {from: 第3回目の会議, to: 3回目の会議}
 
   duplicate-ordinal-day: # Ⅱ-5 ウ
     match: 第<number>日目
-    replace: [第<number>日, <number>日目]
+    suggest: [第<number>日, <number>日目]
     examples:
       - {from: 第3日目の朝, to: 3日目の朝}
 
   duplicate-each: # Ⅱ-5 ウ
     match: [各<noun>ごとに, 各<noun>毎に]
-    replace: [各<noun>で, <noun>ごとに]
+    suggest: [各<noun>で, <noun>ごとに]
     examples:
       - {from: 各部署ごとに決める, to: 部署ごとに決める}
       - {from: 各部署毎に決める, to: 部署ごとに決める}

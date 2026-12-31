@@ -170,7 +170,7 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 	case f.Rule.Ask != "":
 		f.Action, f.Message = Ask, f.Rule.Ask
 		return f, nil
-	case len(f.Rule.Replace) == 0:
+	case len(m.pattern.to) == 0:
 		f.Action = Found
 		return f, nil
 	}
@@ -179,7 +179,7 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 	r := m.rewrite(b.Text, ts)
 	f.Suggestions = m.rewriteWith(b.Restore, ts).candidates
 	place(r.end)
-	if len(r.candidates) > 1 {
+	if f.Rule.Replace == "" {
 		return f, nil
 	}
 	f.Reason, err = e.doubt(b, ts, m, f.Text, r)

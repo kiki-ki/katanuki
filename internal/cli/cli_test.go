@@ -107,7 +107,7 @@ func useRules(t *testing.T, rules string) {
 }
 
 func TestFix(t *testing.T) {
-	useRules(t, "version: 1\nextends: standard\nrules:\n  soon: {match: 早めに, ask: いつまでか}\n")
+	useRules(t, "version: 2\nextends: standard\nrules:\n  soon: {match: 早めに, ask: いつまでか}\n")
 	file := "a.md"
 	source := "# 題\r\n\r\n調査を行った。  \r\n`調査を行う`\t早めに出す。\r\n"
 	if err := os.WriteFile(file, []byte(source), 0o600); err != nil {
@@ -130,7 +130,7 @@ func TestFix(t *testing.T) {
 }
 
 func TestFindingsFollowTheOrderOfTheText(t *testing.T) {
-	useRules(t, "version: 1\nstyle: {tone: plain}\nrules:\n  a: {match: 早めに, ask: いつまでか}\n")
+	useRules(t, "version: 2\nstyle: {tone: plain}\nrules:\n  a: {match: 早めに, ask: いつまでか}\n")
 	_, out, _ := run(t, "使います。\n早めに使う。\n", "check", "-")
 	if !strings.HasPrefix(out, "-:1:1: revise") || !strings.Contains(out, "\n-:2:1: ask") {
 		t.Errorf("out of order: %s", out)
@@ -148,7 +148,7 @@ func TestSkillPointsToTheSchemaOfItsVersion(t *testing.T) {
 }
 
 func TestStyle(t *testing.T) {
-	useRules(t, "version: 1\nstyle: {tone: auto, max-sentence-length: 40}\n")
+	useRules(t, "version: 2\nstyle: {tone: auto, max-sentence-length: 40}\n")
 	source := "使います。直します。\n確かめる。" + strings.Repeat("あ", 40) + "です。\n"
 	code, out, errOut := run(t, source, "check", "-")
 	want := "-:2:1: revise: \"確かめる。\": rewrite in です・ます to match this document [style.tone]\n" +
@@ -204,28 +204,29 @@ func TestJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	useRules(t, `
-version: 1
+version: 2
 rules:
   fix: {match: 確認する, replace: 確かめる}
-  suggest: {match: 進捗する, replace: [はかどる, 順調に進む]}
+  suggest: {match: 進捗する, suggest: [はかどる, 順調に進む]}
+  suggest-one: {match: 参照する, suggest: 見る}
   ask: {match: 適宜, ask: どんなときか}
 style:
   max-sentence-length: 20
   spelling: auto
 `)
-	_, got, _ := run(t, "確認した。\n進捗した。\n再確認した。\n適宜直す。\n\nこの文は、決めた長さの上限よりも長いので、二つに分ける。\n\nユーザーがユーザーとユーザを見る。\n", "check", "--json", "-")
+	_, got, _ := run(t, "確認した。\n進捗した。\n再確認した。\n適宜直す。\n\nこの文は、決めた長さの上限よりも長いので、二つに分ける。\n\nユーザーがユーザーとユーザを見る。\n\n図を参照する。\n", "check", "--json", "-")
 	if got != string(want) {
 		t.Errorf("the output of --json has changed: got %s", got)
 	}
 }
 
 func TestFixChain(t *testing.T) {
-	useRules(t, "version: 1\n")
+	useRules(t, "version: 2\n")
 	if code, _, _ := run(t, "本文。", "check", "-"); code != 2 {
 		t.Errorf("no rules: exit %d", code)
 	}
 	useRules(t, `
-version: 1
+version: 2
 rules:
   a: {match: アジェンダ, replace: 議題}
   b: {match: 議題, replace: 話題}
@@ -241,7 +242,7 @@ rules:
 }
 
 func TestChanged(t *testing.T) {
-	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	useRules(t, "version: 2\nrules:\n  a: {match: 右, replace: 左}\n")
 	git, write := newRepository(t)
 	write("a.md", "右の一。\n\n右の二。\n\n右の三。\n")
 	if code, _, errOut := run(t, "", "check", "--changed", "."); code != 2 || !strings.HasPrefix(errOut, "katanuki: a.md: git: ") {
@@ -266,7 +267,7 @@ func TestChanged(t *testing.T) {
 }
 
 func TestChangedSinceBase(t *testing.T) {
-	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	useRules(t, "version: 2\nrules:\n  a: {match: 右, replace: 左}\n")
 	git, write := newRepository(t)
 	write("a.md", "右の一。\n\n二。\n\n三。\n")
 	git("init", "-qb", "main")
@@ -302,7 +303,7 @@ func TestChangedSinceBase(t *testing.T) {
 }
 
 func TestChangedSinceBaseFollowsRenames(t *testing.T) {
-	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	useRules(t, "version: 2\nrules:\n  a: {match: 右, replace: 左}\n")
 	git, write := newRepository(t)
 	text := "右の一。\n\n二。\n\n三。\n\n四。\n"
 	for _, file := range []string{"moved.md", "edited.md", "same.md"} {
@@ -348,7 +349,7 @@ func TestIgnoredFiles(t *testing.T) {
 	t.Chdir(t.TempDir())
 	const text = "調査を行う。\n"
 	for file, content := range map[string]string{
-		rule.File: "version: 1\nextends: standard\nignore: CHANGELOG.md\n", "CHANGELOG.md": text, "a.md": text,
+		rule.File: "version: 2\nextends: standard\nignore: CHANGELOG.md\n", "CHANGELOG.md": text, "a.md": text,
 	} {
 		if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
@@ -369,9 +370,9 @@ func TestIgnoredFiles(t *testing.T) {
 
 func TestFindingsAreQuoted(t *testing.T) {
 	useRules(t, `
-version: 1
+version: 2
 rules:
-  progress: {match: 進捗する, replace: [はかどる, 順調に進む]}
+  progress: {match: 進捗する, suggest: [はかどる, 順調に進む]}
   soon: {match: 早めに, ask: いつまでか}
   check: {match: 確認する, replace: 確かめる}
 `)
@@ -389,7 +390,7 @@ rules:
 }
 
 func TestErrorAsJSON(t *testing.T) {
-	useRules(t, "version: 1\nrules:\n  a: {match: A}\n")
+	useRules(t, "version: 2\nrules:\n  a: {match: A}\n")
 	for _, command := range []string{"check", "fix"} {
 		code, out, errOut := run(t, "本文。", command, "--json", "-")
 		if command == "fix" {
@@ -406,7 +407,7 @@ func TestErrorAsJSON(t *testing.T) {
 }
 
 func TestManyFilesKeepTheirOrder(t *testing.T) {
-	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	useRules(t, "version: 2\nrules:\n  a: {match: 右, replace: 左}\n")
 	var want strings.Builder
 	for i := range 20 {
 		file := fmt.Sprintf("%02d.md", i)
@@ -429,7 +430,7 @@ func TestManyFilesKeepTheirOrder(t *testing.T) {
 }
 
 func TestRuleIsCheckedBeforeFiles(t *testing.T) {
-	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	useRules(t, "version: 2\nrules:\n  a: {match: 右, replace: 左}\n")
 	if err := os.Mkdir("empty", 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -443,7 +444,7 @@ func TestRuleIsCheckedBeforeFiles(t *testing.T) {
 }
 
 func TestFixTheSameFileTwice(t *testing.T) {
-	useRules(t, "version: 1\nrules:\n  a: {match: 右, replace: 左}\n")
+	useRules(t, "version: 2\nrules:\n  a: {match: 右, replace: 左}\n")
 	if err := os.WriteFile("a.md", []byte("右。\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -480,7 +481,7 @@ func TestUnknownOptionAsJSON(t *testing.T) {
 }
 
 func TestMessagesAreInEnglish(t *testing.T) {
-	useRules(t, "version: 1\nrules:\n  a: {match: A}\n")
+	useRules(t, "version: 2\nrules:\n  a: {match: A}\n")
 	for _, args := range [][]string{{}, {"unknown"}, {"check"}, {"check", "missing.md"}, {"check", "-"}} {
 		_, _, errOut := run(t, "", args...)
 		for _, r := range errOut {
@@ -502,7 +503,7 @@ func TestErrors(t *testing.T) {
 	for _, args := range [][]string{
 		{}, {"unknown"}, {"check"}, {"check", "no-such-file.md"}, {"check", "-e", "矢印なし", "-"},
 		{"check", "-e", "確認する → 確かめる", "-"}, {"check", "-e", "<verb>こと: <verb>", "-"}, {"check", "-e", "確認する: <action>する", "-"}, {"rules", "存在しない語"},
-		{"check", "-e", "<action>と<action>: <action>", "-"}, {"check", "-e", "確認する: []", "-"}, {"check", "--unknown", "-"}, {"check", "--changed", "-"}, {"find", "-e", "右: 左", "右", "-"},
+		{"check", "-e", "<action>と<action>: <action>", "-"}, {"check", "-e", "確認する: [確かめる, 見る]", "-"}, {"check", "--unknown", "-"}, {"check", "--changed", "-"}, {"find", "-e", "右: 左", "右", "-"},
 	} {
 		if code, out, errOut := run(t, "", args...); code != 2 || errOut == "" {
 			t.Errorf("%v: exit %d: %s%s", args, code, out, errOut)
@@ -521,7 +522,7 @@ func TestRepeatedInlineRules(t *testing.T) {
 }
 
 func TestSpellingsAreCountedOverAllFiles(t *testing.T) {
-	useRules(t, "version: 1\nstyle: {spelling: auto}\n")
+	useRules(t, "version: 2\nstyle: {spelling: auto}\n")
 	git, write := newRepository(t)
 	write("a.md", "ユーザーを消す。\n")
 	write("b.md", "ユーザを見る。\n\nユーザを探す。\n")

@@ -99,7 +99,7 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 			}
 		}
 	}
-	for _, to := range r.Replace {
+	for _, to := range r.Candidates() {
 		t, err := e.target(to, used)
 		if err != nil {
 			return p, err

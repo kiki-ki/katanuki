@@ -8,7 +8,7 @@
   "anyOf": [{ "required": ["style"] }, { "required": ["rules"] }, { "required": ["extends"] }],
   "additionalProperties": false,
   "properties": {
-    "version": { "const": 1, "description": "このファイルの形式のバージョン" },
+    "version": { "const": 2, "description": "このファイルの形式のバージョン" },
     "extends": {
       "description": "ベースにする規則集。重なる内容は、後に書いたものを優先する",
       "oneOf": [{ "$ref": "#/$defs/base" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/base" } }]
@@ -90,18 +90,22 @@
     "rule": {
       "type": "object",
       "required": ["match"],
-      "oneOf": [{ "required": ["replace"] }, { "required": ["ask"] }],
+      "oneOf": [{ "required": ["replace"] }, { "required": ["suggest"] }, { "required": ["ask"] }],
       "additionalProperties": false,
       "properties": {
         "match": { "description": "指摘する表現。基本形で書けば、活用形も指摘する", "$ref": "#/$defs/wordings" },
         "replace": {
-          "description": "match と置き換える表現。match の変数も使える。1 つなら katanuki fix が安全な箇所を直し、複数なら候補を示す",
+          "description": "match と置き換える表現。match の変数も使える。katanuki fix が安全な箇所を直し、迷う箇所は候補として示す",
+          "$ref": "#/$defs/wording"
+        },
+        "suggest": {
+          "description": "match の言い換えの候補。文脈で選ぶものを書く。文章は直さず、候補を示す。replace の代わりに書く",
           "$ref": "#/$defs/wordings"
         },
         "ask": { "description": "書き手への質問。文章は直さず、「いつまでか」のような質問を表示する。replace の代わりに書く", "$ref": "#/$defs/text" },
         "except": { "description": "match と重なっていたら指摘しない表現。「後日」に対する「後日談」など。match と同じように基本形で書けば、活用形にも効く。変数も書ける。語の途中で切ると効かない", "$ref": "#/$defs/wordings" },
         "examples": {
-          "description": "replace で直す例。from は直す前、to は直した後。katanuki test で確かめる",
+          "description": "replace や suggest で言い換える例。from は直す前、to は直した後。katanuki test で確かめる",
           "type": "array",
           "items": {
             "type": "object",

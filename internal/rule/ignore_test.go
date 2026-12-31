@@ -7,8 +7,8 @@ import (
 
 func TestIgnores(t *testing.T) {
 	docs := project(t,
-		File, "version: 1\nextends: [standard, docs/shared.yaml]\nignore: [CHANGELOG.md, ./docs/deep/old/, 'api/*.md', '**/NOTES.md']\n",
-		"docs/shared.yaml", "version: 1\nignore: generated\nrules: {a: {match: A, ask: B}}\n",
+		File, "version: 2\nextends: [standard, docs/shared.yaml]\nignore: [CHANGELOG.md, ./docs/deep/old/, 'api/*.md', '**/NOTES.md']\n",
+		"docs/shared.yaml", "version: 2\nignore: generated\nrules: {a: {match: A, ask: B}}\n",
 	)
 	root := filepath.Dir(filepath.Dir(docs))
 	config, err := Load(docs)

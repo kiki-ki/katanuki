@@ -64,6 +64,17 @@
       ],
       "message": "2 of 3 places use \"ユーザー\"",
       "rule": "style.spelling"
+    },
+    {
+      "file": "-",
+      "line": 10,
+      "column": 3,
+      "action": "suggest",
+      "text": "参照する",
+      "suggestions": [
+        "見る"
+      ],
+      "rule": "suggest-one"
     }
   ]
 }

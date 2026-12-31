@@ -3,7 +3,6 @@ package rule
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -35,7 +34,7 @@ func lookup(rules []Rule, id string) *Rule {
 func TestLoad(t *testing.T) {
 	config, err := Load(project(t,
 		File, `
-version: 1
+version: 2
 extends: [standard, shared.yaml]
 rules:
   verbose-okonau: {match: <action>を行う, replace: <action>をする}
@@ -43,13 +42,13 @@ rules:
   shared-off: false
   login:
     match: サインインする
-    replace: [ログインする, 入る]
+    suggest: [ログインする, 入る]
     except: シングルサインインする
     examples:
       - {from: サインインした, to: ログインした}
 `,
 		"shared.yaml", `
-version: 1
+version: 2
 rules:
   soon: {match: 早めに, ask: いつまでか}
   shared-off: {match: 右, replace: 左}
@@ -57,7 +56,7 @@ rules:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r := lookup(config.Rules, "verbose-okonau"); r == nil || !slices.Equal(r.Replace, []string{"<action>をする"}) {
+	if r := lookup(config.Rules, "verbose-okonau"); r == nil || r.Replace != "<action>をする" {
 		t.Errorf("not replaced: %+v", r)
 	}
 	for _, id := range []string{"verbose-jisshi", "shared-off"} {
@@ -72,13 +71,13 @@ rules:
 		t.Errorf("shared file: %+v", r)
 	}
 	r := lookup(config.Rules, "login")
-	if r == nil || len(r.Replace) != 2 || len(r.Except) != 1 || r.Examples[0] != (Example{"サインインした", "ログインした"}) || !strings.HasSuffix(r.Place.String(), File+":8") {
+	if r == nil || len(r.Suggest) != 2 || len(r.Except) != 1 || r.Examples[0] != (Example{"サインインした", "ログインした"}) || !strings.HasSuffix(r.Place.String(), File+":8") {
 		t.Errorf("got %+v", r)
 	}
 }
 
 func TestLoadPresetsTogether(t *testing.T) {
-	config, err := Load(project(t, File, "version: 1\nextends: [standard, vague]\n"))
+	config, err := Load(project(t, File, "version: 2\nextends: [standard, vague]\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,8 +90,8 @@ func TestLoadPresetsTogether(t *testing.T) {
 
 func TestLoadStyle(t *testing.T) {
 	config, err := Load(project(t,
-		File, "version: 1\nextends: [standard, shared.yaml]\nstyle:\n  tone: false\n",
-		"shared.yaml", "version: 1\nstyle: {max-sentence-length: 80}\n",
+		File, "version: 2\nextends: [standard, shared.yaml]\nstyle:\n  tone: false\n",
+		"shared.yaml", "version: 2\nstyle: {max-sentence-length: 80}\n",
 	))
 	if err != nil {
 		t.Fatal(err)
@@ -113,38 +112,41 @@ func TestLoadWithoutFile(t *testing.T) {
 }
 
 func TestErrors(t *testing.T) {
-	const a = "version: 1\nrules:\n  a: "
+	const a = "version: 2\nrules:\n  a: "
 	for text, want := range map[string]Error{
-		"":                                                 {Message: "write version: 1"},
-		"rules: {}":                                        {Message: "write version: 1 at the top"},
-		"\nversion: 2":                                     {Place: Place{Line: 2}, Message: "write version: 1"},
-		"version: 1\nrule:\n  a: b":                        {Place: Place{Line: 2}, Message: `unknown field "rule"`},
-		"version: 1\nstyle:\n  length:\n    80":            {Place: Place{Line: 3}, Message: `unknown field "length" in style`},
-		"version: 1\nextends:":                             {Place: Place{Line: 2}, Message: "write a string"},
-		"version: 1":                                       {Message: "no rules"},
-		"version: 1\nignore: '['":                          {Place: Place{Line: 2}, Message: "cannot read the pattern"},
-		"- version: 1":                                     {Place: Place{Line: 1}, Message: "write fields"},
-		"version: 1\nrule: {}":                             {Place: Place{Line: 2}, Message: `unknown field "rule"`},
-		"version: 1\nversion: 1":                           {Place: Place{Line: 2}, Message: `duplicate field "version"`},
-		"version: 1\nrules: []":                            {Place: Place{Line: 2}, Message: "write rules as"},
-		"version: 1\nrules: a: b":                          {Place: Place{Line: 2}, Message: "mapping values"},
-		"version: 1\nextends: " + File:                     {Message: "extends refers back"},
-		"version: 1\nstyle: auto":                          {Place: Place{Line: 2}, Message: "write style as"},
-		"version: 1\nstyle:\n  length: 80":                 {Place: Place{Line: 3}, Message: `unknown field "length" in style`},
-		"version: 1\nstyle:\n  tone: other":                {Place: Place{Line: 3}, Rule: "style.tone", Message: "write auto, polite or plain"},
-		"version: 1\nstyle:\n  spelling: true":             {Place: Place{Line: 3}, Rule: "style.spelling", Message: "write auto"},
-		"version: 1\nstyle:\n  repeat-tari: False":         {Place: Place{Line: 3}, Rule: "style.repeat-tari", Message: "write true"},
-		"version: 1\nstyle:\n  max-sentence-length: 0":     {Place: Place{Line: 3}, Rule: "style.max-sentence-length", Message: "write an integer"},
-		"version: 1\nrules:\n  用語: {match: A, replace: B}": {Place: Place{Line: 3}, Rule: "用語", Message: "write the ID"},
+		"":                                                 {Message: "write version: 2"},
+		"rules: {}":                                        {Message: "write version: 2 at the top"},
+		"\nversion: 3":                                     {Place: Place{Line: 2}, Message: "write version: 2"},
+		"rule: {}\nversion: 1":                             {Place: Place{Line: 2}, Message: "version 1 is no longer read; write a list in replace as suggest"},
+		"version: 2\nrule:\n  a: b":                        {Place: Place{Line: 2}, Message: `unknown field "rule"`},
+		"version: 2\nstyle:\n  length:\n    80":            {Place: Place{Line: 3}, Message: `unknown field "length" in style`},
+		"version: 2\nextends:":                             {Place: Place{Line: 2}, Message: "write a string"},
+		"version: 2":                                       {Message: "no rules"},
+		"version: 2\nignore: '['":                          {Place: Place{Line: 2}, Message: "cannot read the pattern"},
+		"- version: 2":                                     {Place: Place{Line: 1}, Message: "write fields"},
+		"version: 2\nrule: {}":                             {Place: Place{Line: 2}, Message: `unknown field "rule"`},
+		"version: 2\nversion: 2":                           {Place: Place{Line: 2}, Message: `duplicate field "version"`},
+		"version: 2\nrules: []":                            {Place: Place{Line: 2}, Message: "write rules as"},
+		"version: 2\nrules: a: b":                          {Place: Place{Line: 2}, Message: "mapping values"},
+		"version: 2\nextends: " + File:                     {Message: "extends refers back"},
+		"version: 2\nstyle: auto":                          {Place: Place{Line: 2}, Message: "write style as"},
+		"version: 2\nstyle:\n  length: 80":                 {Place: Place{Line: 3}, Message: `unknown field "length" in style`},
+		"version: 2\nstyle:\n  tone: other":                {Place: Place{Line: 3}, Rule: "style.tone", Message: "write auto, polite or plain"},
+		"version: 2\nstyle:\n  spelling: true":             {Place: Place{Line: 3}, Rule: "style.spelling", Message: "write auto"},
+		"version: 2\nstyle:\n  repeat-tari: False":         {Place: Place{Line: 3}, Rule: "style.repeat-tari", Message: "write true"},
+		"version: 2\nstyle:\n  max-sentence-length: 0":     {Place: Place{Line: 3}, Rule: "style.max-sentence-length", Message: "write an integer"},
+		"version: 2\nrules:\n  用語: {match: A, replace: B}": {Place: Place{Line: 3}, Rule: "用語", Message: "write the ID"},
 
-		a + "false":                           {Place: Place{Line: 3}, Rule: "a", Message: "there is no such rule"},
-		a + "b":                               {Place: Place{Line: 3}, Rule: "a", Message: "write match and replace"},
-		a + "{replace: B}":                    {Place: Place{Line: 3}, Rule: "a", Message: "match is missing"},
-		a + "{match: A}":                      {Place: Place{Line: 3}, Rule: "a", Message: "write either replace or ask"},
-		a + "{match: A, replace: B, ask: C}":  {Place: Place{Line: 3}, Rule: "a", Message: "write either replace or ask"},
-		a + "\n    match: A\n    replace: ''": {Place: Place{Line: 5}, Rule: "a", Message: "write a string"},
-		a + "\n    match: A\n    exept: C":    {Place: Place{Line: 5}, Rule: "a", Message: `unknown field "exept"`},
-		a + "{match: A, replace: \"B\\nC\"}":  {Place: Place{Line: 3}, Rule: "a", Message: "match, replace and except cannot"},
+		a + "false":                                                {Place: Place{Line: 3}, Rule: "a", Message: "there is no such rule"},
+		a + "b":                                                    {Place: Place{Line: 3}, Rule: "a", Message: "write match and replace"},
+		a + "{replace: B}":                                         {Place: Place{Line: 3}, Rule: "a", Message: "match is missing"},
+		a + "{match: A}":                                           {Place: Place{Line: 3}, Rule: "a", Message: "write one of replace, suggest or ask"},
+		a + "{match: A, replace: B, ask: C}":                       {Place: Place{Line: 3}, Rule: "a", Message: "write one of replace, suggest or ask"},
+		a + "{match: A, suggest: B, ask: C}":                       {Place: Place{Line: 3}, Rule: "a", Message: "write one of replace, suggest or ask"},
+		a + "{match: A, replace: [B]}":                             {Place: Place{Line: 3}, Rule: "a", Message: "write one wording in replace; use suggest"},
+		a + "\n    match: A\n    replace: ''":                      {Place: Place{Line: 5}, Rule: "a", Message: "write a string"},
+		a + "\n    match: A\n    exept: C":                         {Place: Place{Line: 5}, Rule: "a", Message: `unknown field "exept"`},
+		a + "{match: A, replace: \"B\\nC\"}":                       {Place: Place{Line: 3}, Rule: "a", Message: "match, replace, suggest and except cannot"},
 		a + "{match: A, replace: B, examples: [{form: A, to: B}]}": {Place: Place{Line: 3}, Rule: "a", Message: `unknown field "form"`},
 		a + "{match: A, replace: B}\n  a: {match: C, replace: D}":  {Place: Place{Line: 4}, Rule: "a", Message: "another rule has the same ID"},
 	} {
@@ -162,7 +164,7 @@ func TestErrors(t *testing.T) {
 }
 
 func TestMissingFile(t *testing.T) {
-	_, err := Load(project(t, File, "version: 1\nextends: missing.yaml"))
+	_, err := Load(project(t, File, "version: 2\nextends: missing.yaml"))
 	if err == nil || filepath.Base(AsError(err).File) != "missing.yaml" {
 		t.Errorf("got %v", err)
 	}

@@ -61,7 +61,7 @@ func TestRuleDecidesTheSpelling(t *testing.T) {
 	} {
 		e, err := New(a, []rule.Rule{
 			{ID: "style.spelling", Style: rule.Style{Spelling: true}},
-			{ID: "term-user", Match: []string{tt.match}, Replace: []string{tt.replace}},
+			{ID: "term-user", Match: []string{tt.match}, Replace: tt.replace},
 		})
 		if err != nil {
 			t.Fatal(err)

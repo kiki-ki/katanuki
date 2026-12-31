@@ -17,7 +17,7 @@ import (
 
 const File = "katanuki.yaml"
 
-const version = 1
+const version = 2
 
 type Config struct {
 	Rules  []Rule

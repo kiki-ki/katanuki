@@ -22,6 +22,10 @@ func newEngine(t *testing.T, inline ...string) *Engine {
 			rules = append(rules, rule.Rule{Match: []string{match}, Ask: ask})
 			continue
 		}
+		if match, list, ok := strings.Cut(s, ": ["); ok {
+			rules = append(rules, rule.Rule{Match: []string{match}, Suggest: strings.Split(strings.TrimSuffix(list, "]"), ", ")})
+			continue
+		}
 		r, err := rule.ParseInline(s)
 		if err != nil {
 			t.Fatal(err)

@@ -52,7 +52,7 @@ func TestSpacingWithUnclosedQuotation(t *testing.T) {
 
 func TestSpacingNextToAnotherFix(t *testing.T) {
 	e, err := New(newEngine(t).analyzer, []rule.Rule{
-		{ID: "api", Match: []string{"APIを"}, Replace: []string{"CLIを"}},
+		{ID: "api", Match: []string{"APIを"}, Replace: "CLIを"},
 		{ID: "style.spacing", Style: rule.Style{Spacing: rule.Always}},
 	})
 	if err != nil {

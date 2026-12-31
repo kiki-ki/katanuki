@@ -63,7 +63,7 @@ katanuki find '確認する' docs/             # 活用も含めて探す
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/kiki-ki/katanuki/main/katanuki.schema.json
-version: 1
+version: 2
 extends: standard
 
 style:
@@ -78,7 +78,7 @@ rules:
 
   term-progress: # 候補を示す
     match: 進捗する
-    replace: [はかどる, 順調に進む]
+    suggest: [はかどる, 順調に進む]
 
   vague-tekigi: # 書き手に質問する
     match: 適宜
@@ -113,7 +113,7 @@ ignore: ["**/CHANGELOG.md", docs/generated]
 
 ## 制約
 
-- 意味は判断しない。文脈で意味が変わる言い換えは、`replace` に候補を複数書く
+- 意味は判断しない。文脈で意味が変わる言い換えは、`suggest` に候補を書く
 - 単語の区切りを誤ることがある。`fix` の後は差分を読む
 - 「来る」のような不規則な動詞には、自動では直さない
 - 内蔵の辞書は差し替えられない

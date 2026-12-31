@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -13,7 +14,8 @@ import (
 type Rule struct {
 	ID       string
 	Match    []string
-	Replace  []string
+	Replace  string
+	Suggest  []string
 	Ask      string
 	Except   []string
 	Examples []Example
@@ -28,21 +30,37 @@ func (r Rule) String() string {
 	if r.Style != (Style{}) {
 		return r.Style.String()
 	}
-	to := strings.Join(r.Replace, " / ")
-	if r.Ask != "" {
+	to := r.Replace
+	switch {
+	case len(r.Suggest) > 0:
+		to = "suggest: " + strings.Join(r.Suggest, " / ")
+	case r.Ask != "":
 		to = "ask: " + r.Ask
 	}
 	return strings.Join(r.Match, " / ") + " -> " + to
 }
 
+func (r Rule) Candidates() []string {
+	if r.Replace != "" {
+		return []string{r.Replace}
+	}
+	return r.Suggest
+}
+
 func (r Rule) validate() error {
+	ways := 0
+	for _, written := range []bool{r.Replace != "", len(r.Suggest) > 0, r.Ask != ""} {
+		if written {
+			ways++
+		}
+	}
 	switch {
 	case len(r.Match) == 0:
 		return errors.New("match is missing")
-	case (len(r.Replace) == 0) == (r.Ask == ""):
-		return errors.New("write either replace or ask")
-	case strings.Contains(strings.Join(slices.Concat(r.Match, r.Replace, r.Except), ""), "\n"):
-		return errors.New("match, replace and except cannot contain a line break")
+	case ways != 1:
+		return errors.New("write one of replace, suggest or ask")
+	case strings.Contains(strings.Join(slices.Concat(r.Match, r.Candidates(), r.Except), ""), "\n"):
+		return errors.New("match, replace, suggest and except cannot contain a line break")
 	}
 	return nil
 }
@@ -60,6 +78,13 @@ func readTexts(n *yaml.Node) ([]string, error) {
 		return nil, at(n, "the list is empty")
 	}
 	return readList(n, readText)
+}
+
+func readReplace(n *yaml.Node) (string, error) {
+	if n.Kind == yaml.SequenceNode {
+		return "", at(n, "write one wording in replace; use suggest for a list of candidates")
+	}
+	return readText(n)
 }
 
 func isFalse(n *yaml.Node) bool { return n.Tag == "!!bool" && n.Value == "false" }
@@ -131,16 +156,13 @@ func readFile(n *yaml.Node) (f file, err error) {
 	if n.Kind != yaml.MappingNode {
 		return f, at(n, "write fields such as version, extends and rules")
 	}
-	versioned := false
+	if err := checkVersion(n); err != nil {
+		return f, err
+	}
 	err = eachField(n, func(key, value *yaml.Node) (err error) {
 		var own []Rule
 		switch key.Value {
 		case "version":
-			var v int
-			if value.Decode(&v) != nil || v != version {
-				err = at(value, "write version: %d", version)
-			}
-			versioned = true
 		case "extends":
 			f.extends, err = readTexts(value)
 		case "ignore":
@@ -155,10 +177,28 @@ func readFile(n *yaml.Node) (f file, err error) {
 		f.rules = append(f.rules, own...)
 		return err
 	})
-	if err == nil && !versioned {
-		err = errNoVersion
-	}
 	return f, err
+}
+
+func checkVersion(n *yaml.Node) error {
+	for i := 0; i < len(n.Content); i += 2 {
+		if n.Content[i].Value != "version" {
+			continue
+		}
+		value := n.Content[i+1]
+		if value.Tag != "!!int" {
+			return at(value, "write version: %d", version)
+		}
+		switch value.Value {
+		case strconv.Itoa(version):
+			return nil
+		case "1":
+			return at(value, "version 1 is no longer read; write a list in replace as suggest, write except in the base form, then set version: %d", version)
+		default:
+			return at(value, "write version: %d", version)
+		}
+	}
+	return errNoVersion
 }
 
 var id = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -198,7 +238,9 @@ func parseRule(n *yaml.Node) (r Rule, err error) {
 		case "match":
 			r.Match, err = readTexts(value)
 		case "replace":
-			r.Replace, err = readTexts(value)
+			r.Replace, err = readReplace(value)
+		case "suggest":
+			r.Suggest, err = readTexts(value)
 		case "ask":
 			r.Ask, err = readText(value)
 		case "except":
@@ -206,7 +248,7 @@ func parseRule(n *yaml.Node) (r Rule, err error) {
 		case "examples":
 			r.Examples, err = readList(value, readExample)
 		default:
-			err = at(key, "unknown field %s; use match, replace, ask, except or examples", Quote(key.Value))
+			err = at(key, "unknown field %s; use match, replace, suggest, ask, except or examples", Quote(key.Value))
 		}
 		return err
 	})
@@ -222,7 +264,7 @@ func ParseInline(s string) (Rule, error) {
 		return Rule{}, fmt.Errorf("write the rule as '確認する: 確かめる', not %s", Quote(s))
 	}
 	pair := doc.Content[0].Content
-	replace, err := readTexts(pair[1])
+	replace, err := readReplace(pair[1])
 	if err != nil {
 		return Rule{}, errors.New(AsError(err).Message)
 	}
