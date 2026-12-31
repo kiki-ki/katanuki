@@ -18,7 +18,7 @@ const guide = `# katanuki
 
 1. 規則に沿って書く
 2. katanuki check --changed ファイル を実行する。style.spelling が有効なら、文書のフォルダーごと渡す。ファイルにしない文は katanuki check - に渡す
-3. 出力の最後に出る直し方に従い、もう一度 check する。直さなかった指摘は、理由をユーザーに伝える
+3. 指摘に対応し、もう一度 check する。直さなかった指摘は、理由をユーザーに伝える
 
 指摘を消すためだけに、ignore でファイルを検査から外さない。
 
@@ -28,7 +28,7 @@ const guide = `# katanuki
 
 var released = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
-const usage = `katanuki is a linter that proofreads Japanese text.
+var usage = fmt.Sprintf(`katanuki is a linter that proofreads Japanese text.
 
 Usage:
   katanuki check FILE...        show what breaks the rules
@@ -48,10 +48,12 @@ Options for check, fix and find:
   --changed-since main       look only at lines changed since the branch left main
   --json                     print {"findings": [...]}, or {"error": {...}}, as JSON
 
+Kinds of findings:
+%s
 Exit codes: 0 for no findings, 1 for findings, 2 for an error. find exits with 0 when it finds the word.
 
 Agents: run katanuki --skill first if you have not read the guide.
-`
+`, describeKinds())
 
 type app struct {
 	in       io.Reader

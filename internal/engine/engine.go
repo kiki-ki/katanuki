@@ -15,6 +15,7 @@ type Action string
 
 const (
 	Fix     Action = "fix"
+	Fixed   Action = "fixed"
 	Suggest Action = "suggest"
 	Ask     Action = "ask"
 	Revise  Action = "revise"
@@ -193,15 +194,16 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 	return f, err
 }
 
-func Apply(source string, found []Finding) (string, int) {
-	n := 0
+func Apply(source string, found []Finding) (after string, applied []Finding) {
 	for _, f := range slices.Backward(found) {
 		if f.Action == Fix {
 			source = source[:f.Start] + f.Suggestions[0] + source[f.End:]
-			n++
+			f.Action = Fixed
+			applied = append(applied, f)
 		}
 	}
-	return source, n
+	slices.Reverse(applied)
+	return source, applied
 }
 
 func Position(source string, at int) (line, column int) {

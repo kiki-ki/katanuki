@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/kiki-ki/katanuki/internal/engine"
@@ -23,14 +24,70 @@ type result struct {
 	Rule        string        `json:"rule,omitempty"`
 }
 
-func print(w io.Writer, results []result, asJSON bool) error {
-	if asJSON {
-		return printJSON(w, map[string][]result{"findings": results})
+var kinds = []struct {
+	action  engine.Action
+	meaning string
+}{
+	{engine.Fixed, "corrected by katanuki fix"},
+	{engine.Fix, "has one safe correction, which katanuki fix makes"},
+	{engine.Suggest, "may be better in other words; the context decides"},
+	{engine.Revise, "needs the whole sentence rewritten with the same meaning"},
+	{engine.Ask, "lacks something that only the writer knows"},
+}
+
+func describeKinds() (lines string) {
+	for _, k := range kinds {
+		lines += fmt.Sprintf("  %-9s %s\n", k.action, k.meaning)
 	}
-	for _, r := range results {
-		fmt.Fprintln(w, r)
+	return lines
+}
+
+type outcome struct{ fixed, left []result }
+
+func merge(outcomes []outcome) outcome {
+	total := outcome{left: []result{}}
+	for _, o := range outcomes {
+		total.fixed = append(total.fixed, o.fixed...)
+		total.left = append(total.left, o.left...)
+	}
+	return total
+}
+
+func (a *app) show(command string, o outcome, files int) error {
+	if a.asJSON {
+		return printJSON(a.report, map[string][]result{"findings": o.left})
+	}
+	for _, r := range o.fixed {
+		fmt.Fprintln(a.err, r)
+	}
+	for _, r := range o.left {
+		fmt.Fprintln(a.report, r)
+	}
+	if command != "find" {
+		fmt.Fprintln(a.err, o.summary(files))
 	}
 	return nil
+}
+
+func (o outcome) summary(files int) string {
+	counts := map[engine.Action]int{}
+	for _, r := range slices.Concat(o.fixed, o.left) {
+		counts[r.Action]++
+	}
+	if len(counts) == 0 {
+		unit := "files"
+		if files == 1 {
+			unit = "file"
+		}
+		return fmt.Sprintf("🍬 Clean cut! No findings in %d %s.", files, unit)
+	}
+	line := "summary:"
+	for _, k := range kinds {
+		if n := counts[k.action]; n > 0 {
+			line += fmt.Sprintf(" %s=%d", k.action, n)
+		}
+	}
+	return line
 }
 
 func printJSON(w io.Writer, value any) error {
@@ -82,14 +139,4 @@ func shorten(r result) string {
 		return string(text[:shownLength]) + "..."
 	}
 	return r.Text
-}
-
-var nextSteps = []struct {
-	action engine.Action
-	step   string
-}{
-	{engine.Fix, "run katanuki fix"},
-	{engine.Suggest, "read the context and pick one; if none fits, leave it"},
-	{engine.Revise, "rewrite without changing the meaning; if that reads worse, leave it"},
-	{engine.Ask, "rewrite to answer the question; if the document does not say, ask the writer instead of guessing"},
 }
