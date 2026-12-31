@@ -7,9 +7,7 @@
 **日本語の文章を校正するリンター。**<br>
 *A linter that proofreads Japanese text.*
 
-冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所では候補や質問を示す。
-
-名前は、板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
+冗長な表現、用語の揺れ、長すぎる文を検出する。確実な箇所は自動で修正し、判断が必要な箇所では候補や質問を示す。名前は、板菓子を針でくり抜く縁日の遊び「[型抜き](https://ja.wikipedia.org/wiki/カタヌキ)」に由来する。
 
 ```console
 $ cat guide.md
@@ -28,8 +26,6 @@ $ cat guide.md
 まず最初に、設定を確認してください。
 ```
 
-指摘の種類によって、動作が異なる。
-
 | 指摘 | 対象 | 動作 |
 |---|---|---|
 | `fix` | 修正が一意に決まる箇所 | 自動で修正する |
@@ -42,6 +38,7 @@ $ cat guide.md
 - **活用形に対応**: 基本形で書いた規則が、活用形にも一致する
 - **本文だけを検査**: Markdown のコードや URL、かぎ括弧の中は対象にしない
 - **高速**: 日本語文書 660 ファイルを 2 秒以内に検査する（8 コアの Mac）
+- **パイプラインに対応**: 標準入力の文章を検査し、修正結果を標準出力に返す
 - **単一バイナリ**: 辞書と標準の規則を内蔵する
 
 ## インストール
@@ -61,28 +58,38 @@ go install github.com/kiki-ki/katanuki/cmd/katanuki@latest
 
 バイナリは [Releases](https://github.com/kiki-ki/katanuki/releases) でも配布している。
 
+### Claude Code のプラグイン
+
+`katanuki` コマンドの導入後に追加する。「校正して」と頼むと、エージェントが katanuki で文章を校正する。
+
+```
+/plugin marketplace add kiki-ki/katanuki
+/plugin install katanuki@katanuki
+```
+
 ## 使い方
 
 ```sh
-katanuki check docs/            # 検査する
-katanuki check --changed docs/  # git で変更した行だけを検査する
-katanuki fix docs/              # 自動で修正する
-katanuki find '確認する' docs/  # 活用形も含めて検索する
+# 文書を検査する
+katanuki check docs/
+
+# git の差分だけを検査する
+katanuki check --changed docs/
+
+# 確実な箇所を修正する
+katanuki fix docs/
+
+# 活用形を含めて検索する
+katanuki find '確認する' docs/
+
+# クリップボードの文章を修正する（macOS）
+pbpaste | katanuki fix - | pbcopy
+
+# エージェント向けの手順と、有効な規則を出力する
+katanuki --skill
 ```
 
 すべてのオプションは `katanuki --help` で確認できる。
-
-### Slack やメールの文面
-
-macOS では、クリップボードの文章をそのまま修正できる。
-
-```sh
-pbpaste | katanuki fix - | pbcopy
-```
-
-### エージェント
-
-`katanuki --skill` が、エージェント向けの手順と、プロジェクトで有効な規則を出力する。
 
 ## 規則
 

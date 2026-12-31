@@ -1,0 +1,12 @@
+{
+  "name": "katanuki",
+  "owner": {
+    "name": "kiki-ki"
+  },
+  "plugins": [
+    {
+      "name": "katanuki",
+      "source": "./"
+    }
+  ]
+}
