@@ -184,21 +184,30 @@ func risk(ts []morph.Token, m match, output string) string {
 	return ""
 }
 
-func isComma(t morph.Token) bool { return t.Surface == "、" || t.Surface == "，" }
+func isComma(t morph.Token) bool {
+	return slices.Contains([]string{"、", "，", "､", ","}, t.Surface)
+}
 
 func closesBracket(t morph.Token) bool {
 	last, _ := utf8.DecodeLastRuneInString(t.Surface)
-	return unicode.In(last, unicode.Pe, unicode.Pf) || last == '"'
+	return unicode.In(last, unicode.Pe, unicode.Pf) || last == '"' || last == '\''
 }
 
 func continuesAfterComma(before []morph.Token) bool {
 	if len(before) == 0 {
 		return false
 	}
-	last := before[len(before)-1]
-	namesAction := last.Class == morph.Verb && last.Form == morph.Continuative && len(before) > 1 && before[len(before)-2].Surface == "の"
-	return namesAction || last.EndsClause() ||
-		last.Class == morph.Particle && !last.IsConjunctiveParticle() && slices.Contains([]string{"の", "と", "や", "とか", "やら"}, last.Surface)
+	last, rest := before[len(before)-1], before[:len(before)-1]
+	switch last.Class {
+	case morph.Adnominal:
+		return true
+	case morph.Conjunction:
+		return len(rest) > 0 && (rest[len(rest)-1].IsNoun() || isComma(rest[len(rest)-1]))
+	case morph.Particle:
+		return !last.IsConjunctiveParticle() && slices.Contains([]string{"の", "と", "や", "か", "とか", "やら"}, last.Surface)
+	}
+	namesAction := last.Class == morph.Verb && last.Form == morph.Continuative && len(rest) > 0 && rest[len(rest)-1].Surface == "の"
+	return namesAction || last.EndsClause() || closesBracket(last)
 }
 
 func takesAdnominal(matched []morph.Token) bool {
