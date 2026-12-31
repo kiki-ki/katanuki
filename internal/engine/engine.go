@@ -83,7 +83,8 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 	var found []Finding
 	var sentences []sentence
 	var spaces []gap
-	for _, b := range doc.Blocks(source, markdown) {
+	blocks := doc.Blocks(source, markdown)
+	for _, b := range blocks {
 		ts, err := e.analyze(b.Text)
 		if err != nil {
 			return nil, err
@@ -128,11 +129,14 @@ func (e *Engine) Check(source string, markdown bool) ([]Finding, error) {
 		}
 	}
 	for _, r := range e.styles {
-		if r.Style.Spacing != "" {
+		switch {
+		case r.Style.Spacing != "":
 			found = append(found, checkSpacing(source, spaces, r, found)...)
-			continue
+		case r.Style.FullWidthKana:
+			found = append(found, checkWidth(source, blocks, r, found)...)
+		default:
+			found = append(found, checkStyle(source, sentences, r)...)
 		}
-		found = append(found, checkStyle(source, sentences, r)...)
 	}
 	slices.SortStableFunc(found, func(a, b Finding) int { return cmp.Compare(a.Start, b.Start) })
 	return found, nil
@@ -192,6 +196,10 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 		f.Action = Fix
 	}
 	return f, err
+}
+
+func overlapsFix(found []Finding, start, end int) bool {
+	return slices.ContainsFunc(found, func(f Finding) bool { return f.Action == Fix && f.Start < end && f.End > start })
 }
 
 func Apply(source string, found []Finding) (after string, applied []Finding) {

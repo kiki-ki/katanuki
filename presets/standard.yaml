@@ -5,6 +5,7 @@ version: 2
 # https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf
 
 style:
+  full-width-kana: true # JTF日本語標準スタイルガイド 2.1.5 https://www.jtf.jp/pdf/jtf_style_guide.pdf
   tone: auto # Ⅲ-1 イ
   max-sentence-length: 80 # Ⅲ-3 ア（目安は 50～60 字）
 

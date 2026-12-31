@@ -15,6 +15,7 @@ type Style struct {
 	RepeatTari        bool
 	Spacing           Spacing
 	Spelling          bool
+	FullWidthKana     bool
 }
 
 type Tone string
@@ -66,6 +67,9 @@ func (s Style) String() string {
 	if s.Spelling {
 		return "the spelling used most in the files that are checked together"
 	}
+	if s.FullWidthKana {
+		return "full-width kana and punctuation"
+	}
 	return fmt.Sprintf("up to %d characters", s.MaxSentenceLength)
 }
 
@@ -76,8 +80,8 @@ func readStyles(n *yaml.Node) (rules []Rule, err error) {
 	err = eachField(n, func(key, value *yaml.Node) (err error) {
 		r := Rule{ID: "style." + key.Value, Place: Place{Line: value.Line}, disabled: isFalse(value)}
 		switch {
-		case !slices.Contains([]string{"tone", "max-sentence-length", "repeat-tari", "spacing", "spelling"}, key.Value):
-			return at(key, "unknown field %s in style; use tone, max-sentence-length, repeat-tari, spacing or spelling", Quote(key.Value))
+		case !slices.Contains([]string{"tone", "max-sentence-length", "repeat-tari", "spacing", "spelling", "full-width-kana"}, key.Value):
+			return at(key, "unknown field %s in style; use tone, max-sentence-length, repeat-tari, spacing, spelling or full-width-kana", Quote(key.Value))
 		case r.disabled:
 		case key.Value == "tone":
 			r.Style.Tone, err = readTone(value)
@@ -87,6 +91,8 @@ func readStyles(n *yaml.Node) (rules []Rule, err error) {
 			r.Style.Spacing, err = readSpacing(value)
 		case key.Value == "spelling":
 			r.Style.Spelling, err = readAuto(value)
+		case key.Value == "full-width-kana":
+			r.Style.FullWidthKana, err = readOn(value)
 		default:
 			r.Style.MaxSentenceLength, err = readLimit(value)
 		}

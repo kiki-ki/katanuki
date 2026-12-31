@@ -2,7 +2,6 @@ package engine
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -74,8 +73,7 @@ func checkSpacing(source string, gaps []gap, r rule.Rule, taken []Finding) (foun
 		space = " "
 	}
 	for _, g := range gaps {
-		overlaps := func(f Finding) bool { return f.Action == Fix && f.Start < g.end && f.End > g.start }
-		if g.spacing == want || slices.ContainsFunc(taken, overlaps) || slices.ContainsFunc(found, overlaps) {
+		if g.spacing == want || overlapsFix(taken, g.start, g.end) || overlapsFix(found, g.start, g.end) {
 			continue
 		}
 		found = append(found, Finding{

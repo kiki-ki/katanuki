@@ -24,7 +24,7 @@ var (
 	rule     = regexp.MustCompile(`^\s*(?:=+|-{2,}|[-*_](?:\s*[-*_]){2,})\s*$`)
 
 	code = regexp.MustCompile("`+[^`\n]+`+")
-	url  = regexp.MustCompile(`^https?://[^\s)>」）。、]+`)
+	url  = regexp.MustCompile(`^https?://[^\s)>」）。、｣｡､]+`)
 	// goldmark leaves ** between punctuation and Japanese as text, though the writer meant it as markup.
 	mark = regexp.MustCompile(`^(?:\*{1,3}|__|~~|\[\^[^\]\n]+\]|\{#[^}\n]*\})`)
 )
@@ -168,9 +168,9 @@ func (b *builder) words(start, end int, link link) {
 		switch {
 		case b.quotes > 0:
 			switch char {
-			case "「", "『":
+			case "「", "『", "｢":
 				b.quotes++
-			case "」", "』":
+			case "」", "』", "｣":
 				b.quotes--
 			}
 			if b.quotes == 0 {
@@ -178,7 +178,7 @@ func (b *builder) words(start, end int, link link) {
 			} else {
 				b.pieces[len(b.pieces)-1].end = at + size
 			}
-		case char == "「" || char == "『":
+		case char == "「" || char == "『" || char == "｢":
 			b.quotes++
 			b.copy(at, at+size, link)
 			b.replace(span{at + size, at + size, object, link}, Object)

@@ -55,6 +55,10 @@
             { "const": "auto", "description": "同時に検査したファイルの中で多いほう" },
             { "const": false }
           ]
+        },
+        "full-width-kana": {
+          "description": "「ﾃﾞｰﾀ」「｡」のような半角のカタカナと句読点、かぎ括弧、中黒を、全角に修正する",
+          "type": "boolean"
         }
       }
     },

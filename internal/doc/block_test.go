@@ -48,6 +48,8 @@ func TestMarkdown(t *testing.T) {
 		{"a definition of a link", "[手順][]を見る。\n\n[手順]: a.md", []string{"手順を見る。"}},
 		{"a footnote", "使う[^1]。\n\n[^1]: 直す。", []string{"使う。", "直す。"}},
 		{"emphasis next to Japanese", "**「使う」**とは__直す__こと。", []string{"「◇」とは直すこと。"}},
+		{"half-width quotation marks", "｢使う『中』｣と「書く｣。", []string{"｢◇｣と「◇｣。"}},
+		{"a URL before a half-width mark", "https://example.com/a｡次を見る。", []string{"◇｡次を見る。"}},
 		{"brackets", "[保存] を押す。", []string{"[保存] を押す。"}},
 		{"a template", "図{{< ref \"a}b\" >}}と{% raw %}を見る。", []string{"図◇と◇を見る。"}},
 		{"a template over two lines", "図は{{< figure\ntitle=\"新しい図\" >}}です。", []string{"図は◇◇です。"}},
