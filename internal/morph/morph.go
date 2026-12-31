@@ -2,6 +2,7 @@ package morph
 
 import (
 	"embed"
+	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -81,7 +82,13 @@ func inflectingClass(t Token) string {
 
 type Analyzer struct{ tagger mecab.MeCab }
 
-func New() (*Analyzer, error) {
+func New() (a *Analyzer, err error) {
+	// The engine panics when it cannot reserve address space, about 8 GB, as under ulimit -v.
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("cannot start MeCab: %v", r)
+		}
+	}()
 	tagger, err := mecab.NewFS(dictionary, map[string]string{"dicdir": "unidic"})
 	if err != nil {
 		return nil, err
