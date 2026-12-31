@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/kiki-ki/katanuki/compare/v0.4.0...v0.5.0) (2026-12-31)
+
+
+### Features
+
+* add style.spelling to find words written in more than one way ([#57](https://github.com/kiki-ki/katanuki/issues/57)) ([@kiki-ki](https://github.com/kiki-ki)) ([314fc57](https://github.com/kiki-ki/katanuki/commit/314fc57ef2dfce855a24b89e3aed4de3395a04e5))
+* check the spacing between Japanese and Latin letters ([#59](https://github.com/kiki-ki/katanuki/issues/59)) ([@kiki-ki](https://github.com/kiki-ki)) ([f3fa000](https://github.com/kiki-ki/katanuki/commit/f3fa000a79c7d6718332c23091fb8a8bbc1402b4))
+* let a project leave out files ([#55](https://github.com/kiki-ki/katanuki/issues/55)) ([@kiki-ki](https://github.com/kiki-ki)) ([5250ef0](https://github.com/kiki-ki/katanuki/commit/5250ef02dcba74ca2e12358a7dfbbad222c8e86f))
+* let the GitHub Action check whole documents ([#56](https://github.com/kiki-ki/katanuki/issues/56)) ([@kiki-ki](https://github.com/kiki-ki)) ([f1c139c](https://github.com/kiki-ki/katanuki/commit/f1c139c6aeb6828c4a996d207f2af302cf86c8be))
+
+
+### Performance Improvements
+
+* check many files faster and with less memory ([#61](https://github.com/kiki-ki/katanuki/issues/61)) ([@kiki-ki](https://github.com/kiki-ki)) ([9c6251e](https://github.com/kiki-ki/katanuki/commit/9c6251ebed189b0f1a4298691472086261713c8d))
+
 ## [0.4.0](https://github.com/kiki-ki/katanuki/compare/v0.3.0...v0.4.0) (2026-12-29)
 
 
