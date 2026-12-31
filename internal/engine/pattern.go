@@ -36,6 +36,7 @@ type pattern struct {
 	from         []element
 	to           []target
 	spellingOnly bool
+	kanaOnly     bool
 }
 
 var (
@@ -106,6 +107,7 @@ func (e *Engine) compile(r rule.Rule, wording string) (pattern, error) {
 		}
 		p.to = append(p.to, t)
 	}
+	p.kanaOnly = p.respellsInKana()
 	return p, nil
 }
 
@@ -191,7 +193,10 @@ type match struct {
 
 func (p *pattern) match(ts []morph.Token, i int) (match, bool) {
 	m := match{pattern: p, start: i}
-	if only := p.from[0].word; len(p.from) == 1 && only.POS == "形容詞" && isNegative(only) && negatesPredicate(ts, i) {
+	if p.kanaOnly && inKanjiUse(ts, i) {
+		return m, false
+	}
+	if only := p.from[0].word; len(p.from) == 1 && !p.kanaOnly && only.POS == "形容詞" && isNegative(only) && negatesPredicate(ts, i) {
 		return m, false
 	}
 	var walk func(e, i int) bool

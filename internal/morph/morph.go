@@ -45,8 +45,10 @@ func (t Token) IsFormalNoun() bool {
 }
 
 func (t Token) TakesSuru() bool {
-	return strings.HasPrefix(t.Detail, "サ変") && !t.madeFromVerb()
+	return t.IsActionNoun() && !t.madeFromVerb()
 }
+
+func (t Token) IsActionNoun() bool { return strings.HasPrefix(t.Detail, "サ変") }
 
 func (t Token) madeFromVerb() bool {
 	last, _ := utf8.DecodeLastRuneInString(t.Surface)

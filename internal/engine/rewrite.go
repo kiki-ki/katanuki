@@ -130,7 +130,7 @@ func risk(ts []morph.Token, m match, output string) string {
 	if i > 0 {
 		prev := ts[i-1]
 		countsTimes := last.Inflects() && slices.Contains([]string{"度", "回", "再度", "毎回"}, prev.Surface)
-		verb := first.POS == "動詞" && !slices.Contains([]string{"為る", "出来る", "下さる"}, first.Lemma)
+		verb := first.POS == "動詞" && !slices.Contains([]string{"為る", "出来る", "下さる", "頂く", "頂ける"}, first.Lemma)
 		touching := prev.End == first.Start && !countsTimes
 		listed := prev.Surface == "・" || prev.Surface == "／" || prev.Surface == "/"
 		nounAndComma := func(k int) bool {

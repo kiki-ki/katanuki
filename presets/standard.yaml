@@ -86,52 +86,29 @@ rules:
     examples:
       - {from: 確認出来ました, to: 確認できました}
 
-  kana-te-kudasaru: # Ⅰ-1(3) ア
-    match: [て下さる, て下さい]
-    replace: てくださる
-    examples:
-      - {from: 見て下さい, to: 見てください}
-      - {from: 見て下さった, to: 見てくださった}
-
-  kana-de-kudasaru: # Ⅰ-1(3) ア
-    match: [で下さる, で下さい]
-    replace: でくださる
-    except: [<noun>で下さる, <noun>で下さい]
+  kana-kudasaru: # Ⅰ-1(3) ア
+    match: 下さる
+    replace: くださる
     examples:
       - {from: 読んで下さい, to: 読んでください}
-      - {from: 読んで下さった, to: 読んでくださった}
 
-  kana-te-itadaku: # Ⅰ-1(3) ア
-    match: て頂く
-    replace: ていただく
+  kana-itadaku: # Ⅰ-1(3) ア
+    match: 頂く
+    replace: いただく
     examples:
       - {from: 見て頂いた, to: 見ていただいた}
 
-  kana-de-itadaku: # Ⅰ-1(3) ア
-    match: で頂く
-    replace: でいただく
-    except: <noun>で頂く
-    examples:
-      - {from: 読んで頂いた, to: 読んでいただいた}
-
-  kana-te-itadakeru: # Ⅰ-1(3) ア
-    match: て頂ける
-    replace: ていただける
+  kana-itadakeru: # Ⅰ-1(3) ア
+    match: 頂ける
+    replace: いただける
     examples:
       - {from: 見て頂けますか, to: 見ていただけますか}
 
-  kana-de-itadakeru: # Ⅰ-1(3) ア
-    match: で頂ける
-    replace: でいただける
-    except: <noun>で頂ける
+  kana-koto: # Ⅰ-1(3) ア
+    match: 事
+    replace: こと
     examples:
-      - {from: 読んで頂けますか, to: 読んでいただけますか}
-
-  kana-suru-koto: # Ⅰ-1(3) ア
-    match: する事
-    replace: すること
-    examples:
-      - {from: 追加する事を推奨する, to: 追加することを推奨する}
+      - {from: 作る事ができる, to: 作ることができる}
 
   kana-tame: # Ⅰ-1(3) ア
     match: 為
@@ -145,6 +122,12 @@ rules:
     except: 有るか無いか
     examples:
       - {from: 必要が無ければ, to: 必要がなければ}
+
+  kana-shikata-nai: # Ⅰ-1(3) ウ
+    match: 仕方無い
+    replace: 仕方ない
+    examples:
+      - {from: 仕方無く止める, to: 仕方なく止める}
 
   double-negative: # Ⅲ-3 コ
     match:
