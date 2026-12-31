@@ -193,6 +193,26 @@ func TestStdin(t *testing.T) {
 	}
 }
 
+func TestJSON(t *testing.T) {
+	want, err := os.ReadFile("testdata/findings.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	useRules(t, `
+version: 1
+rules:
+  fix: {match: 確認する, replace: 確かめる}
+  suggest: {match: 進捗する, replace: [はかどる, 順調に進む]}
+  ask: {match: 適宜, ask: どんなときか}
+style:
+  max-sentence-length: 20
+`)
+	_, got, _ := run(t, "確認した。\n進捗した。\n再確認した。\n適宜直す。\n\nこの文は、決めた長さの上限よりも長いので、二つに分ける。\n", "check", "--json", "-")
+	if got != string(want) {
+		t.Errorf("the output of --json has changed: got %s", got)
+	}
+}
+
 func TestFixChain(t *testing.T) {
 	useRules(t, "version: 1\n")
 	if code, _, _ := run(t, "本文。", "check", "-"); code != 2 {

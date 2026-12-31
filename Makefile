@@ -32,6 +32,10 @@ test: $(DICT)/sys.dic ## run all tests
 bench: $(DICT)/sys.dic ## run the benchmarks
 	@go test -run '^$$' -bench . -benchmem -cpu 1 ./...
 
+.PHONY: fuzz
+fuzz: $(DICT)/sys.dic ## check random text for 30 seconds
+	go test ./internal/engine -run '^$$' -fuzz FuzzCheck -fuzztime 30s
+
 BASE := origin/main
 
 .PHONY: compare
