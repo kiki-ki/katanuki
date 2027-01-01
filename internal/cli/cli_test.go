@@ -462,11 +462,31 @@ style: {tone: polite, max-sentence-length: 80}
 		`: suggest: "参照する" or "閲覧する" -> "見る" [b]` + "\n",
 		`: suggest: "進捗する" -> "はかどる" or "順調に進む" [c]` + "\n",
 		`: ask: "早めに": いつまでか [d]` + "\n",
-		": style: write in です・ます [style.tone]\n",
-		": style: keep sentences within 80 characters [style.max-sentence-length]\n",
+		": revise: write in です・ます [style.tone]\n",
+		": revise: keep sentences within 80 characters [style.max-sentence-length]\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("got %s, want %s", out, want)
+		}
+	}
+}
+
+func TestRulesShowTheActionOfTheirFindings(t *testing.T) {
+	for style, text := range map[string]string{
+		"tone: plain":            "使います。",
+		"max-sentence-length: 5": "とても長い文を書く。",
+		"repeat-tari: true":      "読んだり、書く。",
+		"keep-ra: true":          "食べれる。",
+		"spacing: never":         "Go を使う。",
+		"spelling: auto":         "ユーザーとユーザーとユーザ。",
+		"full-width-kana: true":  "ﾃﾞｰﾀを使う。",
+	} {
+		useRules(t, "version: 2\nstyle: {"+style+"}\n")
+		_, listed, _ := run(t, "", "rules")
+		_, found, _ := run(t, text, "check", "-")
+		action := strings.Split(listed, ": ")[1]
+		if !strings.HasPrefix(found, "-:1:") || strings.Split(found, ": ")[1] != action {
+			t.Errorf("%s: listed as %s, but found as %s", style, action, found)
 		}
 	}
 }

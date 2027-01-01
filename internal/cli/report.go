@@ -157,16 +157,9 @@ func (e entry) String() string {
 }
 
 func describe(r rule.Rule) entry {
-	e := entry{texts: r.Match, candidates: r.Candidates(), note: r.Ask, rule: r.ID}
-	switch {
-	case r.Style != (rule.Style{}):
-		e.kind, e.note = "style", r.Style.String()
-	case r.Ask != "":
-		e.kind = string(engine.Ask)
-	case len(r.Suggest) > 0:
-		e.kind = string(engine.Suggest)
-	default:
-		e.kind = string(engine.Fix)
+	e := entry{kind: string(engine.ActionOf(r)), texts: r.Match, candidates: r.Candidates(), note: r.Ask, rule: r.ID}
+	if r.Style != (rule.Style{}) {
+		e.note = r.Style.String()
 	}
 	return e
 }

@@ -14,7 +14,7 @@ func (e *Engine) checkRa(source string, b doc.Block, ts []morph.Token, taken []F
 		if !ok {
 			continue
 		}
-		f := Finding{Action: Suggest, Suggestions: []string{b.Text[start:missing] + "ら" + b.Text[missing:t.End]}, Rule: *e.keepRa}
+		f := Finding{Action: ActionOf(*e.keepRa), Suggestions: []string{b.Text[start:missing] + "ら" + b.Text[missing:t.End]}, Rule: *e.keepRa}
 		f.Start, f.End = b.Source(start, t.End)
 		if overlaps(taken, f.Start, f.End) {
 			continue

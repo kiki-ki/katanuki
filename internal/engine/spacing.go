@@ -78,7 +78,7 @@ func checkSpacing(source string, gaps []gap, r rule.Rule, taken []Finding) (foun
 		}
 		found = append(found, Finding{
 			Start: g.start, End: g.end, Text: source[g.start:g.end],
-			Action: Fix, Suggestions: []string{g.before + space + g.after}, Rule: r,
+			Action: ActionOf(r), Suggestions: []string{g.before + space + g.after}, Rule: r,
 		})
 	}
 	return found

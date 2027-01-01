@@ -149,12 +149,13 @@ func (e *Engine) checkSpellings(source string, b doc.Block, ts []morph.Token, in
 		if overlaps(inRules, start, end) {
 			continue
 		}
-		f := Finding{Start: start, End: end, Text: source[start:end], Action: Suggest, Suggestions: []string{output}, Rule: *e.spelling}
+		f := Finding{Start: start, End: end, Text: source[start:end], Action: ActionOf(*e.spelling), Suggestions: []string{output}, Rule: *e.spelling}
 		own := e.Spellings.of(u, t.Base)
 		f.Message = fmt.Sprintf("%d of %d places use %s", most.count, most.count+own.count, rule.Quote(most.spelling))
 		onlyLongVowel := strings.TrimSuffix(t.Surface, string(longVowel)) == strings.TrimSuffix(output, string(longVowel))
-		if onlyLongVowel && own.count < most.count && morph.IsLoanword(own.lemma) == morph.IsLoanword(most.lemma) && f.Text == t.Surface && !b.IsReferenced(t.Start, t.End) && spellingRisk(b.Text, t.Start, t.End, output) == "" {
-			f.Action = Fix
+		certain := onlyLongVowel && own.count < most.count && morph.IsLoanword(own.lemma) == morph.IsLoanword(most.lemma) && f.Text == t.Surface && !b.IsReferenced(t.Start, t.End) && spellingRisk(b.Text, t.Start, t.End, output) == ""
+		if !certain {
+			f.Action = Suggest
 		}
 		found = append(found, f)
 	}

@@ -36,20 +36,18 @@ func checkWidth(source string, blocks []doc.Block, r rule.Rule, taken []Finding)
 			continue
 		}
 		report := func(start, end int, replace func(string) string, reason string) {
-			f := Finding{Action: Suggest, Rule: r}
+			f := Finding{Action: ActionOf(r), Rule: r}
 			f.Start, f.End = b.Source(start, end)
 			if overlapsFix(taken, f.Start, f.End) {
 				return
 			}
 			f.Text = source[f.Start:f.End]
 			f.Suggestions = []string{replace(f.Text)}
-			switch {
-			case b.IsReferenced(start, end):
+			if f.Reason = reason; b.IsReferenced(start, end) {
 				f.Reason = linkMayBreak
-			case reason != "":
-				f.Reason = reason
-			default:
-				f.Action = Fix
+			}
+			if f.Reason != "" {
+				f.Action = Suggest
 			}
 			found = append(found, f)
 		}

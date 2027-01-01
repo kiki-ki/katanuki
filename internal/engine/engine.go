@@ -22,6 +22,21 @@ const (
 	Found   Action = "found"
 )
 
+// ActionOf returns what r does where nothing is in doubt. In doubt, Fix becomes Suggest.
+func ActionOf(r rule.Rule) Action {
+	switch s := r.Style; {
+	case s.Tone != "", s.MaxSentenceLength > 0, s.RepeatTari:
+		return Revise
+	case s.KeepRa, len(r.Suggest) > 0:
+		return Suggest
+	case r.Ask != "":
+		return Ask
+	case s != rule.Style{}, r.Replace != "":
+		return Fix
+	}
+	return Found
+}
+
 type Finding struct {
 	Start, End  int
 	Text        string
@@ -184,26 +199,20 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 		f.Text = source[f.Start:f.End]
 	}
 	f.Rule = m.pattern.rule
+	f.Action, f.Message = ActionOf(f.Rule), f.Rule.Ask
 	place(ts[m.end-1].End)
-	switch {
-	case f.Rule.Ask != "":
-		f.Action, f.Message = Ask, f.Rule.Ask
-		return f, nil
-	case len(m.pattern.to) == 0:
-		f.Action = Found
+	if len(m.pattern.to) == 0 {
 		return f, nil
 	}
 
-	f.Action = Suggest
 	r := m.rewrite(b.Text, ts)
 	f.Suggestions = m.rewriteWith(b.Restore, ts).candidates
 	place(r.end)
-	if f.Rule.Replace == "" {
-		return f, nil
+	if f.Action == Fix {
+		f.Reason, err = e.doubt(b, ts, m, f.Text, r)
 	}
-	f.Reason, err = e.doubt(b, ts, m, f.Text, r)
-	if err == nil && f.Reason == "" {
-		f.Action = Fix
+	if f.Reason != "" {
+		f.Action = Suggest
 	}
 	return f, err
 }
