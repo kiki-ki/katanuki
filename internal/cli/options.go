@@ -17,6 +17,9 @@ type options struct {
 
 const anyNumber = -1
 
+// withoutValue is what the flag package passes for a flag without a value.
+const withoutValue = "true"
+
 var mostArguments = map[string]int{
 	"check": anyNumber, "fix": anyNumber, "find": anyNumber,
 	"rules": 1, "test": 0, "--skill": 0, "--version": 0,
@@ -25,7 +28,6 @@ var mostArguments = map[string]int{
 func (a *app) parse(command string, args []string) (o options, rest []string, err error) {
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	changed := false
 	switch command {
 	case "check", "fix":
 		flags.Func("e", "", func(value string) error {
@@ -36,12 +38,13 @@ func (a *app) parse(command string, args []string) (o options, rest []string, er
 	case "find":
 		a.asJSON = slices.Contains(args, "--json") || slices.Contains(args, "-json")
 		flags.BoolVar(&a.asJSON, "json", a.asJSON, "")
-		flags.BoolVar(&changed, "changed", false, "")
-		flags.Func("changed-since", "", func(value string) error {
-			if value == "" {
+		flags.BoolFunc("changed", "", func(value string) error {
+			switch o.base = value; value {
+			case "":
 				return errors.New("no commit to compare with")
+			case withoutValue:
+				o.base = "HEAD"
 			}
-			o.base = value
 			return nil
 		})
 	}
@@ -53,9 +56,6 @@ func (a *app) parse(command string, args []string) (o options, rest []string, er
 	}
 	if most := mostArguments[command]; most != anyNumber && len(rest) > most {
 		return o, nil, fmt.Errorf("unexpected argument %s; see katanuki --help", rule.Quote(rest[most]))
-	}
-	if changed && o.base == "" {
-		o.base = "HEAD"
 	}
 	return o, rest, nil
 }

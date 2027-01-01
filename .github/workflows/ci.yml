@@ -69,24 +69,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The release PR names a version that is not published yet.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go build -o "$RUNNER_TEMP/katanuki" ./cmd/katanuki
       - uses: $/
-        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
+        if: github.event_name == 'pull_request'
         with:
           paths: README.md docs skills
       - uses: $/
-        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
+        if: github.event_name == 'pull_request'
         with:
           paths: README.md docs skills
           scope: all
       - name: Check that a finding fails the check
-        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
+        if: github.event_name == 'pull_request'
         run: |
           mkdir fixture
           printf '調査を\n行う。\n' > "fixture/with space.md"
           git add fixture
           status=0
-          "$RUNNER_TEMP/katanuki" check --changed-since "$GITHUB_SHA^1" fixture || status=$?
+          "$RUNNER_TEMP/katanuki" check --changed="$GITHUB_SHA^1" fixture || status=$?
           [ "$status" = 1 ]
 
   badge:

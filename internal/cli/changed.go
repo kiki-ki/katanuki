@@ -39,7 +39,7 @@ func changedLines(files []string, base string) ([]ranges, error) {
 	locations := map[string][]string{}
 	for i, file := range files {
 		if file == "-" {
-			return nil, errors.New("--changed and --changed-since do not work with standard input")
+			return nil, errors.New("--changed does not work with standard input")
 		}
 		dir := filepath.Dir(file)
 		if locations[dir] == nil {

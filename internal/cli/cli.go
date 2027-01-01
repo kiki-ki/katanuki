@@ -45,7 +45,7 @@ In a directory, .md and .txt files are read.
 
 Options for check, fix and find:
   --changed                  look only at lines changed since the last commit in git
-  --changed-since main       look only at lines changed since the branch left main
+  --changed=main             look only at lines changed since the branch left main
   --json                     print {"findings": [...]}, or {"error": {...}}, as JSON
 
 Options for check and fix:

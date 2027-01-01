@@ -15,7 +15,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install katanuki
+    - name: Install katanuki, unless an earlier step did
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
@@ -25,6 +25,7 @@ runs:
           echo "::error::katanuki runs on Linux and macOS runners, not on Windows"
           exit 2
         fi
+        [ ! -x "$RUNNER_TEMP/katanuki" ] || exit 0
         version=$(jq -r '."."' "$GITHUB_ACTION_PATH/.github/release-please-manifest.json")
         cd "$RUNNER_TEMP"
         gh release download "v$version" --repo kiki-ki/katanuki --pattern "katanuki_${version}_$PLATFORM.tar.*" --clobber
@@ -44,7 +45,7 @@ runs:
             base="$GITHUB_SHA^1"
             git rev-parse --quiet --verify "$base" > /dev/null ||
               git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=2 origin "$GITHUB_SHA"
-            lines=(--changed-since "$base")
+            lines=("--changed=$base")
             ;;
           all) lines=() ;;
           *)
