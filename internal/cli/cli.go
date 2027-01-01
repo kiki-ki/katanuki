@@ -34,7 +34,7 @@ Usage:
   katanuki fix FILE...          fix what is safe to fix, and show the rest
   katanuki find WORD FILE...    find a word in any inflected form
   katanuki rules [WORD|ID]      list the rules in effect
-  katanuki test                 check the examples of the rules
+  katanuki test                 run the examples of the rules as tests
   katanuki --skill              print the guide for agents
   katanuki --version
 

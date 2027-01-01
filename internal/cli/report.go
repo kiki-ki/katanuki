@@ -99,11 +99,11 @@ type count struct {
 }
 
 func summarize(counts ...count) string {
-	line := "summary:"
+	var fields []string
 	for _, c := range counts {
-		line += fmt.Sprintf(" %s=%d", c.name, c.n)
+		fields = append(fields, fmt.Sprintf("%s=%d", c.name, c.n))
 	}
-	return line
+	return strings.Join(fields, " ")
 }
 
 func printJSON(w io.Writer, value any) error {
