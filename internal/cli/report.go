@@ -28,11 +28,10 @@ var kinds = []struct {
 	action  engine.Action
 	meaning string
 }{
-	{engine.Fixed, "corrected by katanuki fix"},
-	{engine.Fix, "has one safe correction, which katanuki fix makes"},
-	{engine.Suggest, "may be better in other words; the context decides"},
-	{engine.Revise, "needs the whole sentence rewritten with the same meaning"},
-	{engine.Ask, "lacks something that only the writer knows"},
+	{engine.Fix, "has one safe correction; run katanuki fix"},
+	{engine.Suggest, "has candidates; choose one that suits the context"},
+	{engine.Revise, "has no candidate; rewrite the sentence with the same meaning"},
+	{engine.Ask, "lacks something that only the writer knows; ask the writer"},
 }
 
 func describeKinds() (lines string) {
@@ -70,27 +69,25 @@ func (a *app) show(command string, o outcome, files int) error {
 }
 
 func (o outcome) summary(files int) string {
-	found := map[engine.Action]int{}
-	for _, r := range slices.Concat(o.fixed, o.left) {
-		found[r.Action]++
-	}
 	if files == 0 {
 		return "no files to check"
 	}
-	if len(found) == 0 {
+	if len(o.fixed)+len(o.left) == 0 {
 		unit := "files"
 		if files == 1 {
 			unit = "file"
 		}
 		return fmt.Sprintf("🍬 Clean cut! No findings in %d %s.", files, unit)
 	}
-	var counts []count
-	for _, k := range kinds {
-		if n := found[k.action]; n > 0 {
-			counts = append(counts, count{string(k.action), n})
-		}
+	left := map[engine.Action]int{}
+	for _, r := range o.left {
+		left[r.Action]++
 	}
-	return summarize(counts...)
+	counts := []count{{string(engine.Fixed), len(o.fixed)}}
+	for _, k := range kinds {
+		counts = append(counts, count{string(k.action), left[k.action]})
+	}
+	return summarize(slices.DeleteFunc(counts, func(c count) bool { return c.n == 0 })...)
 }
 
 type count struct {
