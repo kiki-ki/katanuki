@@ -154,7 +154,7 @@ func trimEnding(ts []morph.Token) []morph.Token {
 
 func checkStyle(source string, sentences []sentence, r rule.Rule) (found []Finding) {
 	report := func(s sentence, message string) {
-		found = append(found, Finding{Start: s.start, End: s.end, Text: source[s.start:s.end], Action: ActionOf(r), Message: message, Rule: r})
+		found = append(found, Finding{Start: s.start, End: s.end, Text: source[s.start:s.end], Action: UsualAction(r), Message: message, Rule: r})
 	}
 	if limit := r.Style.MaxSentenceLength; limit > 0 {
 		for _, s := range sentences {

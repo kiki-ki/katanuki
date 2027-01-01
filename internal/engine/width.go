@@ -36,7 +36,7 @@ func checkWidth(source string, blocks []doc.Block, r rule.Rule, taken []Finding)
 			continue
 		}
 		report := func(start, end int, replace func(string) string, reason string) {
-			f := Finding{Action: ActionOf(r), Rule: r}
+			f := Finding{Action: UsualAction(r), Rule: r}
 			f.Start, f.End = b.Source(start, end)
 			if overlapsFix(taken, f.Start, f.End) {
 				return

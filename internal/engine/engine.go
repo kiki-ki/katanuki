@@ -22,8 +22,7 @@ const (
 	Found   Action = "found"
 )
 
-// ActionOf returns what r does where nothing is in doubt. In doubt, Fix becomes Suggest.
-func ActionOf(r rule.Rule) Action {
+func UsualAction(r rule.Rule) Action {
 	switch s := r.Style; {
 	case s.Tone != "", s.MaxSentenceLength > 0, s.RepeatTari:
 		return Revise
@@ -199,7 +198,7 @@ func (e *Engine) report(source string, b doc.Block, ts []morph.Token, m match) (
 		f.Text = source[f.Start:f.End]
 	}
 	f.Rule = m.pattern.rule
-	f.Action, f.Message = ActionOf(f.Rule), f.Rule.Ask
+	f.Action, f.Message = UsualAction(f.Rule), f.Rule.Ask
 	place(ts[m.end-1].End)
 	if len(m.pattern.to) == 0 {
 		return f, nil

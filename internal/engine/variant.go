@@ -149,7 +149,7 @@ func (e *Engine) checkSpellings(source string, b doc.Block, ts []morph.Token, in
 		if overlaps(inRules, start, end) {
 			continue
 		}
-		f := Finding{Start: start, End: end, Text: source[start:end], Action: ActionOf(*e.spelling), Suggestions: []string{output}, Rule: *e.spelling}
+		f := Finding{Start: start, End: end, Text: source[start:end], Action: UsualAction(*e.spelling), Suggestions: []string{output}, Rule: *e.spelling}
 		own := e.Spellings.of(u, t.Base)
 		f.Message = fmt.Sprintf("%d of %d places use %s", most.count, most.count+own.count, rule.Quote(most.spelling))
 		onlyLongVowel := strings.TrimSuffix(t.Surface, string(longVowel)) == strings.TrimSuffix(output, string(longVowel))

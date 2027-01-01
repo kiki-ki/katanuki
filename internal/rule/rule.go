@@ -12,7 +12,7 @@ import (
 )
 
 type Rule struct {
-	ID       string // the path in the file, such as rules.login or style.tone
+	ID       string
 	Match    []string
 	Replace  string
 	Suggest  []string
