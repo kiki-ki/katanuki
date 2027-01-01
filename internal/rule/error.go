@@ -26,13 +26,14 @@ type Error struct {
 }
 
 func (e *Error) Error() string {
-	var parts []string
-	for _, s := range []string{e.String(), e.Rule, e.Message} {
-		if s != "" {
-			parts = append(parts, s)
-		}
+	text := e.Message
+	if place := e.String(); place != "" {
+		text = place + ": " + text
 	}
-	return strings.Join(parts, ": ")
+	if e.Rule != "" {
+		text += " [" + e.Rule + "]"
+	}
+	return text
 }
 
 var escape = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`)

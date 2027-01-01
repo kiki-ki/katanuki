@@ -26,20 +26,6 @@ type Rule struct {
 
 type Example struct{ From, To string }
 
-func (r Rule) String() string {
-	if r.Style != (Style{}) {
-		return r.Style.String()
-	}
-	to := r.Replace
-	switch {
-	case len(r.Suggest) > 0:
-		to = "suggest: " + strings.Join(r.Suggest, " / ")
-	case r.Ask != "":
-		to = "ask: " + r.Ask
-	}
-	return strings.Join(r.Match, " / ") + " -> " + to
-}
-
 func (r Rule) Candidates() []string {
 	if r.Replace != "" {
 		return []string{r.Replace}

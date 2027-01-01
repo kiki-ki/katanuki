@@ -16,11 +16,15 @@ const guide = `# katanuki
 
 日本語の文章を、末尾の「有効な規則」に従って校正する。
 
-1. katanuki check --changed ファイル で検査する
-2. 指摘に対応し、再度検査する。修正しなかった指摘は、理由をユーザーに報告する
+1. katanuki --help で使い方と指摘の種類を確認する
+2. katanuki check --changed ファイル で検査する
+3. 指摘に対応し、再度検査する。修正しなかった指摘は、理由をユーザーに報告する
 
 表記や表現の方針を示されたら、katanuki.yaml に規則を追加し、katanuki test で確認する。
 書式はスキーマに従う: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
+
+## 有効な規則
+
 `
 
 var released = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
@@ -40,10 +44,12 @@ FILE can also be a directory, or - for standard input.
 In a directory, .md and .txt files are read.
 
 Options for check, fix and find:
-  -e '確認する: 確かめる'    use this rule instead of the rules in effect; can be repeated; not for find
   --changed                  look only at lines changed since the last commit in git
   --changed-since main       look only at lines changed since the branch left main
   --json                     print {"findings": [...]}, or {"error": {...}}, as JSON
+
+Options for check and fix:
+  -e '確認する: 確かめる'    use this rule instead of the rules in effect; can be repeated
 
 Kinds of findings:
 %s
@@ -79,28 +85,33 @@ func (a *app) run(args []string, version string) (bool, error) {
 		return false, errors.New("no command; see katanuki --help")
 	}
 	command, args := args[0], args[1:]
-	switch command {
-	case "--help", "-h", "help":
+	if slices.Contains([]string{"--help", "-h", "help"}, command) {
 		fmt.Fprint(a.out, usage)
 		return false, nil
+	}
+	if _, known := mostArguments[command]; !known {
+		return false, fmt.Errorf("unknown command %s; see katanuki --help", rule.Quote(command))
+	}
+	o, args, err := a.parse(command, args)
+	if errors.Is(err, flag.ErrHelp) {
+		fmt.Fprint(a.out, usage)
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	switch command {
 	case "--version":
 		fmt.Fprintln(a.out, "katanuki", version)
 		return false, nil
 	case "--skill":
 		return false, a.guide(version)
 	case "rules":
-		return false, a.rules(strings.Join(args, " "))
+		return false, a.rules(strings.Join(args, ""))
 	case "test":
 		return a.test()
-	case "check", "fix", "find":
-		found, err := a.scan(command, args)
-		if errors.Is(err, flag.ErrHelp) {
-			fmt.Fprint(a.out, usage)
-			return false, nil
-		}
-		return found, err
 	}
-	return false, fmt.Errorf("unknown command %q; see katanuki --help", command)
+	return a.scan(command, o, args)
 }
 
 func (a *app) guide(version string) error {
@@ -112,10 +123,9 @@ func (a *app) guide(version string) error {
 	if released.MatchString(version) {
 		ref = "v" + version
 	}
-	commands, _, _ := strings.Cut(usage, "\nAgents:")
-	fmt.Fprintf(a.out, guide+"\n## コマンド\n\n```\n%s```\n\n## 有効な規則\n\n", ref, commands)
+	fmt.Fprintf(a.out, guide, ref)
 	for _, r := range config.Rules {
-		fmt.Fprintf(a.out, "- %s: %s\n", r.ID, r)
+		fmt.Fprintln(a.out, "-", describe(r))
 	}
 	return nil
 }
@@ -127,7 +137,7 @@ func (a *app) rules(word string) error {
 	}
 	found := false
 	for _, r := range config.Rules {
-		if line := fmt.Sprintf("%s: %s", r.ID, r); strings.Contains(line, word) {
+		if line := describe(r).String(); strings.Contains(line, word) {
 			found = true
 			fmt.Fprintf(a.out, "%s: %s\n", r.Place, line)
 		}
@@ -145,14 +155,14 @@ func (a *app) test() (bool, error) {
 	}
 	var w worker
 	defer w.close()
-	failed, count := false, 0
+	examples, failed := 0, 0
 	for _, r := range config.Rules {
 		e, err := w.compile([]rule.Rule{r})
 		if err != nil {
 			return false, err
 		}
 		for _, x := range r.Examples {
-			count++
+			examples++
 			found, err := e.Check(x.From, false)
 			if err != nil {
 				return false, err
@@ -164,15 +174,11 @@ func (a *app) test() (bool, error) {
 				}
 			}
 			if !slices.Contains(got, x.To) {
-				failed = true
-				result := "no suggestion"
-				if len(got) > 0 {
-					result = quoteAll(got)
-				}
-				fmt.Fprintf(a.out, "%s: %s: %s does not become %s; got %s\n", r.Place, r.ID, rule.Quote(x.From), rule.Quote(x.To), result)
+				failed++
+				fmt.Fprintf(a.out, "%s: %s\n", r.Place, entry{kind: "fail", texts: []string{x.From}, candidates: got, note: "want " + rule.Quote(x.To), rule: r.ID})
 			}
 		}
 	}
-	fmt.Fprintf(a.out, "checked %d rules and %d examples\n", len(config.Rules), count)
-	return failed, nil
+	fmt.Fprintln(a.out, summarize(count{"rules", len(config.Rules)}, count{"examples", examples}, count{"failed", failed}))
+	return failed > 0, nil
 }

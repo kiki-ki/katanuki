@@ -2,7 +2,6 @@ package cli
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"io/fs"
@@ -16,62 +15,17 @@ import (
 	"github.com/kiki-ki/katanuki/internal/rule"
 )
 
-// parseFlags lets flags follow file names, which the flag package does not.
-func parseFlags(flags *flag.FlagSet, args []string) (rest []string, err error) {
-	for {
-		if err := flags.Parse(args); err != nil {
-			return nil, err
-		}
-		args = flags.Args()
-		if len(args) == 0 {
-			return rest, nil
-		}
-		rest, args = append(rest, args[0]), args[1:]
-	}
-}
-
 const maxPasses = 10
 
-func (a *app) scan(command string, args []string) (bool, error) {
-	flags := flag.NewFlagSet(command, flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	var exprs []string
-	flags.Func("e", "", func(value string) error {
-		exprs = append(exprs, value)
-		return nil
-	})
-	a.asJSON = slices.Contains(args, "--json") || slices.Contains(args, "-json")
-	flags.BoolVar(&a.asJSON, "json", a.asJSON, "")
-	changed := flags.Bool("changed", false, "")
-	var base string
-	flags.Func("changed-since", "", func(value string) error {
-		if value == "" {
-			return errors.New("no commit to compare with")
-		}
-		base = value
-		return nil
-	})
-	if textOnStdout := command == "fix" && slices.Contains(args, "-"); textOnStdout {
-		a.report = a.err
-	}
-	paths, err := parseFlags(flags, args)
-	if err != nil {
-		return false, err
-	}
-	if *changed && base == "" {
-		base = "HEAD"
-	}
+func (a *app) scan(command string, o options, paths []string) (bool, error) {
 	var only []rule.Rule
-	switch {
-	case command == "find" && exprs != nil:
-		return false, errors.New("-e does not work with find")
-	case command == "find":
+	if command == "find" {
 		if len(paths) == 0 {
 			return false, errors.New("find needs a word")
 		}
 		only, paths = []rule.Rule{{Match: paths[:1]}}, paths[1:]
 	}
-	for _, expr := range exprs {
+	for _, expr := range o.exprs {
 		r, err := rule.ParseInline(expr)
 		if err != nil {
 			return false, err
@@ -97,8 +51,8 @@ func (a *app) scan(command string, args []string) (bool, error) {
 	}
 
 	lines := slices.Repeat([]ranges{everyLine}, len(files))
-	if base != "" {
-		if lines, err = changedLines(files, base); err != nil {
+	if o.base != "" {
+		if lines, err = changedLines(files, o.base); err != nil {
 			return false, err
 		}
 	}
@@ -275,7 +229,7 @@ func (a *app) leaveOut(files, named []string) (kept []string, err error) {
 		case !ignored:
 			kept = append(kept, file)
 		case slices.Contains(named, file):
-			fmt.Fprintf(a.err, "skipped %s, because katanuki.yaml ignores it\n", file)
+			fmt.Fprintf(a.err, "%s: %s\n", file, entry{kind: "skipped", note: rule.File + " ignores it"})
 		}
 	}
 	return kept, nil

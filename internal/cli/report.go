@@ -70,22 +70,36 @@ func (a *app) show(command string, o outcome, files int) error {
 }
 
 func (o outcome) summary(files int) string {
-	counts := map[engine.Action]int{}
+	found := map[engine.Action]int{}
 	for _, r := range slices.Concat(o.fixed, o.left) {
-		counts[r.Action]++
+		found[r.Action]++
 	}
-	if len(counts) == 0 {
-		unit := "files"
-		if files == 1 {
-			unit = "file"
-		}
-		return fmt.Sprintf("🍬 Clean cut! No findings in %d %s.", files, unit)
+	switch {
+	case files == 0:
+		return "no files to check"
+	case len(found) == 0 && files == 1:
+		return "🍬 Clean cut! No findings in 1 file."
+	case len(found) == 0:
+		return fmt.Sprintf("🍬 Clean cut! No findings in %d files.", files)
 	}
-	line := "summary:"
+	var counts []count
 	for _, k := range kinds {
-		if n := counts[k.action]; n > 0 {
-			line += fmt.Sprintf(" %s=%d", k.action, n)
+		if n := found[k.action]; n > 0 {
+			counts = append(counts, count{string(k.action), n})
 		}
+	}
+	return summarize(counts...)
+}
+
+type count struct {
+	name string
+	n    int
+}
+
+func summarize(counts ...count) string {
+	line := "summary:"
+	for _, c := range counts {
+		line += fmt.Sprintf(" %s=%d", c.name, c.n)
 	}
 	return line
 }
@@ -108,20 +122,53 @@ func (a *app) fail(err error) {
 }
 
 func (r result) String() string {
-	text := rule.Quote(shorten(r))
-	switch detail := cmp.Or(r.Reason, r.Message); {
-	case len(r.Suggestions) == 0 && detail != "":
-		text += ": " + detail
-	case len(r.Suggestions) > 0:
-		text += " -> " + quoteAll(r.Suggestions)
-		if detail != "" {
-			text += " (" + detail + ")"
+	return fmt.Sprintf("%s:%d:%d: %s", r.File, r.Line, r.Column, entry{
+		kind:       string(r.Action),
+		texts:      []string{shorten(r)},
+		candidates: r.Suggestions,
+		note:       cmp.Or(r.Reason, r.Message),
+		rule:       r.Rule,
+	})
+}
+
+type entry struct {
+	kind              string
+	texts, candidates []string
+	note, rule        string
+}
+
+func (e entry) String() string {
+	text := quoteAll(e.texts)
+	switch {
+	case len(e.candidates) > 0:
+		text += " -> " + quoteAll(e.candidates)
+		if e.note != "" {
+			text += " (" + e.note + ")"
 		}
+	case text != "" && e.note != "":
+		text += ": " + e.note
+	case e.note != "":
+		text = e.note
 	}
-	if r.Rule != "" {
-		text += " [" + r.Rule + "]"
+	if e.rule != "" {
+		text += " [" + e.rule + "]"
 	}
-	return fmt.Sprintf("%s:%d:%d: %s: %s", r.File, r.Line, r.Column, r.Action, text)
+	return e.kind + ": " + text
+}
+
+func describe(r rule.Rule) entry {
+	e := entry{texts: r.Match, candidates: r.Candidates(), note: r.Ask, rule: r.ID}
+	switch {
+	case r.Style != (rule.Style{}):
+		e.kind, e.note = "style", r.Style.String()
+	case r.Ask != "":
+		e.kind = string(engine.Ask)
+	case len(r.Suggest) > 0:
+		e.kind = string(engine.Suggest)
+	default:
+		e.kind = string(engine.Fix)
+	}
+	return e
 }
 
 func quoteAll(texts []string) string {

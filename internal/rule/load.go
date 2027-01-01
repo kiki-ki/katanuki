@@ -33,7 +33,26 @@ func Load(dir string) (Config, error) {
 	if err == nil && len(c.Rules) == 0 {
 		err = &Error{Place: Place{File: path}, Message: "no rules"}
 	}
-	return c, err
+	if err != nil {
+		e := *AsError(err)
+		e.File = fromHere(e.File)
+		return c, &e
+	}
+	for i := range c.Rules {
+		c.Rules[i].Place.File = fromHere(c.Rules[i].Place.File)
+	}
+	return c, nil
+}
+
+func fromHere(path string) string {
+	here, err := filepath.Abs(".")
+	if err != nil {
+		return path
+	}
+	if short, err := filepath.Rel(here, path); err == nil {
+		return short
+	}
+	return path
 }
 
 func find(dir string) (string, error) {

@@ -206,6 +206,28 @@ func TestCleanCut(t *testing.T) {
 	}
 }
 
+func TestNoFilesIsNotClean(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if code, out, errOut := run(t, "", "check", "."); code != 0 || out != "" || errOut != "no files to check\n" {
+		t.Errorf("exit %d: %q %q", code, out, errOut)
+	}
+}
+
+func TestFailedExamples(t *testing.T) {
+	useRules(t, `
+version: 2
+rules:
+  a: {match: 確認する, replace: 確かめる, examples: [{from: 確認した, to: 見た}, {from: 右, to: 左}, {from: 確認する, to: 確かめる}]}
+`)
+	want := `katanuki.yaml:4: fail: "確認した" -> "確かめた" (want "見た") [a]
+katanuki.yaml:4: fail: "右": want "左" [a]
+summary: rules=1 examples=3 failed=2
+`
+	if code, out, errOut := run(t, "", "test"); code != 1 || out != want || errOut != "" {
+		t.Errorf("exit %d: %s%s", code, out, errOut)
+	}
+}
+
 func TestStdin(t *testing.T) {
 	if code, out, _ := run(t, "調査を行った。\n", "fix", "-"); code != 0 || out != "調査した。\n" {
 		t.Errorf("fix: exit %d: %q", code, out)
@@ -394,7 +416,7 @@ func TestIgnoredFiles(t *testing.T) {
 		t.Errorf("a directory: %s%s", out, errOut)
 	}
 	for _, args := range [][]string{{"fix", "CHANGELOG.md"}, {"fix", "-e", "調査: 検討", "CHANGELOG.md"}} {
-		if code, _, errOut := run(t, "", args...); code != 0 || !strings.Contains(errOut, "skipped CHANGELOG.md") {
+		if code, _, errOut := run(t, "", args...); code != 0 || !strings.Contains(errOut, "CHANGELOG.md: skipped: ") {
 			t.Errorf("%v: exit %d: %s", args, code, errOut)
 		}
 	}
@@ -435,10 +457,10 @@ rules:
 `)
 	_, out, _ := run(t, "", "rules")
 	for _, want := range []string{
-		"a: 確認する -> 確かめる\n",
-		"b: 参照する / 閲覧する -> suggest: 見る\n",
-		"c: 進捗する -> suggest: はかどる / 順調に進む\n",
-		"d: 早めに -> ask: いつまでか\n",
+		`: fix: "確認する" -> "確かめる" [a]` + "\n",
+		`: suggest: "参照する" or "閲覧する" -> "見る" [b]` + "\n",
+		`: suggest: "進捗する" -> "はかどる" or "順調に進む" [c]` + "\n",
+		`: ask: "早めに": いつまでか [d]` + "\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("got %s, want %s", out, want)
@@ -457,7 +479,7 @@ func TestErrorAsJSON(t *testing.T) {
 		if err := json.Unmarshal([]byte(out), &got); err != nil || code != 2 || errOut != "" {
 			t.Fatalf("%s: exit %d: %s%s", command, code, out, errOut)
 		}
-		if e := got.Error; !strings.HasSuffix(e.File, rule.File) || e.Line != 3 || e.Rule != "a" || e.Message == "" {
+		if e := got.Error; e.File != rule.File || e.Line != 3 || e.Rule != "a" || e.Message == "" {
 			t.Errorf("%s: got %+v", command, e)
 		}
 	}
@@ -558,8 +580,10 @@ func TestMessagesAreInEnglish(t *testing.T) {
 }
 
 func TestHelp(t *testing.T) {
-	if code, out, _ := run(t, "", "check", "--help"); code != 0 || out != usage {
-		t.Errorf("exit %d: %s", code, out)
+	for _, args := range [][]string{{"--help"}, {"help"}, {"check", "--help"}, {"rules", "--help"}, {"test", "-h"}, {"--skill", "--help"}} {
+		if code, out, _ := run(t, "", args...); code != 0 || out != usage {
+			t.Errorf("%v: exit %d: %s", args, code, out)
+		}
 	}
 }
 
@@ -568,6 +592,7 @@ func TestErrors(t *testing.T) {
 		{}, {"unknown"}, {"check"}, {"check", "no-such-file.md"}, {"check", "-e", "矢印なし", "-"},
 		{"check", "-e", "確認する → 確かめる", "-"}, {"check", "-e", "<verb>こと: <verb>", "-"}, {"check", "-e", "確認する: <action>する", "-"}, {"rules", "存在しない語"},
 		{"check", "-e", "<action>と<action>: <action>", "-"}, {"check", "-e", "確認する: [確かめる, 見る]", "-"}, {"check", "--unknown", "-"}, {"check", "--changed", "-"}, {"find", "-e", "右: 左", "右", "-"},
+		{"rules", "右", "左"}, {"rules", "--json"}, {"test", "a.md"}, {"test", "--json"}, {"--skill", "a"}, {"--version", "a"},
 	} {
 		if code, out, errOut := run(t, "", args...); code != 2 || errOut == "" {
 			t.Errorf("%v: exit %d: %s%s", args, code, out, errOut)
