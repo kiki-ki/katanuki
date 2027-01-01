@@ -35,11 +35,13 @@ Usage:
   katanuki find WORD FILE...    find a word in any inflected form
   katanuki rules [WORD|ID]      list the rules in effect
   katanuki test                 run the examples of the rules as tests
-  katanuki --skill              print the guide for agents
-  katanuki --version
+  katanuki --skill              print the guide that agents read first
+  katanuki --version            print the version
 
-FILE can also be a directory, or - for standard input.
-In a directory, .md and .txt files are read.
+FILE:
+  guide.md    a file
+  docs/       the .md and .txt files in a directory
+  -           standard input
 
 Options for check, fix and find:
   --changed                  look only at lines changed since the last commit in git
@@ -51,9 +53,10 @@ Options for check and fix:
 
 Kinds of findings:
 %s
-Exit codes: 0 for no findings, 1 for findings, 2 for an error. find exits with 0 when it finds the word.
-
-Agents: run katanuki --skill first if you have not read the guide.
+Exit codes:
+  0         no findings are left, or find found the word
+  1         findings are left, or find did not find the word
+  2         an error
 `, describeKinds())
 
 type app struct {
