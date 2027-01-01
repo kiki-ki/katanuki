@@ -9,7 +9,7 @@
       "suggestions": [
         "確かめ"
       ],
-      "rule": "fix"
+      "rule": "rules.fix"
     },
     {
       "file": "-",
@@ -21,7 +21,7 @@
         "はかどった",
         "順調に進んだ"
       ],
-      "rule": "suggest"
+      "rule": "rules.suggest"
     },
     {
       "file": "-",
@@ -33,7 +33,7 @@
         "確かめ"
       ],
       "reason": "may be part of a compound with the preceding word",
-      "rule": "fix"
+      "rule": "rules.fix"
     },
     {
       "file": "-",
@@ -42,7 +42,7 @@
       "action": "ask",
       "text": "適宜",
       "message": "どんなときか",
-      "rule": "ask"
+      "rule": "rules.ask"
     },
     {
       "file": "-",
@@ -74,7 +74,7 @@
       "suggestions": [
         "見る"
       ],
-      "rule": "suggest-one"
+      "rule": "rules.suggest-one"
     }
   ]
 }

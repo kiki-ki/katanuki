@@ -12,7 +12,7 @@ import (
 )
 
 type Rule struct {
-	ID       string
+	ID       string // the path in the file, such as rules.login or style.tone
 	Match    []string
 	Replace  string
 	Suggest  []string
@@ -196,10 +196,10 @@ func readRules(n *yaml.Node) (rules []Rule, err error) {
 	for i := 0; i < len(n.Content); i += 2 {
 		key, value := n.Content[i], n.Content[i+1]
 		r, err := parseRule(value)
-		r.ID, r.Place.Line = key.Value, key.Line
+		r.ID, r.Place.Line = "rules."+key.Value, key.Line
 		switch {
 		case err != nil:
-		case !id.MatchString(r.ID):
+		case !id.MatchString(key.Value):
 			err = errors.New("write the ID in lowercase letters and digits joined by -")
 		case slices.ContainsFunc(rules, func(o Rule) bool { return o.ID == r.ID }):
 			err = errors.New("another rule has the same ID")

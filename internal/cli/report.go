@@ -74,13 +74,15 @@ func (o outcome) summary(files int) string {
 	for _, r := range slices.Concat(o.fixed, o.left) {
 		found[r.Action]++
 	}
-	switch {
-	case files == 0:
+	if files == 0 {
 		return "no files to check"
-	case len(found) == 0 && files == 1:
-		return "🍬 Clean cut! No findings in 1 file."
-	case len(found) == 0:
-		return fmt.Sprintf("🍬 Clean cut! No findings in %d files.", files)
+	}
+	if len(found) == 0 {
+		unit := "files"
+		if files == 1 {
+			unit = "file"
+		}
+		return fmt.Sprintf("🍬 Clean cut! No findings in %d %s.", files, unit)
 	}
 	var counts []count
 	for _, k := range kinds {

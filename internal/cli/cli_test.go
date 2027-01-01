@@ -81,7 +81,7 @@ func TestStandardDoubleNegative(t *testing.T) {
 		"使わないとは言った。":     false,
 	} {
 		_, out, _ := run(t, text, "check", "-")
-		if got := strings.Contains(out, "[double-negative]"); got != want {
+		if got := strings.Contains(out, "[rules.double-negative]"); got != want {
 			t.Errorf("%s: got %v: %s", text, got, out)
 		}
 	}
@@ -149,7 +149,7 @@ func TestFix(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, out, errOut := run(t, "", "fix", file)
-	if code != 1 || !strings.Contains(out, "ask") || !strings.Contains(errOut, "a.md:3:1: fixed: \"調査を行っ\" -> \"調査し\" [verbose-okonau]\nsummary: fixed=1 ask=1\n") {
+	if code != 1 || !strings.Contains(out, "ask") || !strings.Contains(errOut, "a.md:3:1: fixed: \"調査を行っ\" -> \"調査し\" [rules.verbose-okonau]\nsummary: fixed=1 ask=1\n") {
 		t.Errorf("exit %d: %s%s", code, out, errOut)
 	}
 	got, err := os.ReadFile(file)
@@ -219,8 +219,8 @@ version: 2
 rules:
   a: {match: 確認する, replace: 確かめる, examples: [{from: 確認した, to: 見た}, {from: 右, to: 左}, {from: 確認する, to: 確かめる}]}
 `)
-	want := `katanuki.yaml:4: fail: "確認した" -> "確かめた" (want "見た") [a]
-katanuki.yaml:4: fail: "右": want "左" [a]
+	want := `katanuki.yaml:4: fail: "確認した" -> "確かめた" (want "見た") [rules.a]
+katanuki.yaml:4: fail: "右": want "左" [rules.a]
 summary: rules=1 examples=3 failed=2
 `
 	if code, out, errOut := run(t, "", "test"); code != 1 || out != want || errOut != "" {
@@ -344,7 +344,7 @@ func TestChangedSinceBase(t *testing.T) {
 		out  string
 	}{
 		{[]string{"--changed"}, 0, ""},
-		{[]string{"--changed=main"}, 1, "a.md:3:1: fix: \"右\" -> \"左\" [a]\n"},
+		{[]string{"--changed=main"}, 1, "a.md:3:1: fix: \"右\" -> \"左\" [rules.a]\n"},
 		{[]string{"--changed="}, 2, ""},
 		{[]string{"--changed=missing"}, 2, ""},
 		{[]string{"--changed=--output=a.md"}, 2, ""},
@@ -354,7 +354,7 @@ func TestChangedSinceBase(t *testing.T) {
 		}
 	}
 	git("merge", "-q", "-m", "d", "main")
-	if _, out, _ := run(t, "", "check", "--changed=main", "a.md"); out != "a.md:5:1: fix: \"右\" -> \"左\" [a]\n" {
+	if _, out, _ := run(t, "", "check", "--changed=main", "a.md"); out != "a.md:5:1: fix: \"右\" -> \"左\" [rules.a]\n" {
 		t.Errorf("merged: %s", out)
 	}
 }
@@ -375,7 +375,7 @@ func TestChangedSinceBaseFollowsRenames(t *testing.T) {
 	git("mv", "moved.md", "docs/移動 1.md")
 	git("mv", "edited.md", `docs/"edited".md`)
 	write(`docs/"edited".md`, "edited.md"+text+"\n++ same.md\n@@ -1 +1 @@\n右の五。\n")
-	want := "docs/\"edited\".md:11:1: fix: \"右\" -> \"左\" [a]\n"
+	want := "docs/\"edited\".md:11:1: fix: \"右\" -> \"左\" [rules.a]\n"
 	if code, out, errOut := run(t, "", "check", "--changed", "."); code != 1 || out != want {
 		t.Errorf("exit %d: %s%s", code, out, errOut)
 	}
@@ -434,10 +434,10 @@ rules:
   check: {match: 確認する, replace: 確かめる}
 `)
 	for source, want := range map[string]string{
-		"進捗した。":   `-:1:1: suggest: "進捗した" -> "はかどった" or "順調に進んだ" [progress]`,
-		"早めに出す。":  `-:1:1: ask: "早めに": いつまでか [soon]`,
-		"確認した。":   `-:1:1: fix: "確認し" -> "確かめ" [check]`,
-		"確\n認した。": `-:1:1: suggest: "確\n認し" -> "確かめ" (a line break or markup is in the middle) [check]`,
+		"進捗した。":   `-:1:1: suggest: "進捗した" -> "はかどった" or "順調に進んだ" [rules.progress]`,
+		"早めに出す。":  `-:1:1: ask: "早めに": いつまでか [rules.soon]`,
+		"確認した。":   `-:1:1: fix: "確認し" -> "確かめ" [rules.check]`,
+		"確\n認した。": `-:1:1: suggest: "確\n認し" -> "確かめ" (a line break or markup is in the middle) [rules.check]`,
 	} {
 		_, out, _ := run(t, source, "check", "-")
 		if strings.TrimSpace(out) != want {
@@ -458,10 +458,10 @@ style: {tone: polite, max-sentence-length: 80}
 `)
 	_, out, _ := run(t, "", "rules")
 	for _, want := range []string{
-		`: fix: "確認する" -> "確かめる" [a]` + "\n",
-		`: suggest: "参照する" or "閲覧する" -> "見る" [b]` + "\n",
-		`: suggest: "進捗する" -> "はかどる" or "順調に進む" [c]` + "\n",
-		`: ask: "早めに": いつまでか [d]` + "\n",
+		`: fix: "確認する" -> "確かめる" [rules.a]` + "\n",
+		`: suggest: "参照する" or "閲覧する" -> "見る" [rules.b]` + "\n",
+		`: suggest: "進捗する" -> "はかどる" or "順調に進む" [rules.c]` + "\n",
+		`: ask: "早めに": いつまでか [rules.d]` + "\n",
 		": revise: write in です・ます [style.tone]\n",
 		": revise: keep sentences within 80 characters [style.max-sentence-length]\n",
 	} {
@@ -502,7 +502,7 @@ func TestErrorAsJSON(t *testing.T) {
 		if err := json.Unmarshal([]byte(out), &got); err != nil || code != 2 || errOut != "" {
 			t.Fatalf("%s: exit %d: %s%s", command, code, out, errOut)
 		}
-		if e := got.Error; e.File != rule.File || e.Line != 3 || e.Rule != "a" || e.Message == "" {
+		if e := got.Error; e.File != rule.File || e.Line != 3 || e.Rule != "rules.a" || e.Message == "" {
 			t.Errorf("%s: got %+v", command, e)
 		}
 	}
@@ -516,7 +516,7 @@ func TestManyFilesKeepTheirOrder(t *testing.T) {
 		if err := os.WriteFile(file, []byte(strings.Repeat("本文。\n\n", 20-i)+"右。\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(&want, "%s:%d:1: fix: \"右\" -> \"左\" [a]\n", file, 2*(20-i)+1)
+		fmt.Fprintf(&want, "%s:%d:1: fix: \"右\" -> \"左\" [rules.a]\n", file, 2*(20-i)+1)
 	}
 	if code, out, errOut := run(t, "", "check", "."); code != 1 || out != want.String() {
 		t.Errorf("exit %d: %s%s", code, out, errOut)
@@ -551,7 +551,7 @@ func TestFixTheSameFileTwice(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, _, errOut := run(t, "", "fix", "a.md", "./a.md", ".")
-	if got, _ := os.ReadFile("a.md"); code != 0 || string(got) != "左。\n" || errOut != "a.md:1:1: fixed: \"右\" -> \"左\" [a]\nsummary: fixed=1\n" {
+	if got, _ := os.ReadFile("a.md"); code != 0 || string(got) != "左。\n" || errOut != "a.md:1:1: fixed: \"右\" -> \"左\" [rules.a]\nsummary: fixed=1\n" {
 		t.Errorf("exit %d: %q: %s", code, got, errOut)
 	}
 }
