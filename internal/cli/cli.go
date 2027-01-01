@@ -14,17 +14,15 @@ import (
 
 const guide = `# katanuki
 
-Proofread Japanese text with the rules in effect, listed at the end.
+Proofread Japanese text with katanuki.
 
 1. Read the usage and the kinds of findings: katanuki --help
-2. Check the text: katanuki check --changed FILE
-3. Handle the findings and check again. Tell the user why you left any as they are.
+2. Read the rules in effect: katanuki rules
+3. Check the text: katanuki check --changed FILE
+4. Handle the findings and check again. Tell the user why you left any as they are.
 
 When the user states a preference for wording, add a rule to katanuki.yaml and run katanuki test.
 Follow the schema: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
-
-## Rules in effect
-
 `
 
 var released = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
@@ -105,7 +103,8 @@ func (a *app) run(args []string, version string) (bool, error) {
 		fmt.Fprintln(a.out, "katanuki", version)
 		return false, nil
 	case "--skill":
-		return false, a.guide(version)
+		a.guide(version)
+		return false, nil
 	case "rules":
 		return false, a.rules(strings.Join(args, ""))
 	case "test":
@@ -114,20 +113,12 @@ func (a *app) run(args []string, version string) (bool, error) {
 	return a.scan(command, o, args)
 }
 
-func (a *app) guide(version string) error {
-	config, err := rule.Load(".")
-	if err != nil {
-		return err
-	}
+func (a *app) guide(version string) {
 	ref := "main"
 	if released.MatchString(version) {
 		ref = "v" + version
 	}
 	fmt.Fprintf(a.out, guide, ref)
-	for _, r := range config.Rules {
-		fmt.Fprintln(a.out, "-", describe(r))
-	}
-	return nil
 }
 
 func (a *app) rules(word string) error {

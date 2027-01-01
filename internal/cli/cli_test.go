@@ -454,6 +454,7 @@ rules:
   b: {match: [参照する, 閲覧する], suggest: 見る}
   c: {match: 進捗する, suggest: [はかどる, 順調に進む]}
   d: {match: 早めに, ask: いつまでか}
+style: {tone: polite, max-sentence-length: 80}
 `)
 	_, out, _ := run(t, "", "rules")
 	for _, want := range []string{
@@ -461,6 +462,8 @@ rules:
 		`: suggest: "参照する" or "閲覧する" -> "見る" [b]` + "\n",
 		`: suggest: "進捗する" -> "はかどる" or "順調に進む" [c]` + "\n",
 		`: ask: "早めに": いつまでか [d]` + "\n",
+		": style: write in です・ます [style.tone]\n",
+		": style: keep sentences within 80 characters [style.max-sentence-length]\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("got %s, want %s", out, want)

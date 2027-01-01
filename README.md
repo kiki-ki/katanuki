@@ -91,7 +91,7 @@ katanuki find '確認する' docs/
 # クリップボードの文章を修正する（macOS）
 pbpaste | katanuki fix - | pbcopy
 
-# エージェント向けの手順と、有効な規則を出力する
+# エージェント向けの手順を出力する
 katanuki --skill
 ```
 

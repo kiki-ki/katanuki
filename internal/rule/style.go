@@ -38,11 +38,11 @@ const (
 func (s Spacing) String() string {
 	switch s {
 	case Always:
-		return "a space between Japanese and Latin letters"
+		return "put a space between Japanese and Latin letters"
 	case Never:
-		return "no space between Japanese and Latin letters"
+		return "put no space between Japanese and Latin letters"
 	}
-	return "the spacing around Latin letters that most of the document uses"
+	return "match the spacing around Latin letters that most of the document uses"
 }
 
 func (t Tone) String() string {
@@ -52,29 +52,32 @@ func (t Tone) String() string {
 	case Plain:
 		return "だ・である"
 	}
-	return "the tone that most of the document uses"
+	return string(t)
 }
 
 func (s Style) String() string {
+	if s.Tone == Auto {
+		return "match the tone that most of the document uses"
+	}
 	if s.Tone != "" {
-		return s.Tone.String()
+		return "write in " + s.Tone.String()
 	}
 	if s.Spacing != "" {
 		return s.Spacing.String()
 	}
 	if s.RepeatTari {
-		return "たり on every item"
+		return "repeat たり on every item"
 	}
 	if s.KeepRa {
-		return "ら in potential verbs"
+		return "keep ら in potential verbs"
 	}
 	if s.Spelling {
-		return "the spelling used most in the files that are checked together"
+		return "use the spelling used most in the files that are checked together"
 	}
 	if s.FullWidthKana {
-		return "full-width kana and punctuation"
+		return "write kana and punctuation in full width"
 	}
-	return fmt.Sprintf("up to %d characters", s.MaxSentenceLength)
+	return fmt.Sprintf("keep sentences within %d characters", s.MaxSentenceLength)
 }
 
 func readStyles(n *yaml.Node) (rules []Rule, err error) {
