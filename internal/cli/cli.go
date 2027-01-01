@@ -14,16 +14,16 @@ import (
 
 const guide = `# katanuki
 
-日本語の文章を、末尾の「有効な規則」に従って校正する。
+Proofread Japanese text with the rules in effect, listed at the end.
 
-1. katanuki --help で使い方と指摘の種類を確認する
-2. katanuki check --changed ファイル で検査する
-3. 指摘に対応し、再度検査する。修正しなかった指摘は、理由をユーザーに報告する
+1. Read the usage and the kinds of findings: katanuki --help
+2. Check the text: katanuki check --changed FILE
+3. Handle the findings and check again. Tell the user why you left any as they are.
 
-表記や表現の方針を示されたら、katanuki.yaml に規則を追加し、katanuki test で確認する。
-書式はスキーマに従う: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
+When the user states a preference for wording, add a rule to katanuki.yaml and run katanuki test.
+Follow the schema: https://raw.githubusercontent.com/kiki-ki/katanuki/%s/katanuki.schema.json
 
-## 有効な規則
+## Rules in effect
 
 `
 
