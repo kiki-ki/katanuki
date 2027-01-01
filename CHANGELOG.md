@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/kiki-ki/katanuki/compare/v0.11.0...v0.12.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** make the commands and their output consistent ([#108](https://github.com/kiki-ki/katanuki/issues/108))
+
+### Features
+
+* **cli:** make the commands and their output consistent ([#108](https://github.com/kiki-ki/katanuki/issues/108)) ([@kiki-ki](https://github.com/kiki-ki)) ([7b33ea2](https://github.com/kiki-ki/katanuki/commit/7b33ea2d81b706a03d158adc829e17785fcf6108))
+* **presets:** add six frequent spelling rules to the standard rules ([#106](https://github.com/kiki-ki/katanuki/issues/106)) ([@kiki-ki](https://github.com/kiki-ki)) ([d2c3a50](https://github.com/kiki-ki/katanuki/commit/d2c3a50d426ed8ca6b629c9779d7ec4eb551bae5))
+
 ## [0.11.0](https://github.com/kiki-ki/katanuki/compare/v0.10.0...v0.11.0) (2026-12-31)
 
 
