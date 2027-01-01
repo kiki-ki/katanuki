@@ -1,17 +1,20 @@
 # yaml-language-server: $schema=../katanuki.schema.json
 version: 2
 
-# 文化審議会建議「公用文作成の考え方」（令和 4 年）に基づき、類似の表現を加えている。
-# https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf
+# 出典（類似の表現も加えている）
+# - 公用文: 文化審議会「公用文作成の考え方」 https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf
+# - 敬語: 文化審議会「敬語の指針」 https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/keigo_tosin.pdf
+# - 国語施策: 国語審議会「新しい時代に応じた国語施策について」 https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/20/tosin03/09.html
+# - JTF: 日本翻訳連盟「JTF日本語標準スタイルガイド」 https://www.jtf.jp/pdf/jtf_style_guide.pdf
 
 style:
-  full-width-kana: true # JTF日本語標準スタイルガイド 2.1.5、3.1.1、3.1.2、3.2.4、3.3.3 https://www.jtf.jp/pdf/jtf_style_guide.pdf
-  tone: auto # Ⅲ-1 イ
-  keep-ra: true # 国語審議会「新しい時代に応じた国語施策について」Ⅰ-4 (1) ア https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kakuki/20/tosin03/09.html
-  max-sentence-length: 80 # Ⅲ-3 ア（目安は 50～60 字）
+  full-width-kana: true # JTF 2.1.5、3.1.1、3.1.2、3.2.4、3.3.3
+  tone: auto # 公用文 Ⅲ-1 イ
+  keep-ra: true # 国語施策 Ⅰ-4(1) ア
+  max-sentence-length: 80 # 公用文 Ⅲ-3 ア（目安は 50～60 字）
 
 rules:
-  verbose-dekiru: # Ⅱ-5 ウ
+  verbose-dekiru: # 公用文 Ⅱ-5 ウ
     match:
       - <action>することができる
       - <action>することが可能な
@@ -26,7 +29,7 @@ rules:
       - {from: 利用が可能な機能, to: 利用できる機能}
       - {from: 利用が可能であれば, to: 利用できれば}
 
-  verbose-dekimasu: # Ⅱ-5 ウ
+  verbose-dekimasu: # 公用文 Ⅱ-5 ウ
     match:
       - <action>することが可能です
       - <action>が可能です
@@ -35,7 +38,7 @@ rules:
       - {from: 利用することが可能です, to: 利用できます}
       - {from: 利用が可能です, to: 利用できます}
 
-  verbose-dekiru-youni-naru: # Ⅱ-5 ウ
+  verbose-dekiru-youni-naru: # 公用文 Ⅱ-5 ウ
     match:
       - <action>することが可能になる
       - <action>が可能になる
@@ -44,216 +47,216 @@ rules:
       - {from: 利用することが可能になった, to: 利用できるようになった}
       - {from: 利用が可能になった, to: 利用できるようになった}
 
-  verbose-okonau: # Ⅱ-5 ウ
+  verbose-okonau: # 公用文 Ⅱ-5 ウ
     match: <action>を行う
     replace: <action>する
     examples:
       - {from: 動作確認を行えば分かる, to: 動作確認すれば分かる}
 
-  verbose-jisshi: # Ⅱ-5 ウ
+  verbose-jisshi: # 公用文 Ⅱ-5 ウ
     match: <action>を実施する
     replace: <action>する
     examples:
       - {from: 調査を実施した, to: 調査した}
 
-  verbose-sasete-itadaku: # 文化審議会答申「敬語の指針」第 3 章 第 2 の 6 https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/keigo_tosin.pdf
+  verbose-sasete-itadaku: # 敬語 第 3 章 第 2 の 6
     match: <action>させていただく
     suggest: <action>する
     except: [させていただきたい, させていただきたく, させていただいて]
     examples:
       - {from: 終了させていただきます, to: 終了します}
 
-  duplicate-approximation: # Ⅱ-5 ウ
+  duplicate-approximation: # 公用文 Ⅱ-5 ウ
     match: 約<number>名くらい
     suggest: [約<number>名, <number>名くらい]
     examples:
       - {from: 約20名くらい来た, to: 約20名来た}
 
-  duplicate-ordinal-time: # Ⅱ-5 ウ
+  duplicate-ordinal-time: # 公用文 Ⅱ-5 ウ
     match: 第<number>回目
     suggest: [第<number>回, <number>回目]
     examples:
       - {from: 第3回目の会議, to: 3回目の会議}
 
-  duplicate-ordinal-day: # Ⅱ-5 ウ
+  duplicate-ordinal-day: # 公用文 Ⅱ-5 ウ
     match: 第<number>日目
     suggest: [第<number>日, <number>日目]
     examples:
       - {from: 第3日目の朝, to: 3日目の朝}
 
-  duplicate-each: # Ⅱ-5 ウ
+  duplicate-each: # 公用文 Ⅱ-5 ウ
     match: [各<noun>ごとに, 各<noun>毎に]
     suggest: [各<noun>で, <noun>ごとに]
     examples:
       - {from: 各部署ごとに決める, to: 部署ごとに決める}
       - {from: 各部署毎に決める, to: 部署ごとに決める}
 
-  duplicate-first: # Ⅱ-5 ウ
+  duplicate-first: # 公用文 Ⅱ-5 ウ
     match: まず最初に
     suggest: [まず, 最初に]
     examples:
       - {from: まず最初に確認する, to: 最初に確認する}
 
-  duplicate-now: # Ⅱ-5 ウ
+  duplicate-now: # 公用文 Ⅱ-5 ウ
     match: 今現在
     suggest: [今, 現在]
     examples:
       - {from: 今現在の設定, to: 現在の設定}
 
-  kana-dekiru: # Ⅰ-1(3) ウ
+  kana-dekiru: # 公用文 Ⅰ-1(3) ウ
     match: 出来る
     replace: できる
     except: 重版出来
     examples:
       - {from: 確認出来ました, to: 確認できました}
 
-  kana-kudasaru: # Ⅰ-1(3) ア
+  kana-kudasaru: # 公用文 Ⅰ-1(3) ア
     match: 下さる
     replace: くださる
     examples:
       - {from: 読んで下さい, to: 読んでください}
 
-  kana-itadaku: # Ⅰ-1(3) ア
+  kana-itadaku: # 公用文 Ⅰ-1(3) ア
     match: 頂く
     replace: いただく
     examples:
       - {from: 見て頂いた, to: 見ていただいた}
 
-  kana-itadakeru: # Ⅰ-1(3) ア
+  kana-itadakeru: # 公用文 Ⅰ-1(3) ア
     match: 頂ける
     replace: いただける
     examples:
       - {from: 見て頂けますか, to: 見ていただけますか}
 
-  kana-hoshii: # Ⅰ-1(3) ア
+  kana-hoshii: # 公用文 Ⅰ-1(3) ア
     match: 欲しい
     replace: ほしい
     examples:
       - {from: 確認して欲しい, to: 確認してほしい}
 
-  kana-te-yoi: # Ⅰ-1(3) ア
+  kana-te-yoi: # 公用文 Ⅰ-1(3) ア
     match: て良い
     replace: てよい
     examples:
       - {from: 使って良い, to: 使ってよい}
 
-  kana-temo-yoi: # Ⅰ-1(3) ア
+  kana-temo-yoi: # 公用文 Ⅰ-1(3) ア
     match: ても良い
     replace: てもよい
     examples:
       - {from: 使っても良い, to: 使ってもよい}
 
-  kana-you: # Ⅰ-1(3) ア
+  kana-you: # 公用文 Ⅰ-1(3) ア
     match: 様
     replace: よう
     examples:
       - {from: 次の様に書く, to: 次のように書く}
 
-  kana-ika-no-toori: # Ⅰ-1(3) ア
+  kana-ika-no-toori: # 公用文 Ⅰ-1(3) ア
     match: 以下の通り
     replace: 以下のとおり
     examples:
       - {from: 以下の通り, to: 以下のとおり}
 
-  kana-kaki-no-toori: # Ⅰ-1(3) ア
+  kana-kaki-no-toori: # 公用文 Ⅰ-1(3) ア
     match: 下記の通り
     replace: 下記のとおり
     examples:
       - {from: 下記の通り, to: 下記のとおり}
 
-  kana-jouki-no-toori: # Ⅰ-1(3) ア
+  kana-jouki-no-toori: # 公用文 Ⅰ-1(3) ア
     match: 上記の通り
     replace: 上記のとおり
     examples:
       - {from: 上記の通り, to: 上記のとおり}
 
-  kana-zenjutsu-no-toori: # Ⅰ-1(3) ア
+  kana-zenjutsu-no-toori: # 公用文 Ⅰ-1(3) ア
     match: 前述の通り
     replace: 前述のとおり
     examples:
       - {from: 前述の通り, to: 前述のとおり}
 
-  kana-tsugi-no-toori: # Ⅰ-1(3) ア
+  kana-tsugi-no-toori: # 公用文 Ⅰ-1(3) ア
     match: 次の通りです
     replace: 次のとおりです
     examples:
       - {from: 次の通りです, to: 次のとおりです}
 
-  kana-iroiro: # Ⅰ-1(3) ウ
+  kana-iroiro: # 公用文 Ⅰ-1(3) ウ
     match: 色々
     replace: いろいろ
     examples:
       - {from: 色々な設定, to: いろいろな設定}
 
-  kana-koto: # Ⅰ-1(3) ア
+  kana-koto: # 公用文 Ⅰ-1(3) ア
     match: 事
     replace: こと
     examples:
       - {from: 作る事ができる, to: 作ることができる}
 
-  kana-tame: # Ⅰ-1(3) ア
+  kana-tame: # 公用文 Ⅰ-1(3) ア
     match: 為
     replace: ため
     examples:
       - {from: 保護する為に, to: 保護するために}
 
-  kana-wake: # Ⅰ-1(3) ア
+  kana-wake: # 公用文 Ⅰ-1(3) ア
     match: 訳では
     suggest: わけでは
     examples:
       - {from: 必要な訳ではない, to: 必要なわけではない}
 
-  kana-nai: # Ⅰ-1(3) ウ
+  kana-nai: # 公用文 Ⅰ-1(3) ウ
     match: 無い
     replace: ない
     except: 有るか無いか
     examples:
       - {from: 必要が無ければ, to: 必要がなければ}
 
-  kana-shikata-nai: # Ⅰ-1(3) ウ
+  kana-shikata-nai: # 公用文 Ⅰ-1(3) ウ
     match: 仕方無い
     replace: 仕方ない
     examples:
       - {from: 仕方無く止める, to: 仕方なく止める}
 
-  kana-arakajime: # Ⅰ-1(2) ア
+  kana-arakajime: # 公用文 Ⅰ-1(2) ア
     match: 予め
     replace: あらかじめ
     examples:
       - {from: 予め決める, to: あらかじめ決める}
 
-  kana-goto-ni: # Ⅰ-1(2) ア
+  kana-goto-ni: # 公用文 Ⅰ-1(2) ア
     match: 毎に
     replace: ごとに
     examples:
       - {from: 1時間毎に実行する, to: 1時間ごとに実行する}
 
-  kana-izure: # JTF日本語標準スタイルガイド 2.2.1 https://www.jtf.jp/pdf/jtf_style_guide.pdf
+  kana-izure: # JTF 2.2.1
     match: 何れ
     replace: いずれ
     examples:
       - {from: 何れかを選ぶ, to: いずれかを選ぶ}
 
-  kana-shitagatte: # Ⅰ-1(3) イ
+  kana-shitagatte: # 公用文 Ⅰ-1(3) イ
     match: 従って、
     suggest: したがって、
     except: に従う
     examples:
       - {from: 従って、使えない, to: したがって、使えない}
 
-  okurigana-okonau: # JTF日本語標準スタイルガイド 2.1.3 https://www.jtf.jp/pdf/jtf_style_guide.pdf
+  okurigana-okonau: # JTF 2.1.3
     match: を行なう
     replace: を行う
     examples:
       - {from: 式を行なう, to: 式を行う}
 
-  literary-surubeki: # Ⅲ-1 オ
+  literary-surubeki: # 公用文 Ⅲ-1 オ
     match: <action>するべき
     replace: <action>すべき
     examples:
       - {from: 確認するべき項目, to: 確認すべき項目}
 
-  double-negative: # Ⅲ-3 コ
+  double-negative: # 公用文 Ⅲ-3 コ
     match:
       - ないわけでは
       - ないわけじゃ

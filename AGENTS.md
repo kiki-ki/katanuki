@@ -21,9 +21,7 @@ Read [README.md](README.md) first. `make help` lists the commands.
 ## Standard rules
 
 - Add only what suits almost any document and comes from a public guideline.
-- Name the source in a comment on the line of the rule's ID:
-  - The guideline at the top of `presets/standard.yaml`: its section
-  - Any other guideline: its name, section and URL
+- List the guidelines at the top of the file, each with a short name and its URL. On the line of the rule's ID, write only that name and the section.
 
 ## Language
 
